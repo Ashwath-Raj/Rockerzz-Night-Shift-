@@ -180,7 +180,12 @@ export function Verification() {
           </>
         }
         action={
-          <a className="btn" href="#incident">
+          <a
+            className="btn"
+            href={
+              '#incident' + (query.get('replay') ? '?' + new URLSearchParams(query.get('replay')!) : '')
+            }
+          >
             Open replay <ArrowRight />
           </a>
         }

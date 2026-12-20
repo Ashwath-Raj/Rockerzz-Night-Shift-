@@ -208,22 +208,36 @@
   height: 100%;
   background: var(--accent);
 }
-.scrubber button {
+.scrubber i {
   position: relative;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--edge);
 }
-.scrubber button::before {
-  position: absolute;
-  content: '';
-  inset: -9px;
+.scrubber input {
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
 }
-.scrubber button.past {
+.scrubber input.discrete {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
+  z-index: 1;
+}
+.scrubber {
+  min-height: 30px;
+}
+.scrubber:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.scrubber i.past {
   background: var(--accent);
 }
-.scrubber button[aria-pressed='true'] {
+.scrubber i[data-current='true'] {
   box-shadow:
     0 0 0 2px var(--paper),
     0 0 0 3px var(--accent);
@@ -373,8 +387,54 @@
     width: 12px;
     height: 12px;
   }
-  .scrubber button:hover {
-    outline: 3px solid var(--tint);
+}
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.selection {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 8px 22px;
+  overflow-wrap: anywhere;
+}
+.selection > span {
+  display: block;
+  min-height: 1.45em;
+}
+@media(max-width: 740px) {
+  .selection > span {min-height: 2.9em}
+  .selection > div {min-height: 36px}
+}
+@media(max-width: 380px) {
+  .selection > span {min-height: 4.35em}
+}
+.selection > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.selection button {
+  display: none;
+  color: var(--rust);
+  font-weight: 550;
+  flex-shrink: 0;
+}
+.inspect:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (max-width: 1050px) {
+  .selection button {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    min-height: 32px;
   }
 }
 @media (max-width: 1170px) {
@@ -412,6 +472,24 @@
   }
 }
 @media (max-width: 740px) {
+  .selection {
+    margin-inline: 14px;
+    font-size: 12px;
+  }
+  .switch button,
+  .controls .icon,
+  .controls .play,
+  .controls .select,
+  .controls .scrubber {
+    min-height: 44px;
+  }
+  .controls .icon,
+  .controls .play {
+    min-width: 44px;
+  }
+  .controls .play {
+    height: 44px;
+  }
   .replay {
     --plot: 146px;
   }

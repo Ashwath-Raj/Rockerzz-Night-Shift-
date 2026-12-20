@@ -11,6 +11,13 @@ export function useRoute() {
   return { view: view || 'incident', query: new URLSearchParams(search) }
 }
 
+export function repairLink(query: URLSearchParams, file?: number) {
+  const params = new URLSearchParams()
+  if (file !== undefined) params.set('file', String(file))
+  if (query.size) params.set('replay', query.toString())
+  return '#verification' + (params.size ? '?' + params : '')
+}
+
 export function setQuery(changes: Record<string, string | undefined>, replace = false) {
   const [view, search] = location.hash.slice(1).split('?')
   const params = new URLSearchParams(search)

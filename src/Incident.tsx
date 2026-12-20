@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import {
   ArrowRight,
   ChevronDown,
@@ -20,7 +20,7 @@ import {
   Minimize2,
 } from 'lucide-react'
 import { events, witness, firstDifference, money, shift, order, type LedgerEvent } from './data'
-import { useRoute, setQuery } from './routing'
+import { useRoute, setQuery, repairLink } from './routing'
 import { Empty, Title, DataState } from './ui'
 
 const max = events.reduce((high, e) => Math.max(high, e.original, e.candidate), 1)
@@ -50,8 +50,20 @@ function Plot({
     )
   }
   const point = trace[current]
+  const focusPoint = useRef(false)
+  const plot = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!focusPoint.current) return
+    plot.current?.querySelector<HTMLButtonElement>('.point[aria-pressed=true]')?.focus()
+    focusPoint.current = false
+  }, [current])
   return (
-    <div className="plot">
+    <div
+      className="plot"
+      ref={plot}
+      role="group"
+      aria-label="Ledger totals. Use left or right arrow to select an event."
+    >
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="gridline" style={{ top: i * 25 + '%' }}>
           <span>{money((max * (4 - i)) / 4)}</span>
@@ -119,6 +131,15 @@ function Plot({
             money(event.candidate)
           }
           aria-pressed={point === event}
+          tabIndex={point === event ? 0 : -1}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+            e.preventDefault()
+            const next = start + i + (e.key === 'ArrowRight' ? 1 : -1)
+            if (next < 0 || next >= trace.length) return
+            focusPoint.current = true
+            select(next)
+          }}
           onClick={() => select(start + i)}
         >
           {event.original !== event.candidate && (
@@ -140,12 +161,18 @@ function Inspector({ event }: { event: LedgerEvent }) {
   const { query } = useRoute()
   const tabs = ['Payload', 'Effects', 'Evidence']
   const tab = tabs.find((t) => t === query.get('tab')) ?? tabs[0]
-  const [copied, setCopied] = useState(false)
-  const [copyFailed, setCopyFailed] = useState(false)
+  const [feedback, setFeedback] = useState<{ id: string; ok: boolean }>()
+  const copied = feedback?.id === event.id && feedback.ok
+  const copyFailed = feedback?.id === event.id && !feedback.ok
+  useEffect(() => {
+    if (!feedback) return
+    const id = setTimeout(() => setFeedback(undefined), feedback.ok ? 1600 : 4000)
+    return () => clearTimeout(id)
+  }, [feedback])
   const payload = { event_id: event.id, order_id: order, ...event.payload }
   const parts = JSON.stringify(payload, null, 2).split(/("[^"]*"|\d+)/g)
   return (
-    <section className="inspect">
+    <section className="inspect" id="inspector" tabIndex={-1} aria-label={'Event inspector ' + event.id}>
       <div className="bar">
         <h2>Event inspector</h2>
         <code>{event.id}</code>
@@ -166,10 +193,9 @@ function Inspector({ event }: { event: LedgerEvent }) {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(JSON.stringify(payload, null, 2))
-                  setCopied(true)
-                  setTimeout(() => setCopied(false), 1600)
+                  setFeedback({ id: event.id, ok: true })
                 } catch {
-                  setCopyFailed(true)
+                  setFeedback({ id: event.id, ok: false })
                 }
               }}
             >
@@ -203,8 +229,8 @@ function Inspector({ event }: { event: LedgerEvent }) {
         {tab === 'Evidence' && (
           <div className="links">
             <a href="#execution?op=OP-02">Replay operation · {shift.trace}</a>
-            <a href="#verification?file=0">Handler · src/refunds.ts</a>
-            <a href="#verification?file=1">Regression test · {shift.candidate}</a>
+            <a href={repairLink(query, 0)}>Handler · src/refunds.ts</a>
+            <a href={repairLink(query, 1)}>Regression test · {shift.candidate}</a>
           </div>
         )}
         <p>{event.note}</p>
@@ -355,12 +381,12 @@ function EventLog({
           if (e.key === 'ArrowLeft') resize(width - 2)
         }}
       />
-      <Inspector key={active.id} event={active} />
+      <Inspector event={active} />
     </div>
   )
 }
 
-export function Incident() {
+export function Incident({ interrupted = false }: { interrupted?: boolean }) {
   const { query } = useRoute()
   const reduced = query.get('trace') === 'reduced'
   const trace = reduced ? witness : events
@@ -374,6 +400,10 @@ export function Incident() {
     setQuery({ event: trace[n].id, page: undefined })
   }
   useEffect(() => {
+    if (interrupted) {
+      play(false)
+      return
+    }
     if (!playing) return
     const timer = setTimeout(() => {
       if (index >= trace.length - 1 || index < 0) {
@@ -383,13 +413,13 @@ export function Incident() {
       setQuery({ event: trace[index + 1].id, page: undefined }, true)
     }, 1250 / speed)
     return () => clearTimeout(timer)
-  }, [index, trace, playing, speed])
+  }, [index, trace, playing, speed, interrupted])
   if (!current) return <DataState state="unknown" />
   return (
     <>
       <Title
         action={
-          <a className="btn primary" href="#verification">
+          <a className="btn primary" href={repairLink(query)}>
             View repair <ArrowRight />
           </a>
         }
@@ -455,6 +485,24 @@ export function Incident() {
             preserves the duplicate A.
           </p>
         )}
+        <div className="selection">
+          <div>
+            <strong>
+              {current.id} · {current.label}
+            </strong>
+            <button
+              onClick={() => {
+                play(false)
+                const inspector = document.getElementById('inspector')
+                inspector?.focus({ preventScroll: true })
+                inspector?.scrollIntoView({ block: 'start' })
+              }}
+            >
+              Inspect event
+            </button>
+          </div>
+          <span>{current.note}</span>
+        </div>
         <div className="legend">
           <span>
             <i />
@@ -494,34 +542,44 @@ export function Incident() {
           >
             <ChevronRight />
           </button>
-          {trace.length > windowSize ? (
+          <div className="scrubber">
             <input
-              className="scrubber"
+              className={trace.length <= windowSize ? 'discrete' : ''}
               type="range"
               aria-label="Replay event"
+              aria-valuetext={current.id + ' ' + current.label}
               min={0}
               max={trace.length - 1}
               value={index}
               onChange={(e) => choose(e.target.valueAsNumber)}
             />
-          ) : (
-            <div className="scrubber">
-              <div className="track">
-                <div style={{ width: (index / (trace.length - 1)) * 100 + '%' }} />
-              </div>
-              {trace.map((e, i) => (
-                <button
-                  key={e.id}
-                  aria-label={'Select ' + e.id}
-                  aria-pressed={i === index}
-                  className={i <= index ? 'past' : ''}
-                  onClick={() => choose(i)}
-                />
-              ))}
-            </div>
-          )}
-          <span className="step" aria-live="polite">
+            {trace.length <= windowSize && (
+              <>
+                <div className="track">
+                  <div style={{ width: (index / (trace.length - 1)) * 100 + '%' }} />
+                </div>
+                {trace.map((e, i) => (
+                  <i key={e.id} data-current={i === index} className={i <= index ? 'past' : ''} />
+                ))}
+              </>
+            )}
+          </div>
+          <span className="step">
             Event {index + 1} <span>/ {trace.length}</span>
+          </span>
+          <span className="spoken" role="status" aria-atomic="true">
+            {playing
+              ? 'Replay playing'
+              : 'Event ' +
+                (index + 1) +
+                ' of ' +
+                trace.length +
+                ', ' +
+                current.label +
+                ', original ' +
+                money(current.original) +
+                ', candidate ' +
+                money(current.candidate)}
           </span>
           <label className="select">
             {speed}× <ChevronDown />

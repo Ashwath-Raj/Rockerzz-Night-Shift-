@@ -85,7 +85,10 @@ function Palette({ close }: { close: () => void }) {
           aria-autocomplete="list"
           aria-activedescendant={matches.length ? 'result-' + index : undefined}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') select(index)
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              select(index)
+            }
             if (['ArrowDown', 'ArrowUp'].includes(e.key) && matches.length) {
               e.preventDefault()
               const next = (index + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length
@@ -110,7 +113,20 @@ function Palette({ close }: { close: () => void }) {
           </button>
         ))}
       </div>
-      {!matches.length && <Empty>No matching records</Empty>}
+      {!matches.length && (
+        <Empty>
+          No matching records. Try EV-06.
+          <button
+            className="btn"
+            onClick={() => {
+              setTerm('')
+              document.querySelector<HTMLInputElement>('.palette-search input')?.focus()
+            }}
+          >
+            Clear search
+          </button>
+        </Empty>
+      )}
     </Modal>
   )
 }
@@ -131,7 +147,7 @@ function Sidebar({ close }: { close?: () => void }) {
         {['Workspace', 'Handover'].map((name, i) => (
           <section key={name}>
             <h2>{name}</h2>
-            {pages.slice(i ? 5 : 0, i ? 7 : 5).map((p) => (
+            {pages.slice(i ? 6 : 0, i ? 7 : 5).map((p) => (
               <a
                 key={p.id}
                 href={'#' + p.id}
@@ -145,21 +161,26 @@ function Sidebar({ close }: { close?: () => void }) {
             ))}
           </section>
         ))}
+        <a
+          href="#report"
+          className="moth-link"
+          aria-current={view === 'report' ? 'page' : undefined}
+          onClick={close}
+        >
+          <svg className="moth-art" aria-hidden="true" viewBox="0 0 80 46" fill="currentColor">
+            {[1, -1].map((side) => (
+              <g key={side} transform={side === 1 ? '' : 'translate(80 0) scale(-1 1)'}>
+                <path d="M40 22 34 9 29 6 34 14 35 18 23 11 1 7 7 18 21 23 10 22 15 29 25 29 20 34 30 39 36 34 40 41Z" />
+                <path d="M10 12 24 16 32 24 23 20 18 21ZM25 32 34 28 29 34Z" fill="var(--side)" />
+              </g>
+            ))}
+          </svg>
+          <strong>
+            Moth report <ArrowUpRight />
+          </strong>
+          <span>Shift handover</span>
+        </a>
       </nav>
-      <a href="#report" className="moth-link" onClick={close}>
-        <svg className="moth-art" aria-hidden="true" viewBox="0 0 80 46" fill="currentColor">
-          {[1, -1].map((side) => (
-            <g key={side} transform={side === 1 ? '' : 'translate(80 0) scale(-1 1)'}>
-              <path d="M40 22 34 9 29 6 34 14 35 18 23 11 1 7 7 18 21 23 10 22 15 29 25 29 20 34 30 39 36 34 40 41Z" />
-              <path d="M10 12 24 16 32 24 23 20 18 21ZM25 32 34 28 29 34Z" fill="var(--side)" />
-            </g>
-          ))}
-        </svg>
-        <strong>
-          Moth report <ArrowUpRight />
-        </strong>
-        <span>Shift handover</span>
-      </a>
       <div className="profile">
         <span>AR</span>
         <div>
@@ -274,7 +295,7 @@ function App() {
           {state && state !== 'stale' ? (
             <DataState state={state} />
           ) : page ? (
-            <page.component />
+            <page.component interrupted={Boolean(dialog)} />
           ) : (
             <DataState state="unknown" />
           )}
