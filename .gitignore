@@ -9,3 +9,5 @@ dist/
 .proofshift/
 .scannerwork/
 .sonar/
+
+runs/local/

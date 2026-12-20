@@ -1,0 +1,62 @@
+[
+  {
+    "session_id": "sess_2ca1eed970257a98",
+    "outcome": {
+      "status": "completed"
+    },
+    "exit_code": 0,
+    "provider": "ollama",
+    "effective_model": "gemma4:e2b-it-q4_K_M",
+    "tools": {
+      "calls": 1,
+      "successes": 1,
+      "errors": 0,
+      "denials": 0
+    },
+    "approval_bypass": false,
+    "sandbox_degraded": false,
+    "recordedAt": "2026-12-20T16:53:40.643116+00:00",
+    "file": "apps/payments/worker.mjs",
+    "sha256": "aa360685cd4c6d17f31eb99f9ec834b27ce90146fbe2c9512b6f46be78f6e0cc"
+  },
+  {
+    "session_id": "sess_43739f9676cd1dfa",
+    "outcome": {
+      "status": "cancelled"
+    },
+    "exit_code": 143,
+    "provider": "ollama",
+    "effective_model": null,
+    "tools": {
+      "calls": 2,
+      "successes": 0,
+      "errors": 2,
+      "denials": 0
+    },
+    "approval_bypass": false,
+    "sandbox_degraded": false,
+    "recordedAt": "2026-12-20T16:57:02.482312+00:00",
+    "file": null,
+    "note": "The attempted oracle draft timed out. Codex implemented an independent checker."
+  },
+  {
+    "session_id": "sess_e447c799a04b9a15",
+    "outcome": {
+      "status": "completed"
+    },
+    "exit_code": 0,
+    "provider": "ollama",
+    "effective_model": "gemma4:e2b-it-q4_K_M",
+    "tools": {
+      "calls": 1,
+      "successes": 1,
+      "errors": 0,
+      "denials": 0
+    },
+    "approval_bypass": false,
+    "sandbox_degraded": false,
+    "recordedAt": "2026-12-20T16:57:43.466082+00:00",
+    "file": "apps/payments/seed.mjs",
+    "sha256": "33c1c6c0c201fc2f90fb23efd7e987133d5f02c8c66cda176086c4429ed4fffc"
+  }
+]

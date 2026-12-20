@@ -81,7 +81,7 @@ export function checkCandidate(file) {
   throw new Error('Candidate rejected or sandbox failed: ' + result.stderr.slice(-450))
 }
 
-function invoke({ work, home, model, prompt, log, attempt }) {
+export function invoke({ work, home, model, prompt, log, attempt, filename = target }) {
   const bin = resolve(process.env.TIRION_BIN || '.proofshift/bin/tirion')
   const env = {
     HOME: home,
@@ -146,7 +146,7 @@ function invoke({ work, home, model, prompt, log, attempt }) {
   assert.equal(report.permissions.mode, 'fail-on-ask')
   assert.equal(report.permissions.auto_approved, 0)
   assert.ok(report.tools.successes > 0)
-  assert.deepEqual(readdirSync(work), [target])
+  assert.deepEqual(readdirSync(work), [filename])
   log('tirion.completed', {
     attempt,
     session: report.session_id,
