@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "check": "tsc --noEmit",
+    "test": "npm run build && node tests/workbench.mjs",
     "build": "npm run check && vite build",
     "preview": "vite preview"
   },
@@ -19,6 +20,8 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }

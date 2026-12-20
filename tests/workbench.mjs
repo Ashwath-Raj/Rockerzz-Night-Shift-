@@ -1,0 +1,178 @@
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN })
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const page = await browser.newPage({ viewport: { width: 1440, height: 920 } })
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message))
+page.setDefaultTimeout(4000)
+const button = (name) => page.getByRole('button', { name, exact: true })
+const locator = (selector) => page.locator(selector)
+const visible = async (selector) => locator(selector).first().waitFor({ state: 'visible' })
+const open = async (path) => {
+  await page.goto(server.resolvedUrls.local[0] + '#' + path)
+  await page.waitForFunction(
+    (target) => document.querySelector('nav [aria-current]')?.hash === '#' + target,
+    path.split('?')[0],
+  )
+  await page.evaluate(() => document.fonts.ready)
+}
+const audit = async () => {
+  const violations = await page.evaluate(async () =>
+    (
+      await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })
+    ).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+  )
+  assert.deepEqual(violations, [], page.url() + ' ' + JSON.stringify(violations))
+}
+
+async function workflows() {
+  await open('incident')
+  await visible('text=EV-06')
+  assert.deepEqual(await locator('.legend strong').allTextContents(), ['$6.00', '$3.00'])
+  await button('Reduced witness').click()
+  await visible('text=Retained 5 of 8')
+  await button('Original trace').click()
+  await button('Select EV-01').click()
+  await page.getByLabel('Playback speed').selectOption('2')
+  await button('Play replay').click()
+  await visible('text=EV-02')
+  await button('Pause replay').click()
+  await button('Next event').click()
+  await visible('text=EV-03')
+  await button('Play replay').click()
+  await button('First divergence').click()
+  await page.waitForTimeout(750)
+  await visible('text=EV-06')
+  await page.getByLabel('Filter events').selectOption('Transport')
+  await locator('th button').click()
+  await visible('th[aria-sort=descending]')
+  assert.equal(await locator('tbody tr').count(), 2)
+  await locator('tbody button').first().click()
+  await visible('text=EV-05')
+  await page.reload()
+  await visible('text=EV-05')
+  assert.equal(await locator('tbody tr').count(), 2)
+  const splitter = page.getByRole('separator')
+  await splitter.press('ArrowRight')
+  assert.equal(await splitter.getAttribute('aria-valuenow'), '63')
+  await button('Evidence').click()
+  await locator('.links a').last().click()
+  await visible('text=preserves distinct partial refunds')
+  await locator('summary').first().click()
+  await visible('text=The simulated ledger')
+  await page.getByLabel('Filter files').fill('unmatched')
+  await visible('text=No matching files')
+  await page.getByLabel('Filter files').fill('src')
+  await visible('text=event.deliveryId')
+  await visible('text=Review held')
+  await button('Use dark theme').focus()
+  await page.keyboard.press('Control+k')
+  await page.keyboard.press('Escape')
+  await locator('dialog').waitFor({ state: 'detached' })
+  assert.equal(
+    await page.evaluate(() => document.activeElement.getAttribute('aria-label')),
+    'Use dark theme',
+  )
+  await page.keyboard.press('Meta+k')
+  const search = page.getByRole('combobox', { name: 'Search workspace' })
+  await search.fill('OP-0')
+  await search.press('ArrowDown')
+  await search.press('Enter')
+  await visible('.op-select')
+  assert.equal(await locator('.op-select').inputValue(), 'OP-02')
+  await button('Zoom in').click()
+  await visible('text=115%')
+  const graph = locator('.graph')
+  const old = await graph.getAttribute('style')
+  await locator('.viewport').press('ArrowRight')
+  assert.notEqual(old, await graph.getAttribute('style'))
+  await button('Fit graph').click()
+  await locator('.graph button').nth(3).click()
+  await visible('text=The deliberately incorrect draft')
+  await locator('.op-select').selectOption('OP-06')
+  await locator('a[href="#recovery"]').last().click()
+  await visible('text=The new process restores')
+  await locator('button.record').last().click()
+  await visible('text=Awaiting verdict')
+  await open('overview')
+  await page.getByLabel('Campaign status').selectOption('Waiting')
+  await locator('tbody button').first().click()
+  await visible('text=Waiting for the current replay')
+  await open('report')
+  assert.equal(await locator('article a').count(), 6)
+  await locator('article a').last().click()
+  await button('Reject').click()
+  await button('Cancel').click()
+  await button('Request revision').click()
+  await button('Confirm local choice').click()
+  await visible('text=Release unchanged')
+  await open('incident')
+  for (const state of ['error', 'empty', 'loading', 'denied', 'stale']) {
+    await button('Demo data options').click()
+    await locator('dialog a').filter({ hasText: state }).click()
+    await visible(state === 'stale' ? '.banner' : '.empty')
+  }
+  await open('incident?event=missing')
+  await visible('text=This record could not be found')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 844 })
+  await button('Open navigation').click()
+  assert.equal(await locator('dialog').evaluate((el) => getComputedStyle(el).animationName), 'none')
+  await locator('dialog a[href="#overview"]').first().click()
+  await visible('.campaigns')
+  console.log('Workflow, interruption, focus, state and reduced-motion checks passed')
+}
+
+async function layouts() {
+  await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') })
+  for (const width of [1440, 1024, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const theme of ['light', 'dark']) {
+      if (!(await locator('[data-theme=' + theme + ']').count()))
+        await button('Use ' + theme + ' theme').click()
+      for (const route of [
+        'overview',
+        'execution',
+        'incident',
+        'verification',
+        'recovery',
+        'report',
+        'evolution',
+      ]) {
+        await open(route)
+        const overflow = await page.evaluate(() =>
+          [document.body, ...document.querySelectorAll('main,.panel,.table-scroll')].some(
+            (el) => el.scrollWidth > el.clientWidth + 1,
+          ),
+        )
+        assert.equal(overflow, false, width + ' ' + route)
+        if (route === 'incident') {
+          const axes = await locator('.gridline span').evaluateAll((labels) =>
+            labels.map((label) => label.getBoundingClientRect().height),
+          )
+          assert.equal(axes.length, 5)
+          assert(
+            axes.every((height) => height < 20),
+            'Currency labels must stay on one line',
+          )
+        }
+        if (width === 320 || width === 1440) await audit()
+      }
+    }
+    console.log('Both themes passed at', width)
+  }
+}
+
+try {
+  await workflows()
+  await layouts()
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  await server.close()
+}
