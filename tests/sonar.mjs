@@ -1,10 +1,25 @@
 import assert from 'node:assert/strict'
 import receipt from '../runs/sponsor-spike/sonar-main.json' with { type: 'json' }
+import failure from '../runs/sponsor-spike/sonar-pr-failed.json' with { type: 'json' }
+import { gateUrl } from '../sponsors/gate-url.mjs'
 import { gateDecision } from '../sponsors/decision.mjs'
 import { verifyMain } from '../sponsors/sonar.mjs'
 
 const { sha, analysis, gate, check, measures, project } = receipt
 const other = 'a'.repeat(40)
+assert.equal(failure.gate.status, 'ERROR')
+assert.equal(failure.check.head_sha, failure.sha)
+assert.equal(failure.check.conclusion, 'failure')
+assert.equal(gateUrl(analysis.key), receipt.gateUrl)
+for (const invalid of [
+  null,
+  [analysis.key],
+  analysis.key.toUpperCase(),
+  'missing',
+  analysis.key + '&extra=1',
+]) {
+  assert.throws(() => gateUrl(invalid), /Invalid analysis ID/)
+}
 assert.equal(sha, '6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa')
 assert.equal(gateDecision(sha, analysis, gate, check), 'passed')
 assert.equal(gateDecision(sha, analysis, { status: 'ERROR' }, check), 'failed')
@@ -42,7 +57,7 @@ function replay({ changed = false, stale = false, disagree = false } = {}) {
       const values = Object.entries(measures).map(([metric, value]) => ({ metric, value }))
       return { component: { key: project, measures: values } }
     }
-    if (url.includes('/commits/' + sha + '/check-runs?'))
+    if (url.includes('/commits/main/check-runs?'))
       return { check_runs: [{ ...check, name: 'SonarCloud Code Analysis' }] }
     assert.equal(
       url,

@@ -1,3 +1,4 @@
+import { gateUrl as analysisGateUrl } from './gate-url.mjs'
 import { gateDecision } from './decision.mjs'
 
 const repository = 'Ashwath-Raj/Rockerzz-Night-Shift-'
@@ -21,8 +22,7 @@ async function snapshot(read) {
   const sha = head.object?.sha
   if (!/^[a-f0-9]{40}$/.test(sha) || head.ref !== 'refs/heads/main')
     throw new Error('Invalid main ref')
-  if (!analysis?.key || analysis.revision !== sha)
-    throw new Error('No current main analysis for ' + sha)
+  if (!analysis?.key || analysis.revision !== sha) throw new Error('No current main analysis')
   return { sha, analysis }
 }
 
@@ -46,12 +46,11 @@ function sonarCheck(checks) {
 export async function verifyMain(expected, read = readJson) {
   const { sha, analysis } = await snapshot(read)
   if (expected !== undefined && expected !== sha)
-    throw new Error('Expected revision differs from main ' + sha)
-  const gateUrl =
-    sonar + 'qualitygates/project_status?analysisId=' + encodeURIComponent(analysis.key)
+    throw new Error('Expected revision differs from main')
+  const gateUrl = analysisGateUrl(analysis.key)
   const [result, checks, data] = await Promise.all([
     read(gateUrl),
-    read(github + '/commits/' + sha + '/check-runs?app_id=12526&filter=latest'),
+    read(github + '/commits/main/check-runs?app_id=12526&filter=latest'),
     read(sonar + 'measures/component?branch=main&component=' + project + '&metricKeys=' + metrics),
   ])
   const end = await snapshot(read)
@@ -86,8 +85,10 @@ if (import.meta.main) {
     const receipt = await verifyMain(process.argv[2])
     console.log(JSON.stringify(receipt, null, 2))
     if (receipt.decision !== 'passed') process.exitCode = 1
-  } catch (error) {
-    console.error('SonarQube unverified:', error.message)
+  } catch {
+    console.error(
+      'SonarQube unverified. Check the expected SHA, latest main analysis and GitHub check.',
+    )
     process.exitCode = 2
   }
 }

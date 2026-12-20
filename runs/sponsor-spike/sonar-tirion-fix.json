@@ -1,0 +1,25 @@
+{
+  "session_id": "sess_9760bb707c8c20fd",
+  "outcome": {
+    "status": "completed"
+  },
+  "exit_code": 0,
+  "permissions": {
+    "mode": "fail-on-ask",
+    "auto_approved": 0,
+    "denied": 0
+  },
+  "provider": "ollama",
+  "effective_model": "gemma4:e2b-it-q4_K_M",
+  "sandbox_degraded": false,
+  "approval_bypass": false,
+  "tools": {
+    "calls": 3,
+    "successes": 3,
+    "errors": 0,
+    "denials": 0
+  },
+  "file": "sponsors/gate-url.mjs",
+  "sha256": "6eff74f1a4c3b1c704184d8785ec56d064f2024c07d3ac9c7a1a26a92d27c51a",
+  "recordedAt": "2026-12-20T16:22:01.136920+00:00"
+}

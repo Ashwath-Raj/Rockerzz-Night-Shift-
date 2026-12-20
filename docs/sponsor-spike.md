@@ -26,6 +26,12 @@ Run `npm run spike:sonar` with Node 24 and internet access. The [reader](../spon
 
 [Headless Tirion](../runs/sponsor-spike/sonar-tirion.json) wrote the [decision function](../sponsors/decision.mjs). The initial draft accepted missing evidence and rejected the valid case. Independent checks rejected that draft. Run `node tests/sonar.mjs` to replay the saved result offline and test the corrected guards against stale revisions, conflicting verdicts and missing evidence.
 
+## Pull request check
+
+[PR #1](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1) exercises automatic analysis on fresh code. At `25e5163`, [GitHub reported a failed gate](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156287737842). The [saved PR response](../runs/sponsor-spike/sonar-pr-failed.json) records 188 new lines and three security issues. The PR head was checked against the commit in SonarQube's pull request list before and after collecting the gate, measures and issues.
+
+The follow-up uses a fixed GitHub check path, [validates the analysis ID](../sponsors/gate-url.mjs) before adding it to the fixed SonarQube URL and emits a fixed failure message. [Tirion](../runs/sponsor-spike/sonar-tirion-fix.json) wrote and corrected the URL helper. The test rejects arrays, malformed IDs and additional query parameters. Check the PR's **Checks** tab for the result on its current head.
+
 ## Reproduce the spike
 
 Use Node 24, npm, Linux x86-64 with Bubblewrap, and Ollama running locally on its default loopback port. This run used Ubuntu 26.04, Node 24.21.0, Ollama 0.40.2, Gemma 4 `gemma4:e2b-it-q4_K_M`, Omega 1.8.1 and Tirion 0.5.0.983. The sandbox mounts the host's `/usr/lib` and `/usr/lib64`. Other layouts need separate validation.

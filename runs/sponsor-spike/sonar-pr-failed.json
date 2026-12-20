@@ -1,0 +1,93 @@
+{
+  "observedAt": "2026-12-20T16:21:16.151750+00:00",
+  "project": "Ashwath-Raj_Rockerzz-Night-Shift",
+  "pullRequest": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1",
+  "sha": "25e51633d1bbd12b3f00a200db92915651763983",
+  "analysisDate": "2026-12-20T16:20:24+0000",
+  "gate": {
+    "status": "ERROR",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "3"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "periods": [],
+    "ignoredConditions": false
+  },
+  "measures": {
+    "alert_status": "ERROR",
+    "new_lines": "188",
+    "new_vulnerabilities": "3",
+    "new_violations": "3",
+    "new_bugs": "0",
+    "new_duplicated_lines_density": "0.0",
+    "new_code_smells": "0"
+  },
+  "check": {
+    "head_sha": "25e51633d1bbd12b3f00a200db92915651763983",
+    "name": "SonarCloud Code Analysis",
+    "html_url": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156287737842",
+    "conclusion": "failure",
+    "completed_at": "2026-12-20T16:20:44Z"
+  },
+  "issues": [
+    {
+      "key": "AaKUQWdOtbCtXUxg-SB6",
+      "rule": "jssecurity:S7044",
+      "component": "Ashwath-Raj_Rockerzz-Night-Shift:sponsors/sonar.mjs",
+      "line": 13,
+      "message": "API Traversal via unsanitized user input"
+    },
+    {
+      "key": "AaKUQWdOtbCtXUxg-SB8",
+      "rule": "jssecurity:S8476",
+      "component": "Ashwath-Raj_Rockerzz-Night-Shift:sponsors/sonar.mjs",
+      "line": 13,
+      "message": "Client-Side Request Forgery via unsanitized user input"
+    },
+    {
+      "key": "AaKUQWdOtbCtXUxg-SB7",
+      "rule": "jssecurity:S5145",
+      "component": "Ashwath-Raj_Rockerzz-Night-Shift:sponsors/sonar.mjs",
+      "line": 90,
+      "message": "Log Injection via unsanitized user input"
+    }
+  ]
+}
