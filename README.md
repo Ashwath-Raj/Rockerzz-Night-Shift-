@@ -4,7 +4,11 @@
 
 ProofShift is an overnight developer workflow for finding duplicate refunds, reproducing the event sequence that caused them, and preparing a repair for human review. The project is Team Rockerzzz’s entry for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
-**Status · Interactive frontend preview** — The workbench reads a deterministic example. The simulator, agent runtime, sponsor connections, overnight logs and SonarQube Cloud verdict are still pending. The displayed revisions and checkpoints belong to the example.
+**Status · Sponsor spike** — Two Omega agents completed a local investigation across a forced process kill. Tirion generated and corrected a JavaScript helper without user input. The workbench still displays a deterministic example. The simulator, production repair workflow, overnight qualification and SonarQube Cloud verdict remain pending.
+
+## Check the recovery evidence
+
+Run `npm run spike:verify` with Node 24 to check the [recorded run](runs/sponsor-spike/events.jsonl) offline. It compares the before and after checkpoints, the Omega tool journal, model requests and the generated file digest. Read the [spike guide](docs/sponsor-spike.md) to reproduce the process kill with `npm run spike:crew`. This short drill is separate from both overnight runs.
 
 ## Explore the workbench
 
@@ -77,6 +81,6 @@ Each run will have its own evidence under `runs/`. The recovery test will use th
 
 **Rockerzzz** · Ashwath Raj and Udbhav Sai Karthik Metla
 
-Codex assisted with planning, architecture review, documentation and the frontend preview, including its browser tests. Tirion development and runtime repairs still require independent evidence.
+Codex assisted with planning, architecture review, documentation, the frontend preview, integration harness and tests. Tirion authored and corrected [the divergence helper](sponsors/divergence.mjs). Runtime repair of a refund service is still pending.
 
 [MIT license](LICENSE)

@@ -4,14 +4,21 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "spike:omega": "node sponsors/omega.mjs",
+    "spike:crew": "SPIKE_TIRION=1 node sponsors/omega.mjs",
+    "spike:tirion": "node sponsors/tirion.mjs",
+    "spike:verify": "node tests/spike-evidence.mjs",
     "dev": "vite",
     "check": "tsc --noEmit",
-    "test": "npm run build && node tests/workbench.mjs",
+    "test": "npm run build && node tests/divergence.mjs && node tests/workbench.mjs",
     "build": "npm run check && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
+    "@future-agi/omega-core": "1.8.1",
+    "@future-agi/omega-memory": "1.8.1",
+    "@future-agi/omega-sdk": "1.8.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -1,0 +1,40 @@
+# Sponsor integration spike
+
+## Result on 20 December 2026
+
+**Tirion and Omega passed the scoped drill.** The two roles used real local inference against the eight seeded events in [the workbench fixture](../src/data.ts). No live payment service, autonomous overnight run or pull request was involved. SonarQube Cloud was deferred. Its quality gate is unknown.
+
+The [recorded combined run](../runs/sponsor-spike/events.jsonl) took 44.627 seconds. Timestamps in the log are UTC.
+
+| UTC | Evidence |
+| --- | --- |
+| 09:47:53.904 | The supervisor started the drill. Omega's Cartographer chose EV-06, where the original had posted 600 cents and the candidate 300. |
+| 09:48:18.096 | Tirion's first headless session exited successfully but [its draft](../runs/sponsor-spike/rejected.mjs.txt) exported the wrong function name. The independent import failed. |
+| 09:48:35.509 | The one permitted correction produced [the accepted helper](../runs/sponsor-spike/divergence.mjs.txt). All five checks passed. Tirion reported two internal tool errors during that correction. The terminal result was successful, with no approval bypass or degraded sandbox. |
+| 09:48:35.526 | Omega [checkpointed](../runs/sponsor-spike/before-kill.json) completed input, selection and edit. The next node was `inspect`. |
+| 09:48:35.558 | The supervisor received an in-flight signal from the inspection tool and killed worker 111885 with SIGKILL. |
+| 09:48:37.625 | Worker 113148 loaded the checkpoint and called Omega's resume API. Omega assigned a new workflow run ID. The selected record and completed edit retained their original identities. |
+| 09:48:38.531 | The worker verified the saved file digest, reran the independent checks, compared two delivery IDs and the Investigator classified entitlement A as duplicated. The [final checkpoint](../runs/sponsor-spike/checkpoint.json) has no pending nodes. The supervisor verified both roles ran exactly once. |
+
+## Reproduce the spike
+
+Use Node 24, npm, Linux x86-64 with Bubblewrap, and Ollama running locally on its default loopback port. This run used Ubuntu 26.04, Node 24.21.0, Ollama 0.40.2, Gemma 4 `gemma4:e2b-it-q4_K_M`, Omega 1.8.1 and Tirion 0.5.0.983. The sandbox mounts the host's `/usr/lib` and `/usr/lib64`. Other layouts need separate validation.
+
+Install dependencies with `npm ci`. Have the local model available in Ollama. Set `SPIKE_MODEL` to select a different locally installed model that supports tools, structured output and disabled reasoning. Results may vary with the model. For a fresh checkout, follow the [Tirion installation guide](https://www.tirioncode.com/reference/getting-started/install/) and set `TIRION_BIN` to its absolute executable path. This checkout defaults to a private copy in `.proofshift/bin/tirion`. The [pinned Linux release](https://github.com/tirioncode/tirion/releases/tag/v0.5.0.983) archive matched SHA-256 `1f6485f557e6669a2d766d57c0500490cc8fe2ecbd40a606ba7b7773d5b0529e`.
+
+| Command | Effect |
+| --- | --- |
+| `npm run spike:verify` | Check the archived evidence using Node alone. No inference or code execution from the archive. |
+| `npm run spike:tirion` | Request a fresh edit with stdin closed. Verify the candidate in isolation. |
+| `npm run spike:omega` | Run two real Omega agents with the checked-in helper. Force a crash and resume. |
+| `npm run spike:crew` | Run both integrations together. Generate the helper as an Omega tool step, checkpoint it, kill the worker and verify reuse. |
+| `npm run spike:verify -- .proofshift/omega-xxcJXi` | Verify a local combined drill. Replace the example directory with the one printed by that run. |
+
+Each fresh run uses a new directory under ignored `.proofshift/`. The integration never pushes, opens a PR or changes the workbench fixture. The archived files are copies from the combined drill. The journal is newline-delimited JSON and the two source snapshots use a text suffix. The accepted bytes also match [the helper used by the runner](../sponsors/divergence.mjs).
+
+## Boundaries and failure behavior
+
+- [The headless wrapper](../sponsors/tirion.mjs) uses [Tirion prompt mode](https://www.tirioncode.com/reference/automate/headless/) with workspace access, fail-on-ask, a bounded timeout and [local offline inference](https://www.tirioncode.com/reference/models/local-and-offline/). It creates a private temporary home because Tirion refused storage under the group-writable project directory. No project permissions were changed. The tool accepts one regular file. [Independent checks](../tests/divergence.mjs) run with a separate network namespace and a read-only candidate. A missing named export gets one correction. Other failures stop the drill.
+- [The Omega workflow](../sponsors/omega.mjs) uses the published Future AGI packages and the [checkpoint pattern from cookbook 39](https://github.com/future-agi/omega/tree/main/examples/cookbook/39-crash-safe-workflow). The checkpoint callback flushes a temporary file and renames it. A separate [tool journal](../runs/sponsor-spike/journal.jsonl) records the edit as started and succeeded under the same step ID. The read-only inspection retains its interrupted start in the journal. Omega retries that read without rewriting its original journal entry. The event log and final checkpoint show its completion.
+- A single edit intent prevents an ambiguous invocation from being submitted again in the same run directory. The two Tirion sessions belong to the initial edit and its bounded correction, both before the kill. A crash during an edit itself still requires reconciliation. The drill targets a worker process, not a host power failure or concurrent supervisors.
+- [The offline verifier](../tests/spike-evidence.mjs) checks consistency of the saved records and file digests. It cannot independently authenticate who produced the files. The replay validates a small comparison helper, not a complete business oracle. The remaining sponsor test must bind a real SonarQube Cloud analysis and verdict to the intended Git revision.
