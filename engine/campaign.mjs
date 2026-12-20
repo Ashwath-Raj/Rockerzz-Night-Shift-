@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict'
+import { fingerprint } from './identity.mjs'
 import { approvals, replay, schedules } from './simulator.mjs'
 
 // The three families have disjoint identity arrangements. Enumerate the integer
@@ -31,22 +33,62 @@ export function fixture(family, index) {
   return items
 }
 
-export function runBatch(keyFor, family, part) {
-  if (!Number.isInteger(part) || part < 0 || part >= partitions) throw new Error('Partition exhausted')
+// Pinned independently of the iterator. Hash the ordered schedules, including each
+// attempt, so a duplicate in place of a missing schedule cannot pass on count alone.
+const plans = {
+  3: { schedules:3354, coverage:'376cf822a03a4d06c106d8e3ad3a5804752388f3c53f1de43d045337d7228908' },
+  4: { schedules:10464, coverage:'a2c138f40cf6225d8ed915b8dd7c1c156539c1a2dc6ba1d5a5fab6dfac7e228b' },
+}
+
+export function expectedBatch(family, part) {
+  if (!families.includes(family) || !Number.isInteger(part) || part < 0 || part >= partitions)
+    throw new Error('Invalid partition')
   const start = part * batchSize
   const end = Math.min(start + batchSize, rows)
   const size = family === 'split' ? 4 : 3
-  const histories = Array.from(schedules(size, size === 4 ? 2 : 3))
+  const plan = plans[size]
+  const checked = (end - start) * plan.schedules
+  return { family, part, start, end, checked, posts:checked * size, ...plan, status:'passed' }
+}
+
+export function runBatch(keyFor, family, part, { enumerate = schedules, execute = replay, poll = () => {} } = {}) {
+  const expected = expectedBatch(family, part)
+  const { start, end } = expected
+  const size = family === 'split' ? 4 : 3
+  const histories = Array.from(enumerate(size, size === 4 ? 2 : 3))
+  const coverage = fingerprint(histories)
+  assert.equal(coverage, expected.coverage, 'Missing or unexpected schedule')
   let checked = 0
   let posts = 0
   for (let index = start; index < end; index++) {
+    poll()
     const approved = fixture(family, index)
     for (const steps of histories) {
-      const result = replay({ approved, steps }, keyFor)
+      const result = execute({ approved, steps }, keyFor)
       checked++
-      if (result.status !== 'passed') return { family, part, index, steps, checked, violation: result.violation }
+      if (result?.status !== 'passed' || result.settled !== true || result.violation !== null ||
+          !Array.isArray(result.violations) || result.violations.length ||
+          !Array.isArray(result.trace) || result.trace.length !== steps.length ||
+          !Array.isArray(result.effects) || result.effects.length !== size) {
+        return { family, part, index, steps, checked, status:result?.status === 'failed' ? 'failed' : 'inconclusive',
+          violation:result?.violation ?? null }
+      }
       posts += result.effects.length
     }
   }
-  return { family, part, start, end, checked, posts, schedules: histories.length }
+  const result = { family, part, start, end, checked, posts, schedules:histories.length, coverage, status:'passed' }
+  assert.deepEqual(result, expected)
+  return result
+}
+
+export function validateReceipt(receipt, identity, family, part) {
+  const batch = expectedBatch(family, part)
+  assert.deepEqual(receipt, { ...batch, identity, digest:fingerprint({ identity, batch }) }, 'Invalid partition receipt')
+  return batch
+}
+
+export function sealReceipt(batch, identity, family, part) {
+  const receipt = { ...batch, identity, digest:fingerprint({ identity, batch }) }
+  validateReceipt(receipt, identity, family, part)
+  return receipt
 }

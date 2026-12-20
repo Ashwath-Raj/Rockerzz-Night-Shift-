@@ -99,7 +99,7 @@ function steps(state, drill) {
         const result=verify(candidate,state.read(testFile),witness)
         state.log('verification.passed',{checked:result.checked,reverted:result.reverted,rejected:result.rejected})
         const extra=runBatch(candidate,'boundary',0)
-        assert.ok(!extra.violation)
+        assert.equal(extra.status,'passed')
         state.save('verified.json',{hashes:JSON.parse(hashes),result,extra})
         state.log('batch.completed',extra)
         return JSON.stringify({checked:result.checked+extra.checked,status:'local-pass',sonar:'pending'})

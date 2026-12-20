@@ -12,8 +12,9 @@
     "dev": "vite",
     "check": "tsc --noEmit && tsc -p tsconfig.refunds.json",
     "test:refunds": "node --test tests/refunds/*.test.mjs",
+    "test:night": "node --test tests/night/contracts.mjs tests/night/*.test.mjs",
     "demo:refunds": "node tests/refunds/demo.mjs",
-    "test": "npm run build && npm run test:refunds && node tests/sonar.mjs && node tests/run-directory.mjs && node tests/divergence.mjs && node tests/workbench.mjs",
+    "test": "npm run build && npm run test:refunds && npm run test:night && node tests/sonar.mjs && node tests/run-directory.mjs && node tests/divergence.mjs && node tests/workbench.mjs",
     "build": "npm run check && vite build",
     "preview": "vite preview"
   },
