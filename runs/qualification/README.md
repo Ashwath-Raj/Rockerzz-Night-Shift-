@@ -1,43 +1,43 @@
 # Machine readiness and verification
 
-**20 December 2026, 23:38 IST · HOLD** — No six-hour attempt started. The following evidence belongs to local implementation commit `c0ebbaaaadb0e694735209322ad9896d1fa52623` on `milestone/refund-replay`, starting from `cfe7314`. The documentation checkpoint comes later. Any subsequent checkout needs its own manifest and cloud verification.
+**20 December 2026, 23:49 IST · HOLD.** The local checks passed. The refund candidate lacks a matching PR verdict and the machine fell 0.94 GiB short of the qualification launch threshold. No six-hour attempt started.
 
-[Reviewed JSON evidence](evidence.json) includes the source tree, main verdict, selected events, complete partition receipts and checksums of private files. The original run directories and generated release manifests remain ignored. [Protocol and recovery rules](../../docs/qualification.md) cover scope and failure handling.
+The [reviewed evidence](verification-bc402cb.json) identifies implementation commit `bc402cb527adb91918433a70e47dd79a1bbd4c57` and tree `e594cbaee1d9157cc3aefee9c1c3b9966f9361a4`. Both short runs used release digest `c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9`. Raw manifests and journals remain in ignored `runs/local/<id>/` directories. The documentation checkpoint changes the tree. Rebuild the release and verify the exact checkout before any new attempt.
 
 ## Launch decision
 
 | Check | Observation | Decision |
 | --- | --- | --- |
-| Exact candidate | Only the [older spike PR](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1) was open. The published refund head `cfe7314` had zero Sonar checks. The local checkpoint has no published PR, analysis or GitHub check. | **Blocked.** Obtain an authorized matching PR and rerun the candidate verification on that exact head and base. |
-| SonarQube PR binding | The public PR list matched the spike head `cd1c26c`. Analysis history with a PR parameter returned main. The PR component query returned HTTP 401 without a token. | **Blocked.** Validate the authenticated PR component lookup and analysis-specific gate against live data. If the API cannot establish that binding, hold the launch. Candidate positives here used fixtures. |
-| Main only | [GitHub check](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984) and [analysis gate](https://sonarcloud.io/api/qualitygates/project_status?analysisId=c6b251af-59b9-4d97-8ca7-537cc059b7e4) agreed on `6e2cc82`. Gate OK, zero new lines, 10 overall vulnerabilities and one code smell. The vulnerability count suggested boundary first. | Passed for that main SHA only. Candidate remains unverified. |
-| Available space | The smoke start recorded 6,376,316,928 bytes free on ext4, or 5.94 GiB. The [existing budget](../../docs/deadline-audit.md) allows 2 GiB of outputs plus 5 GiB free. | **Blocked.** About 1.06 GiB short of 7 GiB at that reading. Recheck before launch. No files were removed to free space. |
-| Memory | 14.43 GiB RAM. At 23:38 IST roughly 4.88 GiB was available. Only 5,616 KiB of 4 GiB swap remained free and a short sample showed additional swap writes. | **Needs rehearsal.** Confirm stable memory use at six partitions per round and watch for sustained paging. |
-| Power and sleep | AC online. GNOME's AC inactivity action was `nothing`. No dedicated run sleep inhibitor was established. | Short check passed. Verify lid handling, uninterrupted power, suspend prevention and reboot scheduling for unattended operation. |
-| Runtime | Ubuntu 26.04.1 x86-64, Node 24.21.0, npm 11.19.0, Omega 1.8.1, Tirion 0.5.0.983+a793bae22837, Ollama 0.40.2 and `gemma4:e2b-it-q4_K_M`. Linux flock and Bubblewrap were present. | Real Omega inference and replay passed. Tirion version and binary were pinned. The new smoke did not perform a repair. Rehearse the full repair on the intended release. |
-| Work available | A fresh frontier has 15,610 partitions per family, 499,500 pairs each. At 3,354, 10,464 and 3,354 schedules per pair, the three families cover 8,577,414,000 histories. | Ample work at the short observed rate. Sustained six-hour performance remains unmeasured. |
+| Candidate | The public branch remained at `cfe7314` with zero Sonar checks. At 23:47 the only open PR was [spike #1](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1). | **Blocked.** After authorized publication, require the exact refund PR, base, head, checkout, analysis gate and matching GitHub check. |
+| PR integration | The [v2 analysis status](https://api-docs.sonarsource.com/content/cloud/v2/analysis-external/other/getanalysisstatuses) for the spike PR component gave analysis `d12f875e-d7c3-4922-9653-40f1426dd9f5`. The [analysis gate](https://sonarcloud.io/api/qualitygates/project_status?analysisId=d12f875e-d7c3-4922-9653-40f1426dd9f5) and PR gate matched on all five passing conditions. The [GitHub check](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156290708020) matched head `cd1c26c` and base `6e2cc82`. | The public API path worked without a token. This was a remote metadata probe only. The checkout binding was exercised with fixtures. |
+| Main | The [main check](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984) and [analysis gate](https://sonarcloud.io/api/qualitygates/project_status?analysisId=c6b251af-59b9-4d97-8ca7-537cc059b7e4) agreed for `6e2cc82`. Main reported zero new lines, ten overall vulnerabilities and one code smell. | Passed for main only. The vulnerability count suggested starting with boundary. |
+| Disk | The initial smoke event recorded 6,503,219,200 bytes available on ext4, or 6.06 GiB. Launch requires 7,516,192,768 bytes. The run floor is 5 GiB. | **Blocked.** The observed shortfall was 1,012,973,568 bytes. Check again before launch. No space was reclaimed. |
+| Memory and power | At 23:48:09, 5.49 GiB of 14.43 GiB RAM and 0.92 GiB of 4 GiB swap were available. AC was online. GNOME AC inactivity was `nothing`. | Confirm sustained memory, paging, network, disk growth, AC, lid and suspend behavior at six partitions per campaign. Short samples cannot establish unattended stability. |
+| Runtime | Ubuntu 26.04.1 x86-64, Node 24.21.0, npm 11.19.0, Omega 1.8.1, Tirion 0.5.0.983+a793bae22837, Ollama 0.40.2 and `gemma4:e2b-it-q4_K_M`. Linux flock and Bubblewrap present. | Real Omega inference and replay passed. Tirion's version and digest were pinned. The [full repair rehearsal](../milestone/README.md#run-a-fresh-drill) still needs the intended release. |
 
-## Integrated runs
+## Integrated observations
 
-| Run | Evidence | Result |
+| Run | Observed work | Result |
 | --- | --- | --- |
-| `smoke-ZuRViu` | 23:36:06–23:36:58 IST. Two Cartographer and two Investigator calls. Boundary 0 then shared 0, each 107,328 histories and 321,984 posts. | `smoke-passed`, 214,656 histories in 52.084 seconds, about 4,121 histories/s including cold inference and final validation. Allocated directory size 84 KiB. |
-| `smoke-HHDBgo` | At 23:37:27 IST the harness sent SIGKILL to PID 117136 after the boundary receipt appeared and before progress existed. PID 117238 resumed the same ID with audit next. One partition event and one campaign completion remained. | `recovery-complete`, 107,328 histories counted once. Receipt bytes unchanged. New process interval 3.352 seconds. Allocated size 60 KiB. |
+| `smoke-5gCVwh` | `node engine/night.mjs smoke` at 23:47:38 IST. Two Cartographer and two Investigator requests. Boundary 0 then shared 0, each with 107,328 histories and 321,984 posts. | `smoke-passed`. 214,656 histories in 18.833 seconds, about 11,398 histories/s for this short interval. 84 KiB allocated. |
+| `smoke-hppyxE` | A separate smoke worker received SIGKILL just after the first receipt rename. There was no partition event or progress file. `node engine/night.mjs resume smoke-hppyxE` restored Omega at audit. | `recovery-complete`. One partition event and one campaign completion. 107,328 histories counted once. Recovery interval 1.440 seconds. 60 KiB allocated. |
 
-Both runs had a separate 3,354-schedule preflight and closed with `qualified: false`. The recovery partition overlaps the fresh smoke. Never add these counts or time intervals together. Fresh release reconstruction and frontier reconciliation matched both archives. Another resume of each closed ID was rejected.
+The recovery receipt's SHA-256 before and after restart was `9bf7420c554df94fbaee85ef2bef85fca955083e03262ba695645f5c47af8433`. Both runs recorded `qualified: false`. The recovery partition overlaps the fresh smoke. The separate 3,354-history preflights and the recovery add no coverage or time to the fresh smoke.
 
-## Checks run
+After closure, a fresh release build, a fresh main verdict and reconstructed frontiers matched both archives. Each closed ID refused another resume. SHA-256 values for all 16 smoke files and 12 recovery files remained unchanged. The [persistence protocol](../../docs/qualification.md#what-survives-interruption) describes the limits of flushed writes and same-directory renames. These process kills do not establish power-loss durability.
 
-`CHROME_BIN=/usr/bin/google-chrome npm test` exited 0. The test command now includes `npm run test:night`.
+## Checks on the clean implementation commit
+
+`CHROME_BIN=/usr/bin/google-chrome npm test` exited 0. The checkpoint verification ran from 23:48:21 to 23:48:54 IST.
 
 | Check | Result |
 | --- | --- |
-| TypeScript and production build | Both TypeScript invocations passed. Vite 8.4.4 built 2,235 modules. |
-| Refund suite | 17 passed, zero failed or skipped. |
-| Night contracts and qualification | 22 passed, zero failed or skipped. Six original contracts, four campaign integrity cases, nine isolation, release, timing and reconciliation cases, and three PR gate cases. |
-| Forced interruptions | Five child processes killed after receipt rename, before checkpoint rename, after frontier rename, before result rename and after result rename. All assertions passed. The automated cases use deterministic workflow output and the real store. The separate integrated recovery used Omega. |
-| Sonar decisions and run directories | Both standalone suites passed, including stale and conflicting main evidence and invalid paths. |
-| Divergence and browser | Five divergence checks passed. Chrome 159 passed workflows, interruption, focus, saved state, reduced motion and both themes at 1440, 1024, 390 and 320 pixels. |
-| Additional checks | `npm run spike:verify` confirmed archived checkpoints, Tirion digest and recovery. Oxlint reported zero errors and warnings on 14 files. Git whitespace checks passed. |
+| TypeScript and build | Both TypeScript checks passed. Vite 8.4.4 built 2,235 modules. |
+| Refund tests | 17 passed, zero failed or skipped. |
+| Night contracts and qualification | 26 passed, zero failed or skipped. Six original contracts, five campaign tests, eleven isolation, release, timing and recovery tests, and four PR decision tests. The three partition-zero samples retained 549,504 histories. |
+| Forced interruptions | Five deterministic child-process cases passed with the real store. SIGKILL followed receipt rename, preceded checkpoint rename, followed frontier rename, and occurred on either side of result rename. The separate integrated recovery above used live local Omega. |
+| Standalone checks | Sonar decisions, run-directory checks and five divergence checks passed. |
+| Browser | Chrome 159 passed workflow, interruption, focus, saved state, reduced motion and both themes at 1440, 1024, 390 and 320 pixels. |
+| Additional checks | `npm run spike:verify` passed the archived sponsor drill. Oxlint 1.94.0 found zero warnings or errors across 14 files. Git whitespace checks passed. |
 
-The simulator, original repair archive and UI were left unchanged. No six-hour qualification, overnight recovery, new Tirion repair, candidate publication or merge was performed.
+The [earlier evidence](evidence.json) for `c0ebbaa` remains intact. Its original report is available locally with `git show d32e10a:runs/qualification/README.md`. Follow the [delivery plan](../../PLAN.md) for outstanding work. No new Tirion repair, overnight run, push or merge occurred.

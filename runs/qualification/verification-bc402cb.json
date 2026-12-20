@@ -1,0 +1,543 @@
+{
+  "scope": "Short smoke and separate SIGKILL recovery. Zero qualification credit.",
+  "launch": "held",
+  "publishedBranch": "milestone/refund-replay",
+  "repositoryObservation": {
+    "at": "2026-12-20T18:17:06.092Z",
+    "pulls": [
+      {
+        "number": 1,
+        "branch": "spike/sonar-verdict",
+        "base": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+        "head": "cd1c26cadbf81b98597e4a09ec29bfe1ae95c7ec"
+      }
+    ],
+    "published": "cfe7314eec3b938b8bcef45bccd2d082dff52a34",
+    "sonarChecks": 0
+  },
+  "refundCandidate": {
+    "verified": false,
+    "reason": "No open refund PR or matching head check"
+  },
+  "remoteOnlySpikeProbe": {
+    "observedAt": "2026-12-20T18:17:07.424Z",
+    "repository": "Ashwath-Raj/Rockerzz-Night-Shift-",
+    "number": 1,
+    "base": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+    "head": "cd1c26cadbf81b98597e4a09ec29bfe1ae95c7ec",
+    "project": "Ashwath-Raj_Rockerzz-Night-Shift",
+    "component": "AaKUQQ-TsHh71aiL2NNl",
+    "branch": "spike/sonar-verdict",
+    "status": "OK",
+    "check": {
+      "app": {
+        "id": 12526,
+        "slug": "sonarqubecloud"
+      },
+      "head_sha": "cd1c26cadbf81b98597e4a09ec29bfe1ae95c7ec",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156290708020",
+      "completed_at": "2026-12-20T16:29:23Z",
+      "id": 156290708020,
+      "started_at": "2026-12-20T16:28:59Z"
+    },
+    "analysis": {
+      "key": "d12f875e-d7c3-4922-9653-40f1426dd9f5",
+      "revision": "cd1c26cadbf81b98597e4a09ec29bfe1ae95c7ec",
+      "date": "2026-12-20T16:28:59+0000",
+      "updatedAt": "2026-12-20T16:29:23.295Z"
+    },
+    "gateUrl": "https://sonarcloud.io/api/qualitygates/project_status?analysisId=d12f875e-d7c3-4922-9653-40f1426dd9f5",
+    "gate": {
+      "status": "OK",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_reliability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_security_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_maintainability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_duplicated_lines_density",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "3",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_security_hotspots_reviewed",
+          "comparator": "LT",
+          "periodIndex": 1,
+          "errorThreshold": "100",
+          "actualValue": "100.0"
+        }
+      ],
+      "periods": [],
+      "ignoredConditions": false
+    },
+    "decision": "passed"
+  },
+  "verifiedAt": "2026-12-20T18:18:49.151Z",
+  "source": {
+    "repository": "Ashwath-Raj/Rockerzz-Night-Shift-",
+    "commit": "bc402cb527adb91918433a70e47dd79a1bbd4c57",
+    "tree": "e594cbaee1d9157cc3aefee9c1c3b9966f9361a4",
+    "files": "04471d9b7de46e27ce3f58f1b10cfe9c3e82354f97f7321cb5d1786b7542f6e5"
+  },
+  "releaseDigest": "c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9",
+  "expectedMain": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+  "model": {
+    "name": "gemma4:e2b-it-q4_K_M",
+    "digest": "b37049369adfe3d2b653af0ab301a062ca5cbe96ace6aa0d3f2559ee9b563fc2"
+  },
+  "omega": {
+    "core": "1.8.1",
+    "memory": "1.8.1",
+    "sdk": "1.8.1"
+  },
+  "tirion": {
+    "version": "tirion 0.5.0.983+a793bae22837",
+    "sha256": "22a1619cc370d24c17693130c14bf692a53ee1a862beb4b0b7d73aa11a35b919"
+  },
+  "main": {
+    "observedAt": "2026-12-20T18:18:49.093Z",
+    "repository": "Ashwath-Raj/Rockerzz-Night-Shift-",
+    "branch": "main",
+    "sha": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+    "project": "Ashwath-Raj_Rockerzz-Night-Shift",
+    "analysis": {
+      "key": "c6b251af-59b9-4d97-8ca7-537cc059b7e4",
+      "revision": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+      "date": "2026-12-20T12:28:26+0000"
+    },
+    "gateUrl": "https://sonarcloud.io/api/qualitygates/project_status?analysisId=c6b251af-59b9-4d97-8ca7-537cc059b7e4",
+    "gate": {
+      "status": "OK",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_reliability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_security_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_maintainability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_security_hotspots_reviewed",
+          "comparator": "LT",
+          "periodIndex": 1,
+          "errorThreshold": "100",
+          "actualValue": "100.0"
+        }
+      ],
+      "periods": [
+        {
+          "index": 1,
+          "mode": "previous_version",
+          "date": "2026-12-20T12:24:45+0000"
+        }
+      ],
+      "ignoredConditions": false
+    },
+    "check": {
+      "app": {
+        "id": 12526,
+        "slug": "sonarqubecloud"
+      },
+      "head_sha": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984",
+      "completed_at": "2026-12-20T12:28:56Z"
+    },
+    "measures": {
+      "alert_status": "OK",
+      "bugs": "0",
+      "code_smells": "1",
+      "new_lines": "0",
+      "security_rating": "4.0",
+      "ncloc": "4641",
+      "vulnerabilities": "10",
+      "files": "18"
+    },
+    "decision": "passed"
+  },
+  "interruption": {
+    "id": "smoke-hppyxE",
+    "when": "after-rename",
+    "file": "part-0.json",
+    "pid": 145132,
+    "at": "2026-12-20T18:18:09.900Z",
+    "signal": "SIGKILL",
+    "sha256": "9bf7420c554df94fbaee85ef2bef85fca955083e03262ba695645f5c47af8433",
+    "progress": false,
+    "committed": 0,
+    "next": [
+      "audit"
+    ]
+  },
+  "smoke": {
+    "result": {
+      "id": "smoke-5gCVwh",
+      "status": "smoke-passed",
+      "revision": "bc402cb527adb91918433a70e47dd79a1bbd4c57",
+      "release": "c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9",
+      "elapsedMs": 18833,
+      "at": "2026-12-20T18:17:57.767Z",
+      "rounds": 2,
+      "checked": 214656,
+      "resumed": false,
+      "qualified": false
+    },
+    "allocatedKiB": 84,
+    "checks": {
+      "releaseRebuilt": true,
+      "preflightRechecked": true,
+      "frontierReconciled": true,
+      "closedResumeRejected": true,
+      "archiveUnchanged": true
+    },
+    "preflight": {
+      "checked": 3354,
+      "main": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+      "candidate": null
+    },
+    "intervals": [
+      {
+        "at": "2026-12-20T18:17:38.935Z",
+        "pid": 144466,
+        "event": "interval.started",
+        "wall": 1797790658935,
+        "mono": 7241954,
+        "bytes": 6503219200,
+        "ac": true,
+        "release": "c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9"
+      }
+    ],
+    "campaigns": [
+      {
+        "completed": {
+          "at": "2026-12-20T18:17:52.822Z",
+          "pid": 144466,
+          "event": "campaign.completed",
+          "id": 0,
+          "family": "boundary",
+          "first": 0,
+          "count": 1,
+          "histories": 107328,
+          "next": "shared",
+          "finishedAt": "2026-12-20T18:17:52.816Z"
+        },
+        "roles": [
+          "cartographer",
+          "investigator"
+        ],
+        "receipt": {
+          "family": "boundary",
+          "part": 0,
+          "start": 0,
+          "end": 32,
+          "checked": 107328,
+          "posts": 321984,
+          "schedules": 3354,
+          "coverage": "376cf822a03a4d06c106d8e3ad3a5804752388f3c53f1de43d045337d7228908",
+          "status": "passed",
+          "identity": {
+            "run": "smoke-5gCVwh",
+            "release": "c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9",
+            "round": 0
+          },
+          "digest": "8bae3bde2432b5cc5aa895a5a8754891f5e0f4bd4654118d8269e15c17a670d5"
+        },
+        "restores": []
+      },
+      {
+        "completed": {
+          "at": "2026-12-20T18:17:56.610Z",
+          "pid": 144466,
+          "event": "campaign.completed",
+          "id": 1,
+          "family": "shared",
+          "first": 0,
+          "count": 1,
+          "histories": 107328,
+          "next": "split",
+          "finishedAt": "2026-12-20T18:17:56.604Z"
+        },
+        "roles": [
+          "cartographer",
+          "investigator"
+        ],
+        "receipt": {
+          "family": "shared",
+          "part": 0,
+          "start": 0,
+          "end": 32,
+          "checked": 107328,
+          "posts": 321984,
+          "schedules": 3354,
+          "coverage": "376cf822a03a4d06c106d8e3ad3a5804752388f3c53f1de43d045337d7228908",
+          "status": "passed",
+          "identity": {
+            "run": "smoke-5gCVwh",
+            "release": "c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9",
+            "round": 1
+          },
+          "digest": "5a0b496bdf2151015c3787471e3abdd95447a4e5b31f8fa95f7ce50b513e2970"
+        },
+        "restores": []
+      }
+    ],
+    "privateFilesSha256": {
+      "closing.json": "22ee19cf9cfb1447f903953936f10b2547f2b48c576970215a4670327e4aed6d",
+      "events.jsonl": "7b9f12a50416cc733fca9ebc47bb1f043dbf0b596a80e305b008588805d79f18",
+      "preflight.json": "5c99abd601a998d4d97004e8a248072f04463e0d64a9c9410f4bfb2db2460557",
+      "progress.json": "8da91f426761775600f86498edd885fcef7063c7a693a9d8fa385e8b016776f2",
+      "release.json": "0fb8f8d2970b29e1e11d9b12de769547c9bb77e936b9c455250659681f671ca9",
+      "report.md": "9d88692986a83aaf9262cc19fd23dee8e648e90e7783d2c6a2c95617652d23a9",
+      "result.json": "22ee19cf9cfb1447f903953936f10b2547f2b48c576970215a4670327e4aed6d",
+      "start.json": "6ec18271a29a7a4e3078a1563c8a075a5ad4266c79c2c6f21e6141c35b51525c",
+      "campaign-0/checkpoint.json": "37fd60ee2c78587815e7ead516d92fee5abff678a82ed7fb58fa293781781b64",
+      "campaign-0/events.jsonl": "870321de3e2c625a1366742ef09fa0e20c1333e142f3d663ebb13959be1f360c",
+      "campaign-0/journal.json": "8c7356e573db03f6485b44924983fe490429c6053580e19067d215bc6a1ea056",
+      "campaign-0/part-0.json": "3682173f9f7db0438686ac366377e1e206bb549b6c1efaa5dd396ac3fa49371b",
+      "campaign-1/checkpoint.json": "2fde7bcdb0a0bc7440ac301a1b443ef9751fdd4e9655987bd3f51c836b2bad24",
+      "campaign-1/events.jsonl": "49c6f1cc317976c830e26dc016be99baa7cffe35501ac89fc5552a2f62a34033",
+      "campaign-1/journal.json": "7972fb23854b10732cfe7439cd89ae65a1b6e41b4a0aec6b061cc6fcba70d049",
+      "campaign-1/part-0.json": "fcf68771b129a7846781837929ed611480d3407735c3410bb71af52741f35699"
+    }
+  },
+  "recovery": {
+    "result": {
+      "id": "smoke-hppyxE",
+      "status": "recovery-complete",
+      "revision": "bc402cb527adb91918433a70e47dd79a1bbd4c57",
+      "release": "c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9",
+      "elapsedMs": 1440,
+      "at": "2026-12-20T18:18:15.178Z",
+      "rounds": 1,
+      "checked": 107328,
+      "resumed": true,
+      "qualified": false
+    },
+    "allocatedKiB": 60,
+    "checks": {
+      "releaseRebuilt": true,
+      "preflightRechecked": true,
+      "frontierReconciled": true,
+      "closedResumeRejected": true,
+      "archiveUnchanged": true
+    },
+    "preflight": {
+      "checked": 3354,
+      "main": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+      "candidate": null
+    },
+    "intervals": [
+      {
+        "at": "2026-12-20T18:18:06.276Z",
+        "pid": 145132,
+        "event": "interval.started",
+        "wall": 1797790686276,
+        "mono": 7269296,
+        "bytes": 6501777408,
+        "ac": true,
+        "release": "c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9"
+      },
+      {
+        "at": "2026-12-20T18:18:13.739Z",
+        "pid": 145271,
+        "event": "recovery.started",
+        "wall": 1797790693738,
+        "mono": 7276758,
+        "bytes": 6501371904,
+        "ac": true,
+        "release": "c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9"
+      }
+    ],
+    "campaigns": [
+      {
+        "completed": {
+          "at": "2026-12-20T18:18:14.055Z",
+          "pid": 145271,
+          "event": "campaign.completed",
+          "id": 0,
+          "family": "boundary",
+          "first": 0,
+          "count": 1,
+          "histories": 107328,
+          "next": "shared",
+          "finishedAt": "2026-12-20T18:18:14.049Z"
+        },
+        "roles": [
+          "cartographer",
+          "investigator"
+        ],
+        "receipt": {
+          "family": "boundary",
+          "part": 0,
+          "start": 0,
+          "end": 32,
+          "checked": 107328,
+          "posts": 321984,
+          "schedules": 3354,
+          "coverage": "376cf822a03a4d06c106d8e3ad3a5804752388f3c53f1de43d045337d7228908",
+          "status": "passed",
+          "identity": {
+            "run": "smoke-hppyxE",
+            "release": "c8e67847e77f3921b2696d138175033d6563efdcc216379f23c63d62fdead6d9",
+            "round": 0
+          },
+          "digest": "a3795c065b2094d1362b5ff6ae04081deded4d24f776f8ff9e45ac6205f07d39"
+        },
+        "restores": [
+          {
+            "at": "2026-12-20T18:18:13.748Z",
+            "pid": 145271,
+            "event": "omega.resume",
+            "id": "workflow_checkpoint_33c02e29-ade0-4d92-a895-d032b5a9aabf",
+            "next": [
+              "audit"
+            ]
+          }
+        ]
+      }
+    ],
+    "privateFilesSha256": {
+      "closing.json": "5f533138c3a14297ab73272da51b4f3a2f2fb479251136f52184d3e3045ddadb",
+      "events.jsonl": "20ba7a4278e65da0d5130bd667041db996d5acf542d21b788011d5f87cfbe808",
+      "preflight.json": "6f7f4bdd351cfb44f1a0501968e7cdc1299153cda2562cdf27443fd8a1742465",
+      "progress.json": "cb1486fd6b572f9c1450ad1a36ba164cbd0e53412407758e561e6d50bbfb2abe",
+      "recovery.md": "1cb7e5e6fce3b077ba73be0d80ff3bdaefba33f75be02ec4b88cffa1c51e0cc2",
+      "release.json": "0fb8f8d2970b29e1e11d9b12de769547c9bb77e936b9c455250659681f671ca9",
+      "result.json": "5f533138c3a14297ab73272da51b4f3a2f2fb479251136f52184d3e3045ddadb",
+      "start.json": "eef8d18b0ab62e022cfe99bb3a48a1d6ba36f1b94d8bbbf96f73f58f6111351c",
+      "campaign-0/checkpoint.json": "e33291841e91c8224f2e5a231a1b59a68c65b63bba7efe5e0035967ffb0d5a12",
+      "campaign-0/events.jsonl": "e46c6e76c928c5c6e1a3f7d0a04bfea9d904b7b31f3283ad915bf689f57f7f02",
+      "campaign-0/journal.json": "1ebad130e2d672842fc5717d63653edebf4bea09193ac5f5ead8ed7eebfd33ac",
+      "campaign-0/part-0.json": "9bf7420c554df94fbaee85ef2bef85fca955083e03262ba695645f5c47af8433"
+    }
+  },
+  "machine": {
+    "platform": "Ubuntu 26.04.1 LTS x86_64",
+    "filesystem": "ext4",
+    "node": "v24.21.0",
+    "npm": "11.19.0",
+    "chrome": "159.0.8154.58",
+    "ollama": "0.40.2",
+    "flock": "2.41.3",
+    "bubblewrap": "0.11.1",
+    "acOnline": true,
+    "gnomeAcInactivity": "nothing",
+    "qualificationLaunchBytes": 7516192768,
+    "smokeFloorBytes": 5368709120,
+    "samples": [
+      {
+        "at": "2026-12-20T23:47:38+05:30",
+        "availableBytes": 6503211008,
+        "MemTotalKiB": 15128292,
+        "MemAvailableKiB": 8799896,
+        "SwapTotalKiB": 4194300,
+        "SwapFreeKiB": 975340
+      },
+      {
+        "at": "2026-12-20T23:48:09+05:30",
+        "availableBytes": 6501732352,
+        "MemTotalKiB": 15128292,
+        "MemAvailableKiB": 5756924,
+        "SwapTotalKiB": 4194300,
+        "SwapFreeKiB": 966436
+      }
+    ]
+  },
+  "verification": {
+    "started": "2026-12-20T23:48:21+05:30",
+    "finished": "2026-12-20T23:48:54+05:30",
+    "command": "CHROME_BIN=/usr/bin/google-chrome npm test",
+    "exit": 0,
+    "typeChecks": [
+      "tsc --noEmit",
+      "tsc -p tsconfig.refunds.json"
+    ],
+    "vite": "8.4.4",
+    "modules": 2235,
+    "refundPassed": 17,
+    "nightPassed": 26,
+    "failed": 0,
+    "skipped": 0,
+    "forced": [
+      "SIGKILL after-rename part-0.json reconciles exactly once",
+      "SIGKILL before-rename checkpoint.json reconciles exactly once",
+      "SIGKILL after-rename progress.json reconciles exactly once",
+      "SIGKILL before-rename result.json reconciles exactly once",
+      "SIGKILL after-rename result.json reconciles exactly once"
+    ],
+    "standalone": [
+      "Sonar decisions",
+      "run directories",
+      "5 divergence checks",
+      "Chrome workflows, interruption, focus, saved state, reduced motion and both themes"
+    ],
+    "widths": [
+      1440,
+      1024,
+      390,
+      320
+    ],
+    "additional": [
+      "npm run spike:verify",
+      "Oxlint 1.94.0, 14 files, zero errors or warnings",
+      "git diff --check"
+    ]
+  },
+  "privateLogDirectory": ".proofshift/checks-77oAiX/",
+  "privateLogSha256": {
+    "checkpoint-tests.log": "d2bc24b15f3330555f8fe423ca595bead1f238985000b20ba01045ed924bc8dd",
+    "smoke.log": "b088b6beac4bf805dbdaa79813568c274cf1ebfc46b66d8e0d6731db5bd6994e",
+    "recovery.log": "e512351faa37a11e785448532f107240fb790ed333f1354772c2266a1f520d50",
+    "recovery-harness.mjs": "549f240404ac62c82bf95566e4d7275fb7db884adac22a386a5676db3126bcb6",
+    "before.json": "54ae1cd5ee69269387f46279160ad7a7dbc7f07f1a416634ac7175fb2ece7f3c",
+    "pulls.json": "45d8c663a2b31fa3632e7c7bb7d62642302345b70797ba6068a2481cbf97350e",
+    "remote-pr-confirmation.json": "840ade1278806cc33f9dc7adbed953f7586bff3eca84b249fd387603adf9ac03",
+    "machine.log": "2c94c925cf643d7f0562298593f88393997f3c838f549193c5364f4386190709",
+    "after-machine.log": "a02093a531bb09f0a3076984c1cf068a763bab9c82f491727d2558b9f5049fe0"
+  }
+}

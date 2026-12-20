@@ -11,10 +11,10 @@ The [current state](STATE.md) records completed work. The [deadline audit](docs/
 - [x] Require passed, complete and correctly identified campaign receipts. Recheck restored Omega output and retain all three sample totals.
 - [x] Pin the checkout, tree, dependency and artifact digests, model, tools, environment and campaign configuration. Keep each generated manifest in its own ignored run directory.
 - [x] Isolate runs and reconcile interruptions. Five process-kill tests passed. A real Omega recovery reused a saved receipt and counted it once.
-- [x] Complete a fresh two-campaign smoke on `c0ebbaa`. Keep smoke and recovery outside the qualification clock.
-- [x] Implement separate main and candidate checks. Exercise PR decisions with fixtures and verify live main. Main's ten overall vulnerabilities suggested boundary first.
-- [ ] Obtain the exact published refund PR number, base, head, GitHub check and analysis-specific gate. Validate authenticated PR task metadata. The old spike PR probe returned HTTP 401 on Compute Engine. Rerun whenever the candidate or base changes.
-- [ ] Restore at least 7 GiB available before launch. The smoke started at 5.94 GiB. Recheck memory pressure, power, suspension, network and disk growth at six partitions per campaign.
+- [x] Complete a fresh two-campaign smoke on `bc402cb` and a separate real Omega interruption immediately after receipt publication. Verify the original receipt, one completion and zero qualification credit in [the reviewed results](runs/qualification/verification-bc402cb.json).
+- [x] Verify main separately. Match a live PR component to the v2 analysis status, scoped gate, analysis-specific gate and GitHub check on spike PR #1. Exercise exact checkout matching and contradictions with fixtures.
+- [ ] After authorized publication, verify the refund PR number, repository, main base, head and local checkout against the analysis ID, gate conditions and GitHub check. Recheck whenever either revision changes. The spike PR cannot qualify this checkout.
+- [ ] Restore at least 7 GiB available before launch. The latest smoke started at 6.06 GiB. Recheck memory pressure, power, suspension, network and disk growth at six partitions per campaign.
 - [ ] Repeat the [full repair drill](runs/milestone/README.md#run-a-fresh-drill) on the intended release. Confirm the seed fails, the corrected worker passes, the overbroad key fails and both accepted edits survive restart. Repeat smoke if the checkout changes.
 
 **Exit evidence** includes the exact release and live cloud receipts, an isolated run directory, successful preflight and repair, sample throughput and a machine with sufficient headroom. Keep qualification stopped while any launch blocker remains.
