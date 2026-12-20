@@ -1,0 +1,8 @@
+.agents/skills/
+.taste-skill/
+.impeccable/
+node_modules/
+dist/
+.env
+.env.local
+*.tsbuildinfo
