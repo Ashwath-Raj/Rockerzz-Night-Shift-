@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import receipt from '../runs/sponsor-spike/sonar-main.json' with { type: 'json' }
+import { gateDecision } from '../sponsors/decision.mjs'
+import { verifyMain } from '../sponsors/sonar.mjs'
+
+const { sha, analysis, gate, check, measures, project } = receipt
+const other = 'a'.repeat(40)
+assert.equal(sha, '6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa')
+assert.equal(gateDecision(sha, analysis, gate, check), 'passed')
+assert.equal(gateDecision(sha, analysis, { status: 'ERROR' }, check), 'failed')
+assert.equal(gateDecision(), 'unverified')
+for (const invalid of [
+  { status: 'NONE' },
+  { status: 'WARN' },
+  { status: 'OK', conditions: [] },
+  { status: 'OK', conditions: [null] },
+  { status: 'OK', conditions: [{ status: 'OK' }, { status: 'ERROR' }] },
+  undefined,
+])
+  assert.equal(gateDecision(sha, analysis, invalid, check), 'unverified')
+for (const invalid of [
+  { ...check, app: { id: 1 } },
+  { ...check, head_sha: other },
+  { ...check, status: 'in_progress' },
+  { ...check, conclusion: 'failure' },
+  undefined,
+])
+  assert.equal(gateDecision(sha, analysis, gate, invalid), 'unverified')
+assert.equal(gateDecision(other, analysis, gate, check), 'unverified')
+assert.equal(gateDecision(sha, { revision: sha }, gate, check), 'unverified')
+
+function replay({ changed = false, stale = false, disagree = false } = {}) {
+  let reads = 0
+  return async (url) => {
+    if (url.endsWith('/git/ref/heads/main')) return { ref: 'refs/heads/main', object: { sha } }
+    if (url.includes('/project_analyses/search?')) {
+      reads += 1
+      const key = changed && reads > 1 ? 'rescan' : analysis.key
+      return { analyses: [{ ...analysis, key, revision: stale ? other : sha }] }
+    }
+    if (url.includes('/measures/component?')) {
+      const values = Object.entries(measures).map(([metric, value]) => ({ metric, value }))
+      return { component: { key: project, measures: values } }
+    }
+    if (url.includes('/commits/' + sha + '/check-runs?'))
+      return { check_runs: [{ ...check, name: 'SonarCloud Code Analysis' }] }
+    assert.equal(
+      url,
+      'https://sonarcloud.io/api/qualitygates/project_status?analysisId=' + analysis.key,
+    )
+    return { projectStatus: disagree ? { status: 'ERROR' } : gate }
+  }
+}
+
+assert.equal((await verifyMain(sha, replay())).decision, 'passed')
+await assert.rejects(verifyMain(other, replay()), /differs from main/)
+await assert.rejects(verifyMain(sha, replay({ stale: true })), /No current/)
+await assert.rejects(verifyMain(sha, replay({ changed: true })), /changed during verification/)
+await assert.rejects(verifyMain(sha, replay({ disagree: true })), /disagree/)
+console.log(
+  'Verified archived SonarQube decision and rejected missing, stale and conflicting evidence',
+)

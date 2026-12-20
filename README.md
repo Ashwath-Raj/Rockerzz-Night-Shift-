@@ -4,11 +4,13 @@
 
 ProofShift is an overnight developer workflow for finding duplicate refunds, reproducing the event sequence that caused them, and preparing a repair for human review. The project is Team Rockerzzz’s entry for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
-**Status · Sponsor spike** — Two Omega agents completed a local investigation across a forced process kill. Tirion generated and corrected a JavaScript helper without user input. The workbench still displays a deterministic example. The simulator, production repair workflow, overnight qualification and SonarQube Cloud verdict remain pending.
+**Status · Sponsor spike** — Two Omega agents completed a local investigation across a forced process kill. Tirion generated and corrected a JavaScript helper without user input. [SonarQube Cloud](https://sonarcloud.io/project/overview?id=Ashwath-Raj_Rockerzz-Night-Shift) passed on main at [6e2cc82](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984). That scan counted zero new lines and flagged 10 security issues overall. The workbench displays a deterministic example. The simulator, production repair workflow and overnight qualification remain pending.
 
 ## Check the recovery evidence
 
 Run `npm run spike:verify` with Node 24 to check the [recorded run](runs/sponsor-spike/events.jsonl) offline. It compares the before and after checkpoints, the Omega tool journal, model requests and the generated file digest. Read the [spike guide](docs/sponsor-spike.md) to reproduce the process kill with `npm run spike:crew`. This short drill is separate from both overnight runs.
+
+Run `npm run spike:sonar` to verify the **current remote main** against the SonarQube analysis and GitHub check. See the [saved result](runs/sponsor-spike/sonar-main.json) for the first code scan.
 
 ## Explore the workbench
 
@@ -35,7 +37,7 @@ An order has a 1,000-cent payment and two legitimate refunds. Refund A is 300 ce
 | A only | 300 cents | Reject the missing B |
 | A, B | 500 cents | Accept each entitlement exactly once |
 
-The planned simulator will replay these histories against an owned sample service. The verifier will check each entitlement even when a retry arrives with a different message ID. These are example outcomes for a seeded scenario.
+The planned simulator will replay these histories against an owned sample service in this repository. Keep the demo service under `apps/payments/` and the independent checks outside its edit scope. The verifier will check each entitlement even when a retry arrives with a different message ID. These are example outcomes for a seeded scenario.
 
 ## How the crew will work
 
@@ -81,6 +83,6 @@ Each run will have its own evidence under `runs/`. The recovery test will use th
 
 **Rockerzzz** · Ashwath Raj and Udbhav Sai Karthik Metla
 
-Codex assisted with planning, architecture review, documentation, the frontend preview, integration harness and tests. Tirion authored and corrected [the divergence helper](sponsors/divergence.mjs). Runtime repair of a refund service is still pending.
+Codex assisted with planning, architecture review, documentation, the frontend preview, integration harness and tests. Tirion authored and corrected [the divergence helper](sponsors/divergence.mjs) and [the gate decision](sponsors/decision.mjs). Runtime repair of a refund service is still pending.
 
 [MIT license](LICENSE)
