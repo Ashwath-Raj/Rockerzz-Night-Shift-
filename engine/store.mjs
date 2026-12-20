@@ -1,13 +1,17 @@
-import { appendFileSync, existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, lstatSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, lstatSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 
-export function store(dir, observe = () => {}) {
+export function store(dir, observe = () => {}, closure = join(dir, 'result.json')) {
   mkdirSync(dir, { recursive:true, mode:0o700 })
   if (!lstatSync(dir).isDirectory()) throw new Error('Invalid run directory')
   const path = name => join(dir, name)
   const has = name => existsSync(path(name))
+  function writable() {
+    if (existsSync(closure)) throw new Error('Run already closed')
+  }
   function write(name, data) {
+    writable()
     const file = path(name)
     const temp = file + '.' + randomUUID() + '.tmp'
     writeFileSync(temp, data, {mode:0o600,flag:'wx',flush:true})
@@ -24,10 +28,15 @@ export function store(dir, observe = () => {}) {
     return raw.slice(0,-1).split('\n').map(line => JSON.parse(line))
   }
   function log(event, fields = {}) {
+    writable()
     const entry = { at:new Date().toISOString(), pid:process.pid, event, ...fields }
     appendFileSync(path('events.jsonl'), JSON.stringify(entry)+'\n',{mode:0o600,flush:true})
     console.log(entry.at, event)
   }
-  const child = name => store(path(name),observe)
-  return {dir, path, has, save, read, log, events, write, child}
+  function child(name) {
+    if (!has(name)) writable()
+    return store(path(name),observe,closure)
+  }
+  const names = () => readdirSync(dir)
+  return {dir, path, has, names, save, read, log, events, write, child}
 }

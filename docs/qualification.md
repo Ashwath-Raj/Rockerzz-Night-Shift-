@@ -4,7 +4,7 @@ A fresh process can qualify only one clean revision. The six-hour run remains on
 
 ## Commands and scope
 
-Run from the repository root on the prepared Linux machine. Use Node 24, the locked installation, the local Ollama model, the checked Tirion binary under `.proofshift/bin`, AC telemetry and `/usr/bin/flock`. Keep credentials in the process environment.
+Run from the repository root on the prepared Linux machine. Use Node 24, the locked installation, the local Ollama model, the checked Tirion binary under `.proofshift/bin`, AC telemetry and `/usr/bin/flock`. The public verification path sends no tokens. If a source denies access, keep the run on hold.
 
 | Command | Meaning |
 | --- | --- |
@@ -17,15 +17,19 @@ A second writer cannot start while the directory lock is held. Use the exact pri
 
 ## Revision and gate evidence
 
-The [release builder](../engine/release.mjs) rejects dirty and untracked source changes. It records the repository, commit, Git tree, tracked-file digest, lockfile, installed modules including symlink targets, key, test, local model tag and digest, Omega versions, Tirion version and binary digest, campaign bounds and environment. The installed-module digest excludes Vite's two transient cache directories. The generated `release.json` lives under the private ignored `runs/local/<id>/` directory. Its SHA-256 covers sorted-key JSON with ordered arrays. A fresh observation must match the full schema and values before resume and before a successful result. The start record binds the ID and release. This detects changed files at those checks. It assumes a trusted local machine and does not continuously attest every instruction or sign the archive.
+The [release builder](../engine/release.mjs) rejects dirty and untracked source changes. It records the repository, commit, Git tree, tracked-file digest, lockfile, installed modules including symlink targets, key, test, local model tag and digest, Omega versions, Tirion version and binary digest, campaign bounds and environment. The installed-module digest excludes Vite's two transient cache directories. Dependency links must resolve inside the hashed installation and outside those caches. The generated `release.json` lives under the private ignored `runs/local/<id>/` directory. Its SHA-256 covers sorted-key JSON with ordered arrays. A fresh observation must match the full schema and values before resume and before a successful result. The start record binds the ID and release. This detects changed files at those checks. It assumes a trusted local machine and does not continuously attest every instruction or sign the archive.
 
 [SonarQube Cloud PR analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/pull-request-analysis) compares PR code to the target. The [Web API catalog](https://sonarcloud.io/api/webservices/list) lists a branch selector for analysis history. Supplying an unsupported PR parameter there returned main in a live probe.
 
 The [verifier](../sponsors/sonar.mjs) uses these separate sources.
 
 1. Check GitHub's open PR, repository, number, main ref, base SHA and head SHA against the checkout. The [GitHub check](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference) must match the Sonar app, PR link, repository, linked base and head, completion and conclusion.
-2. Match the [project PR entry](https://sonarcloud.io/web_api/api/project_pull_requests/list) to the branch, SHA and PR URL. Use its PR component ID to request the [current Compute Engine task](https://sonarcloud.io/web_api/api/ce/component). Only that request receives `SONAR_TOKEN`. Require the same component and project, an empty queue, a successful current task, coherent times and an analysis ID. Missing authentication, an unsupported PR component lookup or ambiguous metadata stops qualification.
-3. Fetch the [quality gate by analysis ID](https://sonarcloud.io/web_api/api/qualitygates/project_status). Compare with the PR-scoped gate and listed status. Read the identity evidence again to catch drift. A gate without passing conditions cannot authorize a run. Main has its own analysis and check. A passing main alone cannot authorize a PR. The runner checks cloud evidence again before a qualification success.
+2. Match the [project PR entry](https://sonarcloud.io/web_api/api/project_pull_requests/list) to the branch, SHA, target and PR URL. Pass its `pullRequestUuidV1` as `branchIds`, with the project key as `projects`, to [v2 analysis statuses](https://api-docs.sonarsource.com/content/cloud/v2/analysis-external/other/getanalysisstatuses). Require exactly one completed result for this project and PR. The PR row supplies the revision. The scoped status supplies the analysis ID. Require compatible timestamps within the GitHub check interval, allowing for second precision. Missing, pending, ambiguous or conflicting results block qualification.
+3. Fetch the [quality gate by analysis ID](https://sonarcloud.io/web_api/api/qualitygates/project_status). Compare the complete gate to the PR-scoped response and check the listed status and GitHub conclusion. Read the identity evidence a second time to catch drift. A pass requires nonempty passing conditions. The main analysis must have a distinct ID and match the pinned base. The runner rechecks both receipts before qualification success and on resume. Only the time of observation may change.
+
+`inspectPullRequest` is a remote metadata check. The qualification path calls `verifyCandidate` with the clean release commit as checkout SHA and requires that exact PR head. A smoke records only the main baseline. Public responses are separate snapshots, so this check cannot guarantee that remote state stays unchanged after the last read.
+
+The [campaign verifier](../engine/campaign.mjs) checks each replay against the requested steps, expanded events and approved effects before sealing a partition. The [frontier](../engine/frontier.mjs) requires matching receipts, ordered partition events, a successful audit, consistent final output and the exact previous cursor. Failed or incomplete work cannot supply a count.
 
 ## What survives interruption
 
@@ -36,7 +40,7 @@ The [filesystem store](../engine/store.mjs) flushes a unique same-directory temp
 | Partition saved before the frontier | Reopen the exact family, partition, start and exclusive end. Check the explicit pass, ordered schedule fingerprint, history and posting totals, run, release, round and digest. Reuse the receipt and complete the missing partition event. Incomplete evidence never advances the cursor. |
 | Omega checkpoint replacement | Only the last published checkpoint is eligible. Uncommitted computation can repeat. A finished checkpoint still requires independent validation of input, choices, receipts and totals. |
 | Frontier saved before the completion event | Rebuild the committed prefix from checkpoints and receipts, compare every total and append only the missing final event. Never add a replayed event to the stored total. |
-| Closing the run | Preserve the closing intent. Only the last atomic `result.json` closes the run. A crash before it forces recovery. An existing result refuses further writes. |
+| Closing the run | Preserve the closing intent. Only the last atomic `result.json` closes the run. A crash before it forces recovery. An existing result refuses further writes through the runner and its open store handles. Recovery records a separate closing event and never inherits qualification credit. |
 
 ## Timing and machine limits
 

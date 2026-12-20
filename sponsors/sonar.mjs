@@ -6,16 +6,14 @@ export const repository = 'Ashwath-Raj/Rockerzz-Night-Shift-'
 const project = 'Ashwath-Raj_Rockerzz-Night-Shift'
 const github = 'https://api.github.com/repos/' + repository
 const sonar = 'https://sonarcloud.io/api/'
+const analysisStatusUrl = 'https://api.sonarcloud.io/analysis/analysis-statuses?projects=' + project
 const metrics =
   'ncloc,files,new_lines,bugs,vulnerabilities,code_smells,coverage,security_rating,alert_status'
 const headUrl = github + '/git/ref/heads/main'
 const historyUrl = sonar + 'project_analyses/search?branch=main&ps=1&project=' + project
 
 async function readJson(url) {
-  const headers = {}
-  if (url.startsWith(sonar + 'ce/component?') && process.env.SONAR_TOKEN)
-    headers.Authorization = 'Bearer ' + process.env.SONAR_TOKEN
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000), redirect: 'error' })
+  const response = await fetch(url, { signal: AbortSignal.timeout(12000), redirect: 'error' })
   if (!response.ok) throw new Error(new URL(url).pathname + ' returned HTTP ' + response.status)
   return response.json()
 }
@@ -59,7 +57,7 @@ export async function verifyMain(expected, read = readJson) {
     read(sonar + 'measures/component?branch=main&component=' + project + '&metricKeys=' + metrics),
   ])
   const end = await snapshot(read)
-  if (sha !== end.sha || analysis.key !== end.analysis.key)
+  if (sha !== end.sha || analysis.key !== end.analysis.key || analysis.date !== end.analysis.date)
     throw new Error('Analysis changed during verification')
   if (data.component.key !== project) throw new Error('Unexpected SonarQube project')
   const measures = Object.fromEntries(
@@ -67,6 +65,9 @@ export async function verifyMain(expected, read = readJson) {
   )
   const gate = result.projectStatus
   const check = sonarCheck(checks.check_runs)
+  assert.ok(Date.parse(analysis.date) <= Date.parse(check.completed_at) &&
+    Date.parse(check.completed_at) <= Date.now()+999, 'Stale main check')
+  assert.ok(check.html_url.startsWith('https://github.com/'+repository+'/runs/'), 'Unrelated main check')
   const decision = gateDecision(sha, analysis, gate, check)
   if (measures.alert_status !== gate?.status) throw new Error('Main and analysis gate disagree')
   return {
@@ -112,8 +113,8 @@ function matchRefs(pr, target, repoField, repoValue) {
   for (const ref of [pr.base, pr.head]) assert.equal(ref.repo[repoField], repoValue)
 }
 
-// project_analyses/search has no PR selector. Resolve the latest successful
-// Compute Engine task for the PR component itself, never the parent project.
+// Only v2 branchIds selects the PR component here. V1 analysis history is
+// branch-only and may silently answer for main if given a PR parameter.
 async function candidateSnapshot(target, read) {
   const { number, head, base } = target
   const [pr, main, listing, checks] = await Promise.all([
@@ -131,20 +132,30 @@ async function candidateSnapshot(target, read) {
   assert.equal(row.branch, pr.head.ref)
   assert.ok(row.branch && row.base === 'main' && row.target === 'main')
   assert.match(row.pullRequestUuidV1, /^[A-Za-z0-9_-]{1,80}$/)
-  const ce = await read(sonar + 'ce/component?componentId=' + row.pullRequestUuidV1)
-  assert.deepEqual(ce.queue, [], 'Analysis pending')
-  const task = ce.current
-  assert.equal(task.componentKey, project)
-  assert.equal(task.componentId, row.pullRequestUuidV1)
-  if (task.pullRequest !== undefined) assert.equal(task.pullRequest, row.key)
-  if (task.revision !== undefined) assert.equal(task.revision, head)
-  assert.equal(task.status, 'SUCCESS')
-  assert.ok(task.id && task.analysisId)
-  const date = Date.parse(row.analysisDate)
-  const submitted = Date.parse(task.submittedAt)
-  const finished = Date.parse(task.executedAt ?? task.finishedAt)
-  assert.ok(date <= submitted && submitted <= finished, 'Stale analysis task')
+  const query = analysisStatusUrl + '&branchIds=' + row.pullRequestUuidV1
+  const result = await read(query)
+  // The catalog spells the array with a hyphen. The live EU API uses camel case.
+  const keys = ['analysisStatuses', 'analysis-statuses'].filter(k => Object.hasOwn(result, k))
+  assert.equal(keys.length, 1, 'Missing or ambiguous PR status collection')
+  const statuses = result[keys[0]]
+  assert.ok(Array.isArray(statuses) && statuses.length === 1, 'Expected one PR analysis')
+  const current = statuses[0]
+  assert.equal(current.project, project)
+  assert.equal(current.pullRequest, row.key)
+  assert.equal(current.status, 'completed')
+  if (current.branch !== undefined) assert.equal(current.branch, row.branch)
+  if (current.revision !== undefined) assert.equal(current.revision, head)
+  if (row.analysisId !== undefined) assert.equal(row.analysisId, current.analysisId)
+  const analyzed = Date.parse(row.analysisDate)
+  const updated = Date.parse(current.updatedAt)
+  // GitHub timestamps are whole seconds. Require the same check interval,
+  // allowing for truncation of fractional seconds at each boundary.
+  assert.ok(analyzed <= updated && updated <= Date.now() + 999, 'Invalid PR analysis time')
+  assert.equal(checks.total_count, 1)
+  assert.equal(checks.check_runs.length, 1)
   const check = sonarCheck(checks.check_runs, c => {
+    assert.ok(Number.isSafeInteger(c.id) && c.id > 0)
+    assert.equal(c.html_url, 'https://github.com/' + repository + '/runs/' + c.id)
     assert.equal(c.details_url, 'https://sonarcloud.io/dashboard?id=' + project + '&pullRequest=' + number)
     assert.equal(c.app.id, 12526)
     assert.equal(c.head_sha, head)
@@ -152,17 +163,21 @@ async function candidateSnapshot(target, read) {
     const linked = one(c.pull_requests, p => p.number === number)
     matchRefs(linked, target, 'url', github)
     assert.equal(linked.head.ref, pr.head.ref)
-    assert.ok(Date.parse(c.started_at) <= finished && Date.parse(c.completed_at) >= submitted, 'Stale check')
+    const started = Date.parse(c.started_at)
+    const finished = Date.parse(c.completed_at)
+    assert.ok(started <= finished && started <= analyzed + 999 && updated <= finished + 999 &&
+      finished <= Date.now() + 999, 'Stale GitHub check')
   })
-  return { component:task.componentId, task:task.id, status:row.status.qualityGateStatus, check,
-    analysis:{ key:task.analysisId, revision:row.commit.sha, date:row.analysisDate } }
+  return { component:row.pullRequestUuidV1, branch:row.branch, status:row.status.qualityGateStatus,
+    check:{ ...check, id:checks.check_runs[0].id, started_at:checks.check_runs[0].started_at },
+    analysis:{key:current.analysisId, revision:row.commit.sha, date:row.analysisDate, updatedAt:current.updatedAt} }
 }
 
-export async function verifyCandidate(target, read = readJson) {
+// Read-only diagnostics for an existing PR. This does not attest a local checkout.
+export async function inspectPullRequest(target, read = readJson) {
   assert.equal(target.repository, repository)
   assert.ok(Number.isSafeInteger(target.number) && target.number > 0)
   for (const sha of [target.base, target.head]) assert.match(sha, /^[a-f0-9]{40}$/)
-  assert.equal(target.checkout, target.head)
   assert.notEqual(target.head, target.base)
   const snapshot = await candidateSnapshot(target, read)
   const { analysis, check, status } = snapshot
@@ -173,8 +188,18 @@ export async function verifyCandidate(target, read = readJson) {
   assert.deepEqual(await candidateSnapshot(target, read), snapshot, 'PR or analysis changed')
   assert.deepEqual(scoped.projectStatus, gate, 'PR and analysis gate disagree')
   assert.equal(gate.status, status)
+  assert.ok(Array.isArray(gate.conditions) && gate.conditions.length > 0 &&
+    gate.conditions.every(c => typeof c.metricKey === 'string' && c.metricKey.trim()),
+    'Missing PR gate conditions')
   assert.equal(check.conclusion, status === 'ERROR' ? 'failure' : 'success')
   const decision = gateDecision(target.head, analysis, gate, check)
   assert.notEqual(decision, 'unverified', 'Unverified PR gate')
-  return { observedAt:new Date().toISOString(), ...target, project, ...snapshot, gateUrl, gate, decision }
+  const {number,base,head} = target
+  return { observedAt:new Date().toISOString(), repository, number, base, head,
+    project, ...snapshot, gateUrl, gate, decision }
+}
+
+export async function verifyCandidate(target, read = readJson) {
+  assert.equal(target.checkout, target.head, 'Checkout differs from candidate')
+  return {...await inspectPullRequest(target,read), checkout:target.checkout}
 }

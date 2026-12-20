@@ -30,6 +30,7 @@ function checkEvent(events, name, fields) {
 // With no executor this is a read-only verification of the exact requested
 // range, including the case where Omega returned a cached finished checkpoint.
 export function audit(state, ctx, progress, family, execute) {
+  assert.ok(Number.isSafeInteger(ctx.width) && ctx.width > 0)
   assert.ok(options(progress,ctx.width).includes(family))
   assert.ok(!state.has('rejected.json'), 'Rejected partition held')
   const first = progress.cursor[family]
@@ -37,6 +38,11 @@ export function audit(state, ctx, progress, family, execute) {
   const identity = {run:ctx.id, release:ctx.release, round:progress.rounds}
   let histories = 0
   const events = state.events().filter(e => e.event === 'partition.committed')
+  const permitted = new Set(Array.from({length:count},(_,i) => 'part-'+(first+i)+'.json'))
+  for (const name of state.names().filter(n => n.startsWith('part-') && n.endsWith('.json')))
+    assert.ok(permitted.has(name), 'Unexpected partition receipt')
+  assert.ok(events.length <= count && events.every((e,i) => e.id === first+i),
+    'Unexpected partition event')
   for (let part=first; part < first+count; part++) {
     const name = 'part-' + part + '.json'
     if (!state.has(name)) {
@@ -87,6 +93,8 @@ function completed(state, ctx, progress) {
   assert.deepEqual(checkpoint.completedNodeIds,['input','choose','audit','review','final'])
   assert.deepEqual(checkpoint.state.input,inputFor(ctx,progress))
   const nodes = checkpoint.state.nodes
+  assert.equal(nodes.audit.ok,true,'Unsuccessful audit checkpoint')
+  assert.equal(nodes.final,nodes.review.content,'Contradictory final checkpoint')
   const {family} = JSON.parse(nodes.choose.content)
   const summary = audit(state,ctx,progress,family)
   assert.deepEqual(JSON.parse(nodes.audit.content),summary)
@@ -102,6 +110,8 @@ function completed(state, ctx, progress) {
 
 export async function cycle(root, ctx, progress, poll, team = runTeam) {
   const id = progress.rounds
+  assert.deepEqual(progress,root.has('progress.json') ? root.read('progress.json') : initial(ctx.initial),
+    'Stale frontier')
   const state = root.child('campaign-'+id)
   const input = inputFor(ctx,progress)
   if (state.has('checkpoint.json')) assert.deepEqual(state.read('checkpoint.json').state.input,input)

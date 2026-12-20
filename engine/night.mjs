@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync, statfsSync } from 'node:fs'
 import { families, partitions } from './campaign.mjs'
 import { cycle, reconcile } from './frontier.mjs'
-import { buildRelease, assertRelease, parseCommand, testFile } from './release.mjs'
+import { buildRelease, assertRelease, parseCommand, profile, testFile } from './release.mjs'
 import { withRun } from './runs.mjs'
 import { verify } from './verification.mjs'
 import { refundKey } from '../apps/payments/key.mjs'
-import { verifyCandidate, verifyMain } from '../sponsors/sonar.mjs'
+import { repository, verifyCandidate, verifyMain } from '../sponsors/sonar.mjs'
 
 function sample(root, env) {
   const disk = statfsSync(root.dir)
@@ -19,12 +19,15 @@ function sample(root, env) {
 export function monitor(env, start) {
   let previous = start
   let fault = start.bytes < env.launchBytes ? 'low-space' : null
+  if (start.ac !== true) fault ||= 'power-interrupted'
+  if (![start.bytes,start.wall,start.mono].every(Number.isSafeInteger)) fault ||= 'invalid-sample'
   function observe(now) {
     const elapsedMs = now.mono-start.mono
-    if (!now.ac) fault ||= 'power-interrupted'
+    if (![now.bytes,now.wall,now.mono].every(Number.isSafeInteger)) fault ||= 'invalid-sample'
+    if (now.ac !== true) fault ||= 'power-interrupted'
     if (now.bytes < env.minimumBytes) fault ||= 'low-space'
     if (now.wall < previous.wall || now.mono < previous.mono ||
-        now.mono-previous.mono > env.maxGapMs ||
+        now.mono-previous.mono > env.maxGapMs || now.wall-previous.wall > env.maxGapMs ||
         Math.abs(now.wall-start.wall-elapsedMs) > env.maxGapMs) fault ||= 'clock-gap'
     previous = now
     return {fault,elapsedMs}
@@ -37,7 +40,8 @@ export function outcome({fault,elapsedMs}, progress, {smoke,resumed,campaign}) {
   if (Object.values(progress.cursor).every(c => c === partitions)) return 'exhausted'
   if (resumed) return 'recovery-complete'
   if (smoke) return progress.rounds >= campaign.smokeRounds ? 'smoke-passed' : 'running'
-  return elapsedMs >= campaign.requiredMs + campaign.marginMs ? 'window-complete' : 'running'
+  return progress.rounds > 0 && progress.checked > 0 && Number.isSafeInteger(elapsedMs) &&
+    elapsedMs >= campaign.requiredMs + campaign.marginMs ? 'window-complete' : 'running'
 }
 
 function report(progress, result) {
@@ -56,6 +60,13 @@ function report(progress, result) {
 export function closeRun(root, progress, result) {
   if (root.has('result.json')) throw new Error('Run already closed')
   assert.equal(result.qualified,result.status === 'window-complete')
+  assert.equal(result.rounds,progress.rounds)
+  assert.equal(result.checked,progress.checked)
+  if (result.qualified) {
+    assert.equal(result.resumed,false)
+    assert.match(result.id,/^qualification-[a-zA-Z0-9]{6}$/)
+    assert.equal(outcome(result,progress,profile(false)), 'window-complete')
+  }
   if (result.resumed) assert.ok(!result.qualified && result.status !== 'smoke-passed')
   if (root.has('closing.json')) {
     assert.ok(result.resumed)
@@ -64,7 +75,7 @@ export function closeRun(root, progress, result) {
     if (!['window-complete','smoke-passed','recovery-complete'].includes(prior.status))
       result = {...result,status:prior.status}
   } else root.save('closing.json',result)
-  root.log('run.closing',result)
+  root.log(result.resumed ? 'recovery.closing' : 'run.closing',result)
   root.write(result.resumed ? 'recovery.md' : 'report.md',report(progress,result))
   // Last write is the only closure marker. An earlier intent is never success.
   root.save('result.json',result)
@@ -73,6 +84,8 @@ export function closeRun(root, progress, result) {
 
 export async function gates(manifest, read) {
   const {source,target,expectedMain} = manifest
+  assert.equal(source.repository,repository)
+  assert.match(expectedMain,/^[0-9a-f]{40}$/)
   const main = await verifyMain(expectedMain,read)
   assert.equal(main.decision,'passed','Main gate held')
   if (target.kind === 'main') assert.equal(main.sha,source.commit)
@@ -86,6 +99,22 @@ export async function gates(manifest, read) {
   }
   assert.ok(['main','smoke'].includes(target.kind))
   return {main,candidate:null}
+}
+
+// Only the read time may vary. A different analysis, check, gate or revision
+// must not silently replace the evidence used at launch.
+export function checkPreflight(prior, ctx, verdict, checked) {
+  assert.deepEqual(prior.ctx,ctx)
+  assert.equal(prior.checked,checked)
+  for (const key of ['main','candidate']) {
+    const saved = prior.verdict[key]
+    const current = verdict[key]
+    if (current === null) assert.equal(saved,null)
+    else {
+      assert.equal(new Date(saved.observedAt).toISOString(),saved.observedAt)
+      assert.deepEqual({...saved,observedAt:current.observedAt},current,'Changed '+key+' evidence')
+    }
+  }
 }
 
 async function interval(root, ctx, release, resumed, progress) {
@@ -120,7 +149,11 @@ async function interval(root, ctx, release, resumed, progress) {
     }
     if (['smoke-passed','window-complete','recovery-complete'].includes(status)) {
       assert.deepEqual(await buildRelease(target),release,'Release changed during run')
-      if (status === 'window-complete') root.save('final-gates.json',await gates(manifest))
+      if (status === 'window-complete') {
+        const verdict = await gates(manifest)
+        root.save('final-gates.json',verdict)
+        checkPreflight(root.read('preflight.json'),ctx,verdict,3354)
+      }
       assert.deepEqual(reconcile(root,ctx),progress)
       tick()
       status = reading.fault || status
@@ -155,10 +188,7 @@ export async function overnight(root, id, resumed, target) {
   const initial = Number(verdict.main.measures.vulnerabilities)>0 ? 'boundary' : 'shared'
   const ctx = {id, release:digest, initial, width:manifest.campaign.width}
   if (root.has('preflight.json')) {
-    const prior = root.read('preflight.json')
-    assert.deepEqual(prior.ctx,ctx)
-    assert.equal(prior.verdict.main.analysis.key,verdict.main.analysis.key)
-    assert.equal(prior.verdict.candidate?.analysis.key,verdict.candidate?.analysis.key)
+    checkPreflight(root.read('preflight.json'),ctx,verdict,test.checked)
   } else {
     assert.ok(!root.has('progress.json') && !root.has('campaign-0'), 'Missing preflight')
     root.save('preflight.json',{ctx,verdict,checked:test.checked})

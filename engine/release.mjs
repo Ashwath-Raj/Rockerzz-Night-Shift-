@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync, readdirSync, readlinkSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync, readdirSync, readlinkSync, realpathSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
 import { batchSize, families, partitions } from './campaign.mjs'
 import { fingerprint } from './identity.mjs'
 import { model } from './team.mjs'
@@ -38,14 +38,20 @@ function checkedTarget(input) {
 
 export function dependencyDigest(root) {
   const files = []
+  const base = realpathSync(root)
+  const caches = ['.vite','.vite-temp']
   function walk(folder) {
     for (const entry of readdirSync(join(root,folder), {withFileTypes:true})) {
-      if (!folder && ['.vite','.vite-temp'].includes(entry.name)) continue
+      if (!folder && caches.includes(entry.name)) continue
       const name = join(folder,entry.name)
       const file = join(root,name)
       if (entry.isDirectory()) walk(name)
-      else if (entry.isSymbolicLink()) files.push([name,'link',readlinkSync(file)])
-      else {
+      else if (entry.isSymbolicLink()) {
+        // The linked bytes must themselves be covered by this same tree walk.
+        const target = relative(base,realpathSync(file)).split(sep)[0]
+        assert.ok(target && target !== '..' && !caches.includes(target), 'Unpinned dependency link')
+        files.push([name,'link',readlinkSync(file)])
+      } else {
         assert.ok(entry.isFile())
         files.push([name,'file',digest(file)])
       }
@@ -121,7 +127,10 @@ function validateManifest(m) {
     assert.match(hash,/^[a-f0-9]{64}$/)
   const target = checkedTarget(m.target)
   if (target.kind === 'main') assert.equal(m.expectedMain,m.source.commit)
-  if (target.kind === 'pr') assert.equal(m.expectedMain,target.base)
+  if (target.kind === 'pr') {
+    assert.equal(m.expectedMain,target.base)
+    assert.notEqual(target.base,m.source.commit)
+  }
   assert.deepEqual({campaign:m.campaign,environment:m.environment},profile(target.kind === 'smoke'))
 }
 
@@ -147,6 +156,9 @@ export async function buildRelease(input) {
 // Validate the entire shape and every field against a new observation. Never
 // accept a self-consistent digest supplied by the checkpoint as authority.
 export function assertRelease(saved, current, start, id) {
+  exact(saved,'manifest digest')
+  exact(start,'id release revision at')
+  assert.equal(new Date(start.at).toISOString(),start.at)
   validateManifest(saved.manifest)
   assert.equal(start.id, id)
   assert.equal(start.revision, current.manifest.source.commit)
@@ -154,5 +166,5 @@ export function assertRelease(saved, current, start, id) {
   assert.equal(current.digest, fingerprint(current.manifest))
   assert.deepEqual(saved, current, 'Release mismatch')
   const smoke = checkedTarget(current.manifest.target).kind === 'smoke'
-  assert.ok(id.startsWith(smoke ? 'smoke-' : 'qualification-'))
+  assert.match(id,smoke ? /^smoke-[a-zA-Z0-9]{6}$/ : /^qualification-[a-zA-Z0-9]{6}$/)
 }

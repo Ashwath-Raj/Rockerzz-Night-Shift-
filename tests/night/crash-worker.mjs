@@ -16,7 +16,8 @@ export function advance(root, ctx, execute = expectedBatch) {
     const node = value => ({content:JSON.stringify(value)})
     state.save('checkpoint.json',{phase:'finished',createdAt:new Date().toISOString(),nextNodeIds:[],
       completedNodeIds:['input','choose','audit','review','final'],
-      state:{input,nodes:{choose:node({family:'shared'}),audit:node(summary),review:node({family:'split'})}}})
+      state:{input,nodes:{choose:node({family:'shared'}),audit:{ok:true,...node(summary)},
+        review:node({family:'split'}),final:JSON.stringify({family:'split'})}}})
   })
 }
 

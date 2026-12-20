@@ -32,7 +32,11 @@ test('isolated runs, exclusive active writer, explicit safe IDs and immutable cl
     return id
   })
   const second = await withRun(base,fresh,(root,id) => {
+    const child = root.child('campaign-0')
     root.save('result.json',{id})
+    for (const write of [() => root.save('result.json',{}), () => root.log('again'),
+      () => child.save('progress.json',{}), () => root.child('campaign-1')])
+      assert.throws(write,/closed/)
     return id
   })
   assert.notEqual(first,second)
@@ -57,6 +61,10 @@ test('canonical release rejects changed sources, dependencies, model, configurat
   writeFileSync(file,'second')
   const changed = dependencyDigest(dir)
   assert.notEqual(installed,changed)
+  symlinkSync(file,join(dir,'internal'))
+  assert.notEqual(dependencyDigest(dir),changed)
+  symlinkSync(process.execPath,join(dir,'outside'))
+  assert.throws(() => dependencyDigest(dir),/Unpinned/)
   assert.equal(fingerprint({a:1,b:{d:2,c:3}}),fingerprint({b:{c:3,d:2},a:1}))
   for (const invalid of [undefined,NaN,Infinity,{x:undefined}]) assert.throws(() => fingerprint(invalid))
   const hash = 'd'.repeat(64)
@@ -66,7 +74,7 @@ test('canonical release rejects changed sources, dependencies, model, configurat
     tirion:{version:'tirion 0.5.0.983+a793bae22837',sha256:hash}}
   const saved = {manifest,digest:fingerprint(manifest)}
   const id = 'qualification-ABC123'
-  const start = {id,release:saved.digest,revision:manifest.source.commit}
+  const start = {id,at:new Date().toISOString(),release:saved.digest,revision:manifest.source.commit}
   assertRelease(saved,structuredClone(saved),start,id)
   for (const patch of [{source:{...manifest.source,commit:'b'.repeat(40)}},{source:{...manifest.source,tree:'c'.repeat(40)}},
     {installed:changed},{lock:'changed'},{model:{digest:'c'}},{campaign:{width:1}},{key:'changed'},{test:'changed'}]) {
@@ -151,13 +159,56 @@ test('incomplete receipts and cached Omega summaries cannot advance the frontier
   })
 })
 
+test('failed checkpoints, out-of-range receipts and duplicate events hold the frontier', async t => {
+  const base = directory(t)
+  for (const tamper of [
+    state => state.save('part-1.json',state.read('part-0.json')),
+    state => state.log('partition.committed',{id:0}),
+    state => state.log('partition.committed',{id:1}),
+    state => {
+      const checkpoint = state.read('checkpoint.json')
+      checkpoint.state.nodes.audit.ok = false
+      state.save('checkpoint.json',checkpoint)
+    },
+    state => {
+      const checkpoint = state.read('checkpoint.json')
+      checkpoint.state.nodes.final = '{}'
+      state.save('checkpoint.json',checkpoint)
+    },
+    state => writeFileSync(state.path('events.jsonl'),'{"event":'),
+  ]) {
+    await withRun(base,fresh,async (root,id) => {
+      const ctx = context(id)
+      await advance(root,ctx)
+      tamper(root.child('campaign-0'))
+      assert.throws(() => reconcile(root,ctx))
+      await assert.rejects(advance(root,ctx),/Stale frontier/)
+      assert.equal(root.read('progress.json').rounds,1)
+    })
+  }
+})
+
+test('even a direct closure cannot qualify a short, empty or resumed interval', async t => {
+  await withRun(directory(t),fresh,async (root,id) => {
+    const progress = await advance(root,context(id))
+    const result = {id,rounds:1,checked:progress.checked,status:'window-complete',
+      qualified:true,resumed:false,elapsedMs:21660000}
+    for (const change of [{resumed:true},{elapsedMs:21659999},{checked:1},{id:'smoke-abc123'}])
+      assert.throws(() => closeRun(root,progress,{...result,...change}))
+    assert.throws(() => closeRun(root,empty(),{...result,checked:0,rounds:0}))
+    assert.ok(!root.has('closing.json'))
+  })
+})
+
 test('duration, recovery, sleep, AC, disk and exhaustion cannot be interchanged', () => {
   const campaign = {requiredMs:21600000,marginMs:60000,smokeRounds:2}
   const ctx = {smoke:false,resumed:false,campaign}
   const done = {elapsedMs:21660000,fault:null}
-  assert.equal(outcome({...done,elapsedMs:21599999},empty(),ctx),'running')
-  assert.equal(outcome(done,empty(),ctx),'window-complete')
-  assert.equal(outcome(done,empty(),{...ctx,resumed:true}),'recovery-complete')
+  const progress = {...empty(),rounds:1,checked:107328,cursor:{...empty().cursor,shared:1}}
+  assert.equal(outcome({...done,elapsedMs:21659999},progress,ctx),'running')
+  assert.equal(outcome(done,empty(),ctx),'running')
+  assert.equal(outcome(done,progress,ctx),'window-complete')
+  assert.equal(outcome(done,progress,{...ctx,resumed:true}),'recovery-complete')
   assert.equal(outcome(done,{cursor:{shared:partitions,split:partitions,boundary:partitions}},ctx),'exhausted')
   const env = {minimumBytes:5,launchBytes:7,maxGapMs:30000}
   const start = {bytes:8,ac:true,wall:100,mono:100}
@@ -168,4 +219,7 @@ test('duration, recovery, sleep, AC, disk and exhaustion cannot be interchanged'
     assert.equal(outcome({...done,fault:observe(start).fault},empty(),ctx),reason)
   }
   assert.equal(monitor(env,{...start,bytes:6})(start).fault,'low-space')
+  assert.equal(monitor(env,{...start,ac:false})(start).fault,'power-interrupted')
+  assert.equal(monitor(env,start)({...start,bytes:NaN}).fault,'invalid-sample')
+  assert.equal(monitor(env,start)({...start,wall:30101,mono:30100}).fault,'clock-gap')
 })

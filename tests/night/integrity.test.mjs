@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { schedules } from '../../engine/simulator.mjs'
+import { replay, schedules } from '../../engine/simulator.mjs'
 import { refundKey } from '../../apps/payments/key.mjs'
 import { expectedBatch, partitions, runBatch, sealReceipt, validateReceipt } from '../../engine/campaign.mjs'
 import { fingerprint } from '../../engine/identity.mjs'
@@ -17,6 +17,27 @@ test('null violation cannot authorize failed, incomplete or inconclusive histori
     assert.notEqual(actual.status,'passed')
     assert.throws(() => sealReceipt(actual,identity,'shared',0))
   }
+})
+
+test('sparse traces, substituted attempts and partial event evidence never count as a pass', () => {
+  for (const change of [
+    r => {delete r.trace[0]},r => {r.trace[0].slot++},r => {r.trace[0].tick++},
+    r => {r.events.pop()},r => {delete r.events[1]},r => {r.events[2].event.cents++},
+    r => {r.events[r.trace[0].eventIndex].effect=null},r => {r.effects[0].deliveryId='other'},
+    r => {delete r.effects[0]},r => {r.effects[1]=r.effects[0]},
+  ]) {
+    const actual = runBatch(refundKey,'shared',0,{execute:(history,key) => {
+      const result = replay(history,key)
+      change(result)
+      return result
+    }})
+    assert.equal(actual.status,'inconclusive')
+    assert.throws(() => sealReceipt(actual,identity,'shared',0))
+  }
+  assert.throws(() => runBatch(refundKey,'shared',0,{execute:history => history.steps.pop()}),TypeError)
+  for (const bad of [null,{}, {...identity,round:-1}, {...identity,extra:true},
+    {...identity,release:'unknown'}, {...identity,run:'qualification-../'}])
+    assert.throws(() => sealReceipt(batch,bad,'shared',0))
 })
 
 test('omitted and substituted schedules fail even at the original count', () => {
