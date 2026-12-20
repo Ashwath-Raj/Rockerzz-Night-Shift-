@@ -2,7 +2,7 @@
 
 **Architecture proposal · Rockerzzz · NIGHT SHIFT · December 17–23, 2026**
 
-**Deadline review, December 20.** The [technical audit and delivery plan](docs/deadline-audit.md) identifies the proposed hackathon scope, capacity assumptions, failure tests and fallback windows. This document describes the full target architecture. The audit recommends a smaller release with developer review and proposal-only evolution for the event.
+**Implementation snapshot, December 20.** The [project state](STATE.md) lists measured results and the [delivery plan](PLAN.md) tracks open work. The [technical audit](docs/deadline-audit.md) preserves the original scope and risk assessment. The local replay and repair sections below describe working code. The larger deployment and release protocol remain proposals.
 
 ProofShift spends the night finding event sequences that break an order service, reducing each failure to a reproducible history and preparing a verified repair. Moth is the shift lead developers meet. Its morning handover answers three questions.
 
@@ -10,11 +10,11 @@ ProofShift spends the night finding event sequences that break an order service,
 2. **What can I review?** Inspect the Tirion patch, independent tests and SonarQube verdict for that commit.
 3. **What should change tomorrow?** Compare the active skill with a proposed revision. Inspect the exact diff, cases it helps, cases it hurts and resource cost. Every change requires an explicit developer decision.
 
-This document describes the planned system. Examples and limits are illustrative. The [evolution decision record](docs/001-developer-controlled-evolution.md) defines approval authority. The [design index](docs/design-index.md) maps both terminology lists to these sections, experiments and background concepts.
+The [evolution decision record](docs/001-developer-controlled-evolution.md) proposes approval authority. The [design index](docs/design-index.md) maps both terminology lists to these sections, experiments and background concepts.
 
 ## 1. System boundaries
 
-Start with an owned TypeScript order service, local ledger, inventory reservations, outbox, simulated delivery and virtual clock. Pin source, dependencies, contracts and inputs per campaign. The initial deployment fits one machine with a queue owner, persistent SQLite storage, artifact files and isolated worker processes.
+The current system runs an owned JavaScript [payment worker](apps/payments/worker.mjs) against an in-memory ledger. [TypeScript events](engine/events.ts) define the delivery grammar. The [file store](engine/store.mjs) writes JSON snapshots and JSONL events for the surrounding workflow. Inventory, an outbox, SQLite, and the review and release services in the diagram are longer-term designs.
 
 ```mermaid
 flowchart LR
@@ -128,7 +128,15 @@ The implemented refund slice runs in one process with a fresh in-memory ledger p
 
 `seededHistory(approved, seed, budget)` samples the existing bounded grammar using an unsigned 32-bit seed. It supports one to four entitlements and at most one fault per entitlement. Explicit schedules allow repeated faults. The [regression demo](README.md#replay-the-refund-regression) records both the seed and budget. Totals beyond JavaScript's safe integer range appear as exact decimal strings in failure evidence. Recovery is simulated in memory. This slice makes no external calls or disk durability claims.
 
-### Planned search and repair
+### Local search, repair and recovery
+
+The [repair supervisor](engine/repair.mjs) starts an Omega workflow with the sequence `plan → search → diagnose → repair → verify`. The Cartographer prioritizes a fault. [Search](engine/witness.mjs) enumerates compact schedules, confirms a duplicate on a fresh ledger and removes unnecessary approval slots while preserving the reason and business identity. The Investigator proposes a key. A deterministic probe tests that proposal and alternatives before Tirion writes the key and regression case.
+
+The supervisor saves edit intents, validated results and hashes in a private run directory. [Verification](engine/verification.mjs) checks the candidate against the original and reduced witnesses, controls, an incorrect key and a reverted repair. The [recorded drill](runs/milestone/README.md) interrupted this step after both edits. A new process resumed verification from the saved checkpoint and completed another batch. A crash during an unresolved edit still requires reconciliation.
+
+The [campaign runner](engine/night.mjs) is a separate path. It selects partitions of [shared, split and boundary fixtures](engine/campaign.mjs) and checks the key already in the checkout. Each completed round saves the frontier and progress. Smoke mode ends after two rounds. Qualification still needs the revision and evidence checks in the [plan](PLAN.md).
+
+### Target search and repair
 
 **Illustrative witness.** A payment is captured. Cancellation creates one entitlement. The refund commits. Its acknowledgement disappears. Delivery repeats. An affected service records a second refund. The correct service recognizes the entitlement even if the delivery ID changes. The workbench compares ledger effects after each step. Label seeded failures explicitly.
 
@@ -196,6 +204,8 @@ The model gateway admits approved routes based on task, data policy, quota, late
 
 ## 7. Reliability and publication
 
+There are two restart boundaries today. A simulated payment restart drops in-flight attempts and restores committed rows in memory. A workflow restart reads checkpoints, tool journals and edit receipts from disk. The recorded process kill exercises the latter. Neither exercise establishes recovery after a host storage failure. The following table describes the target guarantees.
+
 Use a single writer, SQLite write-ahead logging, short transactions, a durable outbox and leased replay jobs. Commit each completed batch, updated frontier, receipts and events together. Store large artifacts before committing references. Verify them on read and reconcile unreferenced files after recovery. Save Omega checkpoints at each superstep. Isolate externally visible effects in individual steps. Resume from pinned workflow versions and receipts.
 
 | Interruption | Recovery rule | Required observation |
@@ -261,6 +271,8 @@ Moth can identify an expensive investigation, request a Tirion proposal and expl
 
 ## 10. Moth and the morning experience
 
+Today the [workbench](PRODUCT.md) renders fixture records. The campaign runner writes a Markdown summary with partition counts and local evidence links. The interactive experience below describes the proposed connection between these surfaces.
+
 Moth has a visible state tied to the last durable event. Its wings open as new batches fan out, fold while awaiting a named dependency and settle when a case is handed over. A restart marker connects the old and new process generations. A stale worker loses its activity indicator. Pair every motion with text, a timestamp and a reduced-motion equivalent.
 
 | Developer action | Proposed workbench response |
@@ -285,7 +297,7 @@ The [hackathon priorities](README.md#delivery-priorities) define the submission 
 | Run 2 · Recovery | Use independent state. Kill the worker during verification, resume with the saved candidate, finish the interrupted task and continue to a new batch. Reconcile receipts, tool counts and the original qualification checksums |
 | P1 handover | Moth links outcomes to evidence and presents a proposed strategy change that remains inactive |
 
-See the [schedule and recovery protocol](docs/deadline-audit.md#delivery-windows-in-ist) for owners, timing and failure handling.
+See the [current plan](PLAN.md) for the next run and the [original schedule and recovery protocol](docs/deadline-audit.md#delivery-windows-in-ist) for timing and failure handling.
 
 **Demo plan, 2 minutes 50 seconds.** Open on the duplicate ledger effect for 20 seconds. Show Tirion building the system and the Omega handoff for 30 seconds. Spend 45 seconds on run 2's kill, restart and continued progress. Use 35 seconds for the deliberately incorrect repair, the verified fix and cloud verdicts. Close with 40 seconds of run 1's uninterrupted evidence, the handover and a pending proposal.
 

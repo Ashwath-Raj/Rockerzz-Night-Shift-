@@ -2,6 +2,8 @@
 
 **Scope** · This review covers the deterministic browser workbench. An illustrative replay can show why the developer should withhold review. It cannot qualify a run, prove recovery or establish a passing gate.
 
+For the engine checks, see the [verification snapshot](STATE.md#verification-snapshot) and [saved refund drill](runs/milestone/README.md). The browser suite checks the eight records in [the UI fixture](src/data.ts). Its event IDs are local to that example.
+
 ## Repeat the checks
 
 Use the [README setup](README.md#explore-the-workbench). Run `npm test` to type-check, build and serve the production bundle on loopback, then drive Chromium with [Playwright](tests/workbench.mjs). The tests fail on browser exceptions, unexpected overflow, wrapped currency labels, failed workflow assertions or reported axe violations in the selected rulesets.

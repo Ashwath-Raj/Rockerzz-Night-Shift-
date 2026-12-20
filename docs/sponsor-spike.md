@@ -1,5 +1,7 @@
 # Sponsor integration spike
 
+This guide covers the original comparison helper. For the later payment worker, see the [refund repair and recovery drill](../runs/milestone/README.md). The two archives use different workflows, checkpoint formats and verification commands. The [project state](../STATE.md) lists the scope of each result.
+
 ## Result on 20 December 2026
 
 **Tirion and Omega passed the scoped drill.** The two roles used real local inference against the eight seeded events in [the workbench fixture](../src/data.ts). No live payment service, autonomous overnight run or pull request was involved. SonarQube Cloud subsequently analyzed the code on main, including the Tirion-authored helper.

@@ -1,7 +1,7 @@
 # ProofShift visual language
 
 ## Reading a ledger
-The first view pairs the ledger's stepped totals with a selected delivery and its payload. Put the divergent amounts on the same scale. A solid rust line, a dashed green line, point shapes, explicit names and a hatched gap identify the business effects. The plotted values come from replay records. The surrounding work area uses quiet paper surfaces, persistent navigation, thin rules and one strong action.
+The first view pairs the ledger's stepped totals with a selected delivery and its payload. Put the divergent amounts on the same scale. A solid rust line, a dashed green line, point shapes, explicit names and a hatched gap identify the business effects. The chart reads the [workbench fixture](src/data.ts). At `EV-06` it shows 600 and 300 cents. The final balances are 800 and 500 cents, so keep the selected event visible beside the amounts. The surrounding work area uses quiet paper surfaces, persistent navigation, thin rules and one strong action.
 
 ## Tokens
 Use Geist Variable for its compact letterforms and tabular figures. Use the system monospace for revisions, clock times, diffs and data. The title is 28 px, section heads 16 px, text 14 px and technical labels 12–13 px. Space follows 4, 8, 12, 16, 24 and 32 px steps. Corners are 6 px on controls and 10 px around related work areas. The primary action uses ink on light surfaces and paper on dark surfaces.

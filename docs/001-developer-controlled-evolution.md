@@ -2,6 +2,8 @@
 
 **Status** Proposed for ProofShift. The [hackathon scope](../README.md#delivery-priorities) ends at a pending proposal. This document defines the controls required before enabling activation in a future release.
 
+**Current implementation.** The [workbench review](../INTERACTION_SPEC.md#routes-and-control-behavior) stores a temporary local preference. The [refund drill](../runs/milestone/README.md) saved a candidate and local verification results. Neither action merges code, signs an approval or activates a release. The revision checks in the [delivery plan](../PLAN.md) concern reproducible execution.
+
 ## Decision
 
 Developers control two separate decisions. A **merge** integrates a reviewed source change. **Activation** selects the exact operating release for a new shift. A merge grants no activation authority. An activation receipt grants no repository write authority. Only an authorized human developer can make either decision.

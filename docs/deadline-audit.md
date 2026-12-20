@@ -2,9 +2,9 @@
 
 **Rockerzzz · December 20, 2026 · 14:22 IST baseline · Planning review**
 
-**Verdict — Full architecture infeasible by the deadline. A smaller submission is conditionally feasible.** The project has about 81 hours 37 minutes of wall time until December 23 at 23:59 IST. The first useful decision point is December 20 at 18:00. Establish that the sponsor tools can complete an unattended edit, a two-agent handoff and a traceable cloud scan. A failed prerequisite consumes the contingency time immediately.
+**Original planning verdict.** At the time of this review, 81 hours 37 minutes remained until December 23 at 23:59 IST. The full architecture exceeded the available time. A smaller submission depended on proving an unattended edit, a two-agent handoff and a traceable cloud scan.
 
-This review covers the [architecture](../ARCHITECTURE.md), [release decision](001-developer-controlled-evolution.md) and [design index](design-index.md). The public repository is in the planning stage. Sponsor integrations, team availability, model quotas and project settings still need verification. All work estimates, limits and test outcomes below are planning assumptions or acceptance criteria.
+**December 20 follow-up.** The [sponsor spike](sponsor-spike.md), [refund replay](../README.md#replay-the-refund-regression) and [short recovery drill](../runs/milestone/README.md) now have evidence. See [STATE.md](../STATE.md) for tested revisions and [PLAN.md](../PLAN.md) for remaining work. The estimates, schedules and acceptance criteria below preserve the original planning baseline for the [architecture](../ARCHITECTURE.md), [release decision](001-developer-controlled-evolution.md) and [design index](design-index.md).
 
 ## 1. The decision that protects the deadline
 
@@ -235,4 +235,4 @@ Check peak memory and storage trends from the first completed run when sizing th
 
 ## 7. What remains unverified
 
-Qualification depends on successful live probes and an uninterrupted run. The review covers design consistency, published constraints and schedule arithmetic. Model throughput, credential access, actual availability and campaign behavior need measurement. The working estimate is 46 person-hours across two distinct overnight exercises.
+The original estimate was 46 person-hours across two overnight exercises. The short drills demonstrated local inference, scoped edits and checkpoint recovery. Sustained throughput, the candidate’s matching cloud verdict, uninterrupted qualification and a separate overnight recovery still need evidence. Track those checks in the [delivery plan](../PLAN.md).

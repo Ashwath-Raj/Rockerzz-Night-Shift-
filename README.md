@@ -4,9 +4,9 @@
 
 ProofShift is an overnight developer workflow for finding duplicate refunds, reproducing the event sequence that caused them, and preparing a repair for human review. The project is Team Rockerzzz’s entry for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
-**Status · Local refund replay** — The simulator and independent oracle run offline. The workbench displays a separate example. The production repair workflow and overnight qualification remain pending.
+**20 December 2026 · Local replay and recovery demonstrated.** The independent oracle catches the duplicate. A short Omega drill recovered after a worker kill and reused both Tirion edits. The refund branch still needs a matching cloud verdict and both overnight runs.
 
-In the sponsor spike, two Omega agents completed a local investigation across a forced process kill. Tirion generated and corrected a JavaScript helper without user input. [SonarQube Cloud](https://sonarcloud.io/project/overview?id=Ashwath-Raj_Rockerzz-Night-Shift) passed on main at [6e2cc82](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984). That scan counted zero new lines and flagged 10 security issues overall.
+[Project state and test results](STATE.md) · [Delivery plan](PLAN.md) · [Recorded recovery drill](runs/milestone/README.md) · [System architecture](ARCHITECTURE.md)
 
 ## Replay the refund regression
 
@@ -23,9 +23,20 @@ The JSON includes the schedule, per-event observations, ledger effects, and all 
 
 ## Check the recovery evidence
 
-Run `npm run spike:verify` with Node 24 to check the [recorded run](runs/sponsor-spike/events.jsonl) offline. It compares the before and after checkpoints, the Omega tool journal, model requests and the generated file digest. Read the [spike guide](docs/sponsor-spike.md) to reproduce the process kill with `npm run spike:crew`. This short drill is separate from both overnight runs.
+Two separate archives can be checked offline from the repository root.
 
-Run `npm run spike:sonar` to verify the **current remote main** against the SonarQube analysis and GitHub check. See the [saved result](runs/sponsor-spike/sonar-main.json) for the first code scan. On [PR #1](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1), SonarQube [blocked three findings](runs/sponsor-spike/sonar-pr-failed.json). After the repair, it [passed with zero new issues](runs/sponsor-spike/sonar-pr-passed.json).
+| Command | What it checks |
+| --- | --- |
+| `node --test tests/night/contracts.mjs` | Runs the refund contracts and checks the [repair drill](runs/milestone/README.md). A worker resumed verification without repeating either Tirion edit and then completed a new batch. |
+| `npm run spike:verify` | Checks the [earlier sponsor drill](docs/sponsor-spike.md), which generated a comparison helper and recovered during inspection. |
+
+For a live exercise, see [setup, forced interruption and resume](runs/milestone/README.md#run-a-fresh-drill). This requires local inference and network access. The offline tests use saved records.
+
+### Cloud checks
+
+`npm run spike:sonar` reads **remote main** and checks that the GitHub check and SonarQube analysis refer to the same SHA. The [recorded main result](runs/milestone/main.json) passed for [6e2cc82](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984) with zero new lines and ten overall security findings. On [PR #1](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1), SonarQube [blocked three findings](runs/sponsor-spike/sonar-pr-failed.json) and [passed a follow-up revision](runs/sponsor-spike/sonar-pr-passed.json). The refund candidate needs its own check on the exact revision.
+
+[SonarQube Cloud project](https://sonarcloud.io/project/overview?id=Ashwath-Raj_Rockerzz-Night-Shift)
 
 ## Explore the workbench
 
@@ -36,7 +47,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The incident opens at the retry. Compare the two totals, select **Reduced witness**, then open **View repair** to see why review is held. Use **Ctrl+K** or **⌘K** to search for `OP-06` and follow recovery. **Demo data** opens the data-state previews. All review choices are local and temporary.
+Open the local address printed by Vite. The workbench reads a [separate demo fixture](src/data.ts). Its incident opens at the retry. Compare the two totals, select **Reduced witness**, then open **View repair** to see why review is held. Use **Ctrl+K** or **⌘K** to search for `OP-06` and follow recovery. **Demo data** opens the data-state previews. All review choices are local and temporary.
 
 Run `npm run build` for type checking and a production bundle. For the browser suite, install Chromium with `npx playwright install chromium` and run `npm test`. To use an existing Chrome installation instead, set `CHROME_BIN` to the executable path. The test starts its own loopback preview.
 
@@ -54,13 +65,13 @@ An order has a 1,000-cent payment and two legitimate refunds. Refund A is 300 ce
 
 The [simulator](engine/simulator.mjs) drives the [payment worker](apps/payments/worker.mjs). The [oracle](engine/oracle.mjs) compares observed postings with captured amounts and approved entitlements. A missing B becomes a violation once all deliveries are acknowledged. An unfinished history remains inconclusive unless it already violates a safety rule.
 
-## How the crew will work
+## How the crew works
 
-1. **Cartographer** uses SonarQube Cloud findings and changed handlers to choose a bounded investigation. Omega persists the plan and hands it to the Investigator.
-2. **Investigator** replays legal event sequences, confirms a failure in clean state and reduces the trace while preserving the same business error.
-3. **Tirion** receives the trace and a restricted edit scope. It writes the proposed repair and regression test.
-4. **Independent verification** checks the original and reduced traces, rejects a deliberately wrong fix and confirms the new test fails when the repair is removed. The candidate must pass SonarQube Cloud analysis for its exact revision before it becomes review-ready.
-5. **Moth** prepares a morning report linking the ledger, test results, checkpoint and review candidate. Proposed changes to the crew’s own behavior stay pending. Developers control merges and activation.
+1. **Cartographer** receives a snapshot of remote main and chooses a fault to explore first. [Omega](engine/team.mjs) saves workflow checkpoints and a tool journal.
+2. **Search** enumerates bounded schedules, confirms the failure on a fresh ledger and [reduces the witness](engine/witness.mjs). The **Investigator** proposes a refund identity from the observed effects.
+3. **Repair** tests competing identities. [Tirion](engine/artifacts.mjs) writes the key function and a JSON regression case in isolated workspaces. The supervisor validates both outputs and saves their hashes.
+4. **Independent verification** [replays the full and reduced histories](engine/verification.mjs), rejects an incorrect repair, and checks that removing the fix breaks the regression test. Cloud review is a separate step.
+5. **Handover** currently includes a [Markdown campaign report](engine/night.mjs) and a separate Moth demo in the workbench. Linking Moth to run evidence is planned. Developers control merges and activation.
 
 ## Delivery priorities
 
@@ -78,18 +89,19 @@ The [simulator](engine/simulator.mjs) drives the [payment worker](apps/payments/
 
 ## Two overnight runs
 
-**First, prove the integrations.** Before building the simulator, demonstrate a headless Tirion edit, a real Omega workflow that persists and resumes, and a usable SonarQube Cloud verdict for this repository.
+Both overnight exercises are pending. The [short recovery drill](runs/milestone/README.md) and two-campaign smoke test established the starting point. Follow the [qualification checklist](PLAN.md#1-prepare-the-qualification-run) before launch.
 
 | Run | Start condition | Evidence |
 | --- | --- | --- |
 | Qualification | Start as soon as the P0 workflow is stable. P1 and P2 work can wait | At least six consecutive hours of unattended work, timestamped events, distinct completed batches and intact original logs |
 | Recovery | Start a separate overnight campaign with its own run ID and state directory | Kill the worker during verification, resume from its checkpoint, compare operation receipts and show subsequent work completing |
 
-Each run will have its own evidence under `runs/`. The recovery test will use the same state across its own restart. The qualification logs will be preserved separately.
+Keep the two runs in separate directories. Preserve the original qualification logs and checksums. Use the recovery run’s own checkpoint across its restart. Only reviewed copies of the evidence belong in Git.
 
 ## Design documents
 
-- [Technical audit and schedule](docs/deadline-audit.md) — feasibility, responsibilities, risks and acceptance tests.
+- [Project state](STATE.md) and [delivery plan](PLAN.md) — verified results, launch blockers and next milestones.
+- [Technical audit](docs/deadline-audit.md) — original estimates, responsibilities, risks and acceptance criteria.
 - [System architecture](ARCHITECTURE.md) — agent roles, execution flow, evidence and longer-term design.
 - [Developer-controlled evolution](docs/001-developer-controlled-evolution.md) — proposed approval and release protocol.
 - [Design index](docs/design-index.md) — engineering concepts and deferred experiments.
@@ -98,6 +110,6 @@ Each run will have its own evidence under `runs/`. The recovery test will use th
 
 **Rockerzzz** · Ashwath Raj and Udbhav Sai Karthik Metla
 
-Codex assisted with planning, architecture review, documentation, the frontend preview, integration harness and tests. Tirion authored and corrected [the divergence helper](sponsors/divergence.mjs) and [the gate decision](sponsors/decision.mjs). Runtime repair of a refund service is still pending.
+Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the [comparison helper](sponsors/divergence.mjs) and [gate decision](sponsors/decision.mjs), and generated the [refund repair and regression](runs/milestone/events.jsonl) during the local drill. Codex assisted with planning, architecture, documentation, the workbench, integration harness, simulator, independent oracle and tests.
 
 [MIT license](LICENSE)

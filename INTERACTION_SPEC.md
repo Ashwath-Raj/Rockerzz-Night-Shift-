@@ -1,5 +1,7 @@
 # Workbench interactions
 
+These routes operate on the [browser fixture](src/data.ts). Its `EV-06` is the second posting of A. The [command-line demo](README.md#replay-the-refund-regression) splits delivery and commit into separate events and reports that posting at index 8. Use the order, entitlement and effect to compare examples across these views.
+
 Open an investigation at the first divergent event. Graph points, timeline controls and rows share a selection. Stepping pauses playback. A reduced witness preserves the selected event where possible. Evidence links lead to the underlying record. The inspector divider accepts pointer and keyboard input.
 
 Use Ctrl+K or ⌘K for the command palette. Search the fixture by campaign, incident, trace, event, operation and revision. Arrows move the selection, Enter opens it and Escape returns focus. Browser history restores selected views through URL parameters.
