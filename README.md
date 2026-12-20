@@ -10,7 +10,7 @@ ProofShift is an overnight developer workflow for finding duplicate refunds, rep
 
 Run `npm run spike:verify` with Node 24 to check the [recorded run](runs/sponsor-spike/events.jsonl) offline. It compares the before and after checkpoints, the Omega tool journal, model requests and the generated file digest. Read the [spike guide](docs/sponsor-spike.md) to reproduce the process kill with `npm run spike:crew`. This short drill is separate from both overnight runs.
 
-Run `npm run spike:sonar` to verify the **current remote main** against the SonarQube analysis and GitHub check. See the [saved result](runs/sponsor-spike/sonar-main.json) for the first code scan.
+Run `npm run spike:sonar` to verify the **current remote main** against the SonarQube analysis and GitHub check. See the [saved result](runs/sponsor-spike/sonar-main.json) for the first code scan. On [PR #1](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1), SonarQube [blocked three findings](runs/sponsor-spike/sonar-pr-failed.json). After the repair, it [passed with zero new issues](runs/sponsor-spike/sonar-pr-passed.json).
 
 ## Explore the workbench
 

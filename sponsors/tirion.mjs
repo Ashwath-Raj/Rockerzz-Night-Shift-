@@ -16,9 +16,9 @@ import { join, resolve } from 'node:path'
 
 const target = 'divergence.mjs'
 const request =
-  'Create one file named divergence.mjs in the current directory. Use your file writing tool now. Export a named JavaScript function firstDivergence(rows). Given an array of records with numeric original and candidate fields, return the first record where those fields differ, or null if there is no difference. No dependencies. No other files. Do not run commands. After writing, answer DONE.'
+  'Create one file named divergence.mjs in the current directory. Use your file writing tool now. Start the file with exactly the declaration export function firstDivergence(rows) { and implement the body. Given an array of records with numeric original and candidate fields, return the first record where those fields differ, or null if there is no difference. No dependencies. No other files. Do not run commands. After writing, answer DONE.'
 const correction =
-  'The independent test failed because divergence.mjs exports Divergence but the required named export is firstDivergence. Edit divergence.mjs now. Rename the exported function to exactly firstDivergence (lowercase f, uppercase D). Keep its body and behavior. Do not use shell commands or change any other file. Reply DONE when you have edited the file.'
+  'The independent test failed because divergence.mjs is missing the required named export firstDivergence. Edit divergence.mjs now. Rename the exported function to exactly firstDivergence (lowercase f, uppercase D). Keep its body and behavior. Do not use shell commands or change any other file. Reply DONE when you have edited the file.'
 
 export function digest(file) {
   return createHash('sha256').update(readFileSync(file)).digest('hex')
@@ -32,7 +32,7 @@ export function checkCandidate(file) {
     'Unexpected candidate',
   )
   const result = spawnSync(
-    'bwrap',
+    '/usr/bin/bwrap',
     [
       '--unshare-all',
       '--die-with-parent',
@@ -106,6 +106,12 @@ function invoke({ work, home, model, prompt, log, attempt }) {
       'build',
       '--access',
       'workspace',
+      '--allow-tool',
+      'write_file',
+      '--allow-tool',
+      'read_slice',
+      '--allow-tool',
+      'apply_patch',
       '--prompt-permission-mode',
       'fail-on-ask',
       '--reasoning-effort',

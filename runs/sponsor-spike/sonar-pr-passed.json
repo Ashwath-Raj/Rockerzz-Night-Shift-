@@ -1,0 +1,71 @@
+{
+  "observedAt": "2026-12-20T16:23:06.716944+00:00",
+  "project": "Ashwath-Raj_Rockerzz-Night-Shift",
+  "pullRequest": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1",
+  "sha": "7726173bd16f1b1f4daebfd04c466ffbe39f858f",
+  "analysisDate": "2026-12-20T16:22:29+0000",
+  "gate": {
+    "status": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "periods": [],
+    "ignoredConditions": false
+  },
+  "measures": {
+    "alert_status": "OK",
+    "new_lines": "215",
+    "new_vulnerabilities": "0",
+    "new_violations": "0",
+    "new_bugs": "0",
+    "new_duplicated_lines_density": "0.0",
+    "new_code_smells": "0"
+  },
+  "check": {
+    "head_sha": "7726173bd16f1b1f4daebfd04c466ffbe39f858f",
+    "name": "SonarCloud Code Analysis",
+    "html_url": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156288483483",
+    "conclusion": "success",
+    "completed_at": "2026-12-20T16:22:51Z"
+  },
+  "issues": []
+}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import receipt from '../runs/sponsor-spike/sonar-main.json' with { type: 'json' }
+import repair from '../runs/sponsor-spike/sonar-pr-passed.json' with { type: 'json' }
 import failure from '../runs/sponsor-spike/sonar-pr-failed.json' with { type: 'json' }
 import { gateUrl } from '../sponsors/gate-url.mjs'
 import { gateDecision } from '../sponsors/decision.mjs'
@@ -10,6 +11,13 @@ const other = 'a'.repeat(40)
 assert.equal(failure.gate.status, 'ERROR')
 assert.equal(failure.check.head_sha, failure.sha)
 assert.equal(failure.check.conclusion, 'failure')
+assert.equal(repair.pullRequest, failure.pullRequest)
+assert.notEqual(repair.sha, failure.sha)
+assert.equal(repair.check.head_sha, repair.sha)
+assert.equal(repair.check.conclusion, 'success')
+assert.equal(repair.gate.status, 'OK')
+assert.ok(Number(repair.measures.new_lines) > 0)
+assert.equal(repair.measures.new_violations, '0')
 assert.equal(gateUrl(analysis.key), receipt.gateUrl)
 for (const invalid of [
   null,

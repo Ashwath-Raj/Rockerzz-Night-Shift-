@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { runDirectory } from '../sponsors/run-directory.mjs'
 import { digest } from '../sponsors/tirion.mjs'
 
 // Offline consistency check. Reads evidence as data, never executes files in the run directory.
-const dir = process.argv[2] || 'runs/sponsor-spike'
-const read = (name) => readFileSync(join(dir, name), 'utf8')
-const artifactFile = (name) => (existsSync(join(dir, name)) ? join(dir, name) : join(dir, name + '.txt'))
+const archive = 'runs/sponsor-spike'
+if (process.argv.length > 3) throw new Error('Expected at most one run directory')
+const requested = process.argv[2] ?? archive
+const dir = requested === archive ? archive : runDirectory(requested)
+function evidenceFile(name) {
+  const file = join(dir, name)
+  const info = lstatSync(file)
+  assert.ok(info.isFile() && info.nlink === 1, 'Expected a regular evidence file')
+  return file
+}
+const read = (name) => readFileSync(evidenceFile(name), 'utf8')
+const artifactFile = (name) => evidenceFile(existsSync(join(dir, name)) ? name : name + '.txt')
 const journal = read(existsSync(join(dir, 'journal.jsonl')) ? 'journal.jsonl' : 'journal.json')
   .trim()
   .split('\n')
@@ -71,7 +81,10 @@ assert.equal(receipts.length, edits.length)
 assert.ok(
   receipts.every(
     (e) =>
-      e.exit === 0 && e.pid === killed.worker && !e.sandboxDegraded && e.permissions.auto_approved === 0,
+      e.exit === 0 &&
+      e.pid === killed.worker &&
+      !e.sandboxDegraded &&
+      e.permissions.auto_approved === 0,
   ),
 )
 assert.deepEqual(

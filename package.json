@@ -11,7 +11,7 @@
     "spike:sonar": "node sponsors/sonar.mjs",
     "dev": "vite",
     "check": "tsc --noEmit",
-    "test": "npm run build && node tests/sonar.mjs && node tests/divergence.mjs && node tests/workbench.mjs",
+    "test": "npm run build && node tests/sonar.mjs && node tests/run-directory.mjs && node tests/divergence.mjs && node tests/workbench.mjs",
     "build": "npm run check && vite build",
     "preview": "vite preview"
   },

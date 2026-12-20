@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { fork } from 'node:child_process'
 import { once } from 'node:events'
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, join } from 'node:path'
 import {
   AgentWorkflowRunner,
@@ -19,21 +27,30 @@ import {
 } from '@future-agi/omega-core'
 import { events, shift } from '../src/data.ts'
 import { firstDivergence } from './divergence.mjs'
+import { runDirectory } from './run-directory.mjs'
 import { generate, checkCandidate, digest } from './tirion.mjs'
 
 // Spike only. These are the workbench's seeded ledger records, not a live payment stream.
 const root = '.proofshift'
 const model = process.env.SPIKE_MODEL || 'gemma4:e2b-it-q4_K_M'
 const withTirion = process.env.SPIKE_TIRION === '1'
-const [, , mode, existing] = process.argv
+// Only the supervisor chooses a private run directory. Workers receive it over IPC.
+if (process.argv.length !== 2) throw new Error('The Omega drill does not take arguments')
 mkdirSync(root, { recursive: true, mode: 0o700 })
-const dir = existing || mkdtempSync(join(root, 'omega-'))
+if (!lstatSync(root).isDirectory()) throw new Error('Expected a local run directory')
+const [task] = process.send ? await once(process, 'message') : []
+const mode = task?.phase
+if (process.send && mode !== 'interrupt' && mode !== 'resume')
+  throw new Error('Invalid worker phase')
+const dir = process.send ? runDirectory(task.dir) : mkdtempSync(join(root, 'omega-'))
 const path = (name) => join(dir, name)
 const read = (name) => JSON.parse(readFileSync(path(name), 'utf8'))
 const log = (event, fields = {}) => {
-  const line = JSON.stringify({ at: new Date().toISOString(), pid: process.pid, event, ...fields })
-  appendFileSync(path('events.jsonl'), line + '\n', { flush: true })
-  console.log(line)
+  const summary = { at: new Date().toISOString(), pid: process.pid, event }
+  const line = JSON.stringify({ ...summary, ...fields })
+  appendFileSync(path('events.jsonl'), line + '\n', { flush: true, mode: 0o600 })
+  // Keep checkpoint and model output out of terminal logs.
+  console.log(JSON.stringify({ ...summary, dir }))
 }
 function save(name, record) {
   writeFileSync(path(name + '.tmp'), JSON.stringify(record), { flush: true })
@@ -168,7 +185,10 @@ function createRunner() {
     .register(investigator.provider)
   return new AgentWorkflowRunner({
     runtime: new OmegaRuntime({ tools, providers }),
-    journal: { store: new FileOmegaDurableTaskJournalStore(path('journal.json')), runId: basename(dir) },
+    journal: {
+      store: new FileOmegaDurableTaskJournalStore(path('journal.json')),
+      runId: basename(dir),
+    },
     agents: [cartographer.agent, investigator.agent],
     onEvent(event) {
       if (event.kind !== 'workflow.checkpointed') return
@@ -200,7 +220,9 @@ async function worker() {
   const result = await runner.resume(workflow(), { input: checkpoint.state.input }, { checkpoint })
   assert.equal(result.status, 'succeeded', JSON.stringify(result.error))
   assert.notEqual(result.id, workflowRunId)
-  const executed = result.steps.filter((s) => s.superstep > checkpoint.superstep).map((s) => s.nodeId)
+  const executed = result.steps
+    .filter((s) => s.superstep > checkpoint.superstep)
+    .map((s) => s.nodeId)
   assert.deepEqual(executed, ['inspect', 'diagnose', 'final'])
   const output = JSON.parse(result.output)
   assert.equal(output.verdict, 'DUPLICATE')
@@ -208,7 +230,8 @@ async function worker() {
   log('resumed.completed', { workflowRunId: result.id, executed, output })
 }
 async function launch(phase) {
-  const child = spawn(process.execPath, [process.argv[1], phase, dir], {
+  const child = fork(import.meta.filename, [], {
+    execArgv: [],
     stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
   })
   child.on('message', (msg) => {
@@ -216,7 +239,9 @@ async function launch(phase) {
   })
   const deadline = setTimeout(() => child.kill('SIGTERM'), withTirion ? 690000 : 240000)
   try {
-    const [code, signal] = await once(child, 'exit')
+    const exited = once(child, 'exit')
+    child.send({ phase, dir })
+    const [code, signal] = await exited
     log('process.exit', { phase, worker: child.pid, code, signal })
     if (phase === 'interrupt') assert.equal(signal, 'SIGKILL')
     else assert.equal(code, 0)
