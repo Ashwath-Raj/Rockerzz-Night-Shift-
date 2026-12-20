@@ -1,0 +1,10 @@
+{
+  "orderId": "ORD-12345",
+  "entitlementId": "ENT-ABC987",
+  "cents": 200,
+  "outcomes": [
+    "lost",
+    "ack"
+  ],
+  "expectedPosts": 1
+}
