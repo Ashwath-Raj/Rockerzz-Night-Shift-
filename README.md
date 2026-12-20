@@ -4,7 +4,9 @@
 
 ProofShift is an overnight developer workflow for finding duplicate refunds, reproducing the event sequence that caused them, and preparing a repair for human review. The project is Team Rockerzzz’s entry for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
-**20 December 2026 · Local replay and recovery demonstrated.** The independent oracle catches the duplicate. A short Omega drill recovered after a worker kill and reused both Tirion edits. The refund branch still needs a matching cloud verdict and both overnight runs.
+**21 December 2026 · Development handoff on main.** The independent oracle catches the duplicate. A short Omega drill recovered after a worker kill and reused both Tirion edits. Final cloud verification and both overnight exercises remain pending.
+
+**Taking over development?** Read [HANDOFF.md](HANDOFF.md) and follow the [first-day instructions](docs/FIRST_DAY_HANDOFF.md). The completed refund baseline is included. Start A01 from the latest `main` and submit one task PR at a time into `main` for Ashwath’s independent review and merge.
 
 [Project state and test results](STATE.md) · [Delivery plan](PLAN.md) · [Recorded recovery drill](runs/milestone/README.md) · [System architecture](ARCHITECTURE.md)
 
@@ -27,7 +29,7 @@ Run the following checks offline from the repository root after installing depen
 
 | Command | What it checks |
 | --- | --- |
-| `npm run test:night` | Runs all 22 night checks, including the contracts below, receipt integrity, PR decisions, release identity and process-kill reconciliation. Requires Linux with `/usr/bin/flock`. |
+| `npm run test:night` | Runs all 26 night checks, including the contracts below, receipt integrity, PR decisions, release identity and process-kill reconciliation. Requires Linux with `/usr/bin/flock`. |
 | `node --test tests/night/contracts.mjs` | Runs the refund contracts and checks the [repair drill](runs/milestone/README.md). A worker resumed verification without repeating either Tirion edit and then completed a new batch. |
 | `npm run spike:verify` | Checks the [earlier sponsor drill](docs/sponsor-spike.md), which generated a comparison helper and recovered during inspection. |
 
@@ -35,7 +37,7 @@ For a live exercise, see [setup, forced interruption and resume](runs/milestone/
 
 ### Cloud checks
 
-`npm run spike:sonar` reads **remote main** and checks that the GitHub check and SonarQube analysis refer to the same SHA. The [recorded main result](runs/milestone/main.json) passed for [6e2cc82](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984) with zero new lines and ten overall security findings. On [PR #1](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1), SonarQube [blocked three findings](runs/sponsor-spike/sonar-pr-failed.json) and [passed a follow-up revision](runs/sponsor-spike/sonar-pr-passed.json). The refund candidate needs its own check on the exact revision.
+`npm run spike:sonar` reads **remote main** and checks that the GitHub check and SonarQube analysis refer to the same SHA. The [recorded main result](runs/milestone/main.json) passed for [6e2cc82](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984) with zero new lines and ten overall security findings. On [PR #1](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1), SonarQube [blocked three findings](runs/sponsor-spike/sonar-pr-failed.json) and [passed a follow-up revision](runs/sponsor-spike/sonar-pr-passed.json). Check each new candidate and the resulting main on their own exact revisions.
 
 [SonarQube Cloud project](https://sonarcloud.io/project/overview?id=Ashwath-Raj_Rockerzz-Night-Shift)
 
@@ -90,7 +92,7 @@ The [simulator](engine/simulator.mjs) drives the [payment worker](apps/payments/
 
 ## Two overnight runs
 
-Both overnight exercises are pending. The [machine-readiness report](runs/qualification/README.md) records the pinned smoke and process-kill recovery. **Launch is on hold** for the candidate verdict and host headroom. Review the [qualification checklist](PLAN.md#1-prepare-the-qualification-run) and [commands and recovery rules](docs/qualification.md) before launch.
+Both overnight exercises are pending. The [machine-readiness report](runs/qualification/README.md) records the pinned smoke and process-kill recovery. The [later audit](docs/ASHWATH_CONTRIBUTION_REPORT.md) records the subsequent host measurements. **Launch is on hold** for the candidate verdict and host headroom. Review the [qualification checklist](PLAN.md#1-prepare-the-qualification-run) and [commands and recovery rules](docs/qualification.md) before launch.
 
 | Run | Start condition | Evidence |
 | --- | --- | --- |

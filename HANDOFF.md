@@ -1,6 +1,8 @@
 # ProofShift developer handoff
 
-**Start on `feat/teammate-handoff`.** Ashwath’s completed baseline is local `main` and `milestone/refund-replay` at `f79f96e0cf8b6fa17c34be9c46cab6423e8a6ec5`. The teammate branch adds these handoff documents. Remote main was still `6e2cc82` at the 21 December 2026 inspection. **Qualification is on hold.** The incoming developer owns the rest of the work.
+**Start on the latest [GitHub main](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/tree/main).** Ashwath’s completed implementation ends at `f79f96e0cf8b6fa17c34be9c46cab6423e8a6ec5`. Commit `4099acb103a2f807ba5130429f73e30793b13d8e` added the five handoff documents. Both are ancestors of this main-based handoff.
+
+The teammate owns development, one task at a time. Ashwath independently reviews the changes, tests and evidence and decides whether to approve and merge each PR into `main`. **Qualification is on hold.**
 
 [First-day commands](docs/FIRST_DAY_HANDOFF.md) · [Contribution audit](docs/ASHWATH_CONTRIBUTION_REPORT.md) · [Branch and publication guide](docs/BRANCH_HANDOFF.md) · [Ordered roadmap](docs/TEAMMATE_ROADMAP.md)
 
@@ -27,23 +29,28 @@ The repo is public and has real historical Tirion edits and Omega runs. The fres
 
 Use a fresh folder, Git, Node **24**, npm and Linux with `/usr/bin/flock`. The audit used Node 24.21.0 and npm 11.19.0. The offline workflow uses no model credentials. For browser tests install Playwright Chromium or export `CHROME_BIN` pointing to an available Chrome executable.
 
-**Before remote publication**, obtain the supplied `ProofShift.bundle` and run the following from its directory. The bundle is a full Git history snapshot. The separate preservation and measurement refs are available for inspection without applying them. Use the GitHub remote for future collaboration.
+Clone the public repository. Read these six files in order before choosing work. The [first-day guide](docs/FIRST_DAY_HANDOFF.md) also covers existing clones.
 
 ```sh
-git clone -o handoff -b feat/teammate-handoff ./ProofShift.bundle ProofShift
-cd ProofShift
-git branch --unset-upstream
-git remote add origin https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git
-git fetch origin
-git merge-base --is-ancestor f79f96e0cf8b6fa17c34be9c46cab6423e8a6ec5 HEAD
-git status --short --branch
-```
-
-After authorized publication, an alternative fresh clone is `git clone -b feat/teammate-handoff https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git ProofShift`, then `cd ProofShift`. A clone of the old remote default branch alone lacks the refund work. See [first-day handoff](docs/FIRST_DAY_HANDOFF.md) for an existing clone and setup checks.
-
-```sh
+git clone https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git
+cd Rockerzz-Night-Shift-
+git switch main
+git pull --ff-only origin main
+cat HANDOFF.md
+cat docs/ASHWATH_CONTRIBUTION_REPORT.md
+cat docs/TEAMMATE_ROADMAP.md
+cat docs/FIRST_DAY_HANDOFF.md
+cat STATE.md
+cat PLAN.md
 npm ci
-npm run --silent demo:refunds
+if command -v google-chrome >/dev/null; then
+  export CHROME_BIN="$(command -v google-chrome)"
+else
+  npx playwright install chromium
+fi
+npm test
+npm run spike:verify
+npm run demo:refunds
 npm run dev
 ```
 
@@ -137,14 +144,14 @@ The verifier compares GitHub base, head, repository, check app, PR link and time
 ## Inspect the evidence
 
 - [Sponsor spike](runs/sponsor-spike/) contains the earlier helper, rejected draft, checkpoints, journal and historical cloud receipts. [Repair drill](runs/milestone/) contains the seed-era witness, two accepted hashes and the interrupted verifier. Compare `before-kill.json`, `checkpoint.json`, `events.jsonl` and `verified.json`. The final journal entry alone can show a started read.
-- [Qualification records](runs/qualification/README.md) and the [launch hold](runs/launch/50c9442.md) cover earlier smoke, recovery, authentication and machine observations. The separate evidence branch records later host contention. Read [the audit](docs/ASHWATH_CONTRIBUTION_REPORT.md) for exact bounds. No historical run supplies six-hour credit.
+- [Qualification records](runs/qualification/README.md) and the [launch hold](runs/launch/50c9442.md) cover earlier smoke, recovery, authentication and machine observations. The contribution report summarizes later host contention from a separate local evidence branch. Read [the audit](docs/ASHWATH_CONTRIBUTION_REPORT.md) for exact bounds. No historical run supplies six-hour credit.
 - For a fresh campaign inspect `runs/local/<id>/release.json`, `start.json`, `preflight.json`, `events.jsonl`, `progress.json` and `campaign-*/` partition receipts, checkpoints, journals and events. Compare unique coordinates to the frontier. `closing.json` is intent. Read `result.json` for closure, `report.md` or `recovery.md` for the summary and `final-gates.json` for a qualifying verdict. Keep unreviewed files private.
 
 ## Qualification and recovery
 
 **Hold until E01 and E02 pass.** Read [the protocol](docs/qualification.md). Require clean source, exact origin and candidate, available APIs, pinned tools and model, AC telemetry at `/sys/class/power_supply/ACAD/online`, verified sleep prevention, a quiet stable host and the plan’s 8 GiB free-space target. The qualification runner enforces 7 GiB at admission, 5 GiB thereafter and a 30-second sampling limit. Verify memory and paging separately. A prior cold run exhausted swap and the quiet repeat remains outstanding.
 
-For the future authorized window, in Bash with the verified PR number set above, the PR command is `node engine/night.mjs qualify pr "$PR_NUMBER" "$(git rev-parse origin/main)"`. For a clean analyzed main checkout the alternative is `node engine/night.mjs qualify main`. Use one. Do not intervene during the measured window. Wait for a completed round after **21,660,000 ms**. Require the actual timestamps, active work throughout, a consistent release, passing final checks, a reconciled frontier, `window-complete`, `qualified: true` and `resumed: false`. Preserve failures.
+For the future authorized window, use `node engine/night.mjs qualify main` on the clean, analyzed main checkout after final review and merge. The runner also supports a separate open-PR mode described in the protocol. Time and results belong only to the exact revision tested. Do not intervene during the measured window. Wait for a completed round after **21,660,000 ms**. Require the actual timestamps, active work throughout, a consistent release, passing final checks, a reconciled frontier, `window-complete`, `qualified: true` and `resumed: false`. Preserve failures.
 
 Use a different run ID and separate workspace for the recovery demonstration. The campaign command is `node engine/night.mjs resume "$RUN_ID"` with the printed interrupted ID. It reconciles the committed prefix and normally completes at most one campaign. Recovery cannot extend an earlier interval. A fresh qualification requires a fresh ID. Per-file atomic replacement protects against tested process interruptions only. Retain original files and produce read-only checksums before publishing redacted copies.
 
@@ -160,7 +167,9 @@ Use a different run ID and separate workspace for the recovery demonstration. Th
 
 ## Next owner and finish line
 
-Start with [A01](docs/TEAMMATE_ROADMAP.md#a-feature-completion). The current repair supervisor trusts some cached output, uses a shared latest pointer and has incomplete patch validation. The isolated draft fails a real Omega checkpoint probe. Follow with repair isolation, exact patch and gate binding, credential-safe adapters, closure verification, run-backed UI and the tests in [the roadmap](docs/TEAMMATE_ROADMAP.md). The teammate’s focused branches target `feat/teammate-handoff`. Only the reviewed integration PR targets `main`. See [publication rules](docs/BRANCH_HANDOFF.md). The previous plan’s owner assignments are historical.
+Start with [A01](docs/TEAMMATE_ROADMAP.md#a-feature-completion). The current repair supervisor trusts some cached output, uses a shared latest pointer and has incomplete patch validation. A separate unfinished draft fails a real Omega checkpoint probe. The [audit](docs/ASHWATH_CONTRIBUTION_REPORT.md#preserved-working-files) records the findings. You need only the files in this checkout. Follow with repair isolation, exact patch and gate binding, credential-safe adapters, closure verification, run-backed UI and the tests in [the roadmap](docs/TEAMMATE_ROADMAP.md).
+
+Use the [branch and review procedure](docs/BRANCH_HANDOFF.md). For each task, update `main` with `git pull --ff-only origin main`, create a focused branch, implement and test, then open a PR into `main`. Wait for Ashwath’s independent review and merge before starting the next task. Work through any requested changes on the same PR. The last candidate’s PR verdict and the resulting main verdict each need their own exact SHA.
 
 ### Definition of done for submission
 

@@ -1,62 +1,53 @@
 # First day on ProofShift
 
-Your integration branch is **`feat/teammate-handoff`**. Start with **A01, Omega checkpoint validation**. The [roadmap](TEAMMATE_ROADMAP.md) supersedes earlier owner assignments. The baseline already has a working replay, independent oracle and recorded repair. Your first change should protect the handoff between tools and saved state.
+**Start from the public default branch, `main`.** The first unfinished P0 task is **A01, Omega checkpoint validation**. Preserve the existing replay, independent oracle and recorded repair. No separate integration checkout, private archive, token or local draft is needed.
 
-## 1. Get the project
+## 1. Clone or update the project
 
-Use Bash on Linux, Git, Node 24 and npm. Use **one** route. Before remote publication, the bundle is the only standalone copy of the new branch.
-
-**A. Local handoff bundle.** Place `ProofShift.bundle` and its supplied checksum file together in an empty folder. No access to the original developer’s home directory is required.
+Use Bash on Linux with Git, Node 24 and npm. For a fresh clone run
 
 ```sh
-sha256sum --check ProofShift.bundle.sha256
-git bundle list-heads ./ProofShift.bundle
-git clone -o handoff -b feat/teammate-handoff ./ProofShift.bundle ProofShift
-cd ProofShift
-git branch --unset-upstream
-git remote add origin https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git
+git clone https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git
+cd Rockerzz-Night-Shift-
+git switch main
+git pull --ff-only origin main
+```
+
+For an existing clone, check `git status --short --branch` and `git remote get-url origin`. Preserve local changes before switching. With a clean checkout and the same remote, run
+
+```sh
 git fetch origin
+git switch main
+git pull --ff-only origin main
 ```
 
-Expect `ProofShift.bundle: OK`, six branch refs and a checkout of the teammate branch. `handoff/main` is the prepared development baseline. `origin/main` reflects the actual server. Offline, defer only the fetch. Do not pull the old remote main into the handoff branch. The bundle includes separate archival refs for measurements and incomplete work. Keep them out of the integration history.
-
-**B. After authorized publication, fresh clone.**
-
-```sh
-git clone -b feat/teammate-handoff https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git ProofShift
-cd ProofShift
-```
-
-**C. Existing clean GitHub clone after publication.** Use this if you do not already have a local teammate branch.
-
-```sh
-git status --short --branch
-git fetch origin
-git switch --track origin/feat/teammate-handoff
-```
-
-If the remote branch is absent, use A in a fresh directory. Preserve any local changes. Do not reset an existing checkout.
+If fast-forward fails, inspect the divergent history with Ashwath. Do not reset or force anything.
 
 ## 2. Check the baseline
 
 ```sh
 git branch --show-current
 git status --porcelain
-git log -2 --oneline
+git log -3 --oneline
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
 git merge-base --is-ancestor f79f96e0cf8b6fa17c34be9c46cab6423e8a6ec5 HEAD
-git diff --name-status f79f96e..HEAD
+git merge-base --is-ancestor 4099acb103a2f807ba5130429f73e30793b13d8e HEAD
 ```
 
-At initial handoff expect `feat/teammate-handoff`, empty porcelain output, the handoff documentation commit followed by `f79f96e`, ancestry exit 0 and five added Markdown files. Future reviewed changes can extend the branch. Stop to inspect unexpected history or source differences.
+Expect `main`, empty porcelain output, matching local and remote tips and both ancestry checks exiting 0. Later reviewed work can extend this history. The completed implementation and handoff are already included.
 
 ## 3. Read the operating rules
 
 ```sh
 cat HANDOFF.md
-cat docs/BRANCH_HANDOFF.md
+cat docs/ASHWATH_CONTRIBUTION_REPORT.md
+cat docs/TEAMMATE_ROADMAP.md
+cat docs/FIRST_DAY_HANDOFF.md
+cat STATE.md
+cat PLAN.md
 ```
 
-Pay particular attention to **WHAT NOT TO BREAK**. The original target branch, cloud and time evidence are distinct. Confirm that PR #1 is the earlier spike before interpreting its results.
+Start with **WHAT NOT TO BREAK**. Use the [branch history and review procedure](BRANCH_HANDOFF.md) to distinguish the historical spike from the PR for your task.
 
 ## 4. Install from the lockfile
 
@@ -102,30 +93,26 @@ npm run --silent demo:refunds
 
 Two edits precede the kill. A new worker resumes at `verify`, then completes 3,354 schedules and 107,328 boundary histories. The completed checkpoint has no pending nodes. Observe that the logical key `plan` maps to Cartographer and a generated invocation ID. The independent demonstration produces 800 cents before, 500 after and two legitimate 250-cent refunds. Run `npm run dev` to inspect the labeled browser example, then stop the dev server with Ctrl+C.
 
-## 7. Read the audit
+## 7. Check the audit before choosing work
 
-```sh
-cat docs/ASHWATH_CONTRIBUTION_REPORT.md
-cat docs/TEAMMATE_ROADMAP.md
-```
-
-Review the original repair drill, [machine hold](../runs/launch/50c9442.md) and [qualification protocol](qualification.md). Keep the historical observations with their measured revisions. The existing suite passed even on a draft that rejected genuine Omega IDs.
+Use the [contribution report](ASHWATH_CONTRIBUTION_REPORT.md) to identify completed work and the [roadmap](TEAMMATE_ROADMAP.md) to select only unfinished work. Review the original repair drill, [machine hold](../runs/launch/50c9442.md) and [qualification protocol](qualification.md). Keep the historical observations with their measured revisions. The existing suite passed even on a draft that rejected genuine Omega IDs.
 
 ## 8. Select A01
 
 Use `runs/milestone/before-kill.json` and `runs/milestone/checkpoint.json` as **read-only** fixtures. Begin by testing the actual node shape, ownership and dependency order. Cover a failed tool with a successful-looking message, unknown decision, unexpected input, missing dependency and inconsistent final output. Reject these before any subsequent action. Do not use a model or regenerate the historic drill to get started.
 
-Optional bundle-only comparison is `git diff f79f96e f27f137 -- engine/team.mjs`. The validator in that snapshot mistakes a runtime ID for a graph key. Avoid importing the whole patch. The task is fully defined without that snapshot.
+The local preservation snapshot is excluded. Its validator mistakes a runtime ID for a graph key. The archived records above and the [file inventory](ASHWATH_CONTRIBUTION_REPORT.md#preserved-working-files) give you the context needed for A01.
 
 ## 9. Create a focused branch
 
 ```sh
-git switch feat/teammate-handoff
+git switch main
+git pull --ff-only origin main
 git switch -c feat/omega-checkpoint-validation
 git status --short --branch
 ```
 
-Expect the new branch to be clean and based on the reviewed handoff tip. If returning later after other PRs land, fetch and fast-forward the integration branch first.
+Expect the new branch to be clean and based on the latest reviewed main. Keep one task in progress.
 
 ## 10. Implement and test independently
 
@@ -145,23 +132,33 @@ git diff --cached --stat
 
 Review and explicitly stage any necessary caller changes as well. Require both historical positive cases, the new negative cases, the existing suite and archive verifier to pass. After reviewing the staged patch, commit locally with `git commit -m "Validate Omega checkpoints before dispatch and restore"`.
 
-## 11. Submit for review when authorized
+## 11. Open a PR into main and wait for review
 
-Until the maintainer publishes the integration branch and grants permission for external writes, keep commits local. Once authorized, confirm the GitHub branch exists and contains the expected handoff. If it moved, reconcile the work with its owner before proceeding. Use an authenticated GitHub CLI or the equivalent GitHub UI.
+With repository write access, fetch the latest GitHub state and verify that your branch still contains the current main. If main changed, review the difference with Ashwath and rerun the affected checks before pushing.
 
 ```sh
 git fetch origin
-git merge-base --is-ancestor origin/feat/teammate-handoff HEAD &&
+git merge-base --is-ancestor origin/main HEAD &&
 git push --set-upstream origin feat/omega-checkpoint-validation
 ```
 
-After the push succeeds and PR creation is authorized, open the focused draft.
+After the push succeeds, open a draft into `main` using the GitHub UI or an authenticated GitHub CLI.
 
 ```sh
 gh pr create --repo Ashwath-Raj/Rockerzz-Night-Shift- --draft \
-  --base feat/teammate-handoff --head feat/omega-checkpoint-validation \
+  --base main --head feat/omega-checkpoint-validation \
   --title "Validate Omega checkpoint ownership and completion" \
-  --body "A01. Review genuine checkpoint compatibility, rejected mutations, preserved tool evidence and test results. No publication or activation logic."
+  --body "A01. Review genuine checkpoint compatibility, rejected mutations and preserved tool evidence."
 ```
 
-Attach the actual commands, results and failure examples to your review. The later integrated refund PR into `main` is a separate operation. Leave all merges, release activation, qualification launches and final submission under explicit human control.
+Add the actual test commands, results, failure examples and check links. Mark it ready for review and request Ashwath’s review. Ashwath inspects the diff, independently verifies the tests and evidence, requests any fixes and decides whether to approve and merge. Never enable automatic merge.
+
+Once Ashwath has merged the PR, run
+
+```sh
+git switch main
+git pull --ff-only origin main
+git status --short --branch
+```
+
+Only then choose the next unfinished task and branch from that updated main. Final review, qualification and submission follow the implementation work.

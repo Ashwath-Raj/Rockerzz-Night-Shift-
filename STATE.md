@@ -1,8 +1,14 @@
 # ProofShift project state
 
-**21 December 2026 · milestone/refund-replay**
+**21 December 2026 · Development handoff on main**
 
-**HOLD.** The clean candidate `50c9442` passed a fresh repair and recovery rehearsal. Bearer authentication worked and 41.16 GiB remained available after testing. The refund candidate still needs its own PR verdict. Two model loads failed during the first sample and swap reached zero free. The six-partition retry passed. No qualification run, push, PR creation or merge occurred.
+The [completed implementation](docs/ASHWATH_CONTRIBUTION_REPORT.md) through `f79f96e` and the five handoff documents from `4099acb` are in this history. The baseline audit passed the build, 17 refund tests, 26 night tests, standalone and browser checks and archive verification. Start from [HANDOFF.md](HANDOFF.md). The teammate takes the first unfinished task, A01, from current main. Ashwath reviews each PR into main and approves and merges accepted changes before the next task starts.
+
+**Qualification remains on hold.** A clean checkout and passing local tests do not establish a cloud verdict, a stable host or an uninterrupted six-hour run. The following observations belong to their original revisions.
+
+## Historical rehearsal at `50c9442`
+
+**HOLD.** The clean candidate `50c9442` passed a fresh repair and recovery rehearsal. Bearer authentication worked and 41.16 GiB remained available after testing. The refund candidate still needs its own PR verdict. Two model loads failed during the first sample and swap reached zero free. The six-partition retry passed. That rehearsal did not launch qualification, publish a branch, open a PR or merge one.
 
 [Launch report and publication record](runs/launch/50c9442.md) · [Machine-readable results](runs/launch/50c9442.json) · [Delivery plan](PLAN.md)
 
@@ -69,7 +75,7 @@ NODE
 
 ## What still blocks qualification
 
-- Obtain explicit authorization for publication and a separate refund draft PR. Bind the exact PR head and base to the checkout, v2 analysis ID, gate conditions and GitHub check. Repeat verification if the checkout changes. Keep the post-merge main check independent.
+- Verify the final candidate task PR into main before Ashwath merges it. Bind the exact PR head and base to the checkout, v2 analysis ID, gate conditions and GitHub check. Repeat verification if the checkout changes. Keep the post-merge main check independent.
 - Repeat cold and warm starts with competing work quiet. Verify sustained memory headroom, AC power, lid and sleep behavior, network and uninterrupted operation. Recheck at least 8 GiB available after rehearsal. See the [owner checklist](PLAN.md#1-prepare-the-qualification-run).
 - Preserve the short runs separately. Both overnight exercises still require their own evidence.
 
