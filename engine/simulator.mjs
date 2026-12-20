@@ -1,70 +1,127 @@
 import { post } from '../apps/payments/worker.mjs'
-import { checkLedger } from './oracle.mjs'
+import { checkBounds, expand, plan, validateSeed } from './events.ts'
+import { auditTrace } from './oracle.mjs'
 
-export const faults = ['lost', 'same', 'crash']
-const outcomes = new Set(['ack', ...faults])
+/** @import { Approval, Effect, Fault, History, Observation, RefundEvent, RefundKey, Step } from './events.ts' */
 
-// Each slot starts with an approved refund. A lost ack commits, then redelivers.
-// 'same' preserves the transport ID. 'crash' stops before the atomic post.
-export function validate({ approved, steps }) {
-  if (!Array.isArray(approved) || !approved.length || !Array.isArray(steps))
-    throw new Error('Invalid history')
-  for (const [index, row] of approved.entries()) {
-    if (![row.orderId, row.entitlementId].every(id => typeof id === 'string' && id.length))
-      throw new Error('Invalid identity')
-    const order = approved.filter(r => r.orderId === row.orderId)
-    if (approved.findIndex(r => r.orderId === row.orderId && r.entitlementId === row.entitlementId) !== index)
-      throw new Error('Repeated approval')
-    if (!Number.isSafeInteger(row.cents) || row.cents <= 0 || !Number.isSafeInteger(row.capture) ||
-        order.some(r => r.capture !== row.capture) || order.reduce((n, r) => n + r.cents, 0) > row.capture)
-      throw new Error('Invalid approved amount')
-  }
-  const pending = new Set(approved.keys())
-  for (const [slot, result] of steps) {
-    if (!pending.has(slot) || !outcomes.has(result)) throw new Error('Illegal delivery')
-    if (result === 'ack') pending.delete(slot)
-  }
-  return pending.size === 0
+/** @type {readonly Fault[]} */
+export const faults = Object.freeze(['lost', 'same', 'crash'])
+
+/** @param {History} history */
+export function validate(history) {
+  return plan(expand(history).events).settled
 }
 
-export function replay(history, keyFor) {
-  const settled = validate(history)
-  const ledger = new Map()
-  const effects = []
-  const sequence = history.approved.map(() => 0)
-  const trace = []
-  let violation = null
+/**
+ * Run one fresh, in-memory payment service. Each event is one virtual tick.
+ * @param {readonly RefundEvent[]} schedule
+ * @param {RefundKey} keyFor
+ */
+export function simulate(schedule, keyFor) {
+  const { frames } = plan(schedule)
+  /** @type {Map<string | number, Effect>} */
+  let ledger = new Map()
+  /** @type {Map<string, bigint>} */
+  const balances = new Map()
+  /** @type {Observation[]} */
+  const events = []
   let generation = 1
-  for (const [tick, [slot, outcome]] of history.steps.entries()) {
-    const row = history.approved[slot]
-    const deliveryId = 'd' + slot + '-' + sequence[slot]
-    const request = { ...row, deliveryId }
-    const effect = outcome === 'crash' ? null : post(ledger, request, keyFor)
-    if (effect) effects.push(effect)
-    const issue = checkLedger(history.approved, effects, false)
-    const posted = effects.filter(e => e.orderId === row.orderId).reduce((n, e) => n + e.cents, 0)
-    const state = { tick, generation, slot, deliveryId, outcome, effect, posted }
-    trace.push(state)
-    if (!violation && (issue || posted > row.capture)) {
-      violation = { reason: issue ?? 'over-capture', tick, orderId: row.orderId, entitlementId: row.entitlementId }
+
+  for (const [eventIndex, { event, request, orderId }] of frames.entries()) {
+    if (event.type === 'restart') {
+      // The plan requeues in-flight messages. Recover only committed rows,
+      // including their original keys, without re-running the handler.
+      ledger = structuredClone(ledger)
+      generation++
     }
-    if (outcome !== 'ack') generation++
-    if (outcome === 'lost' || outcome === 'crash') sequence[slot]++
+    // A worker commit appends at most one row. Read the ledger itself so a
+    // handler's return value cannot stand in for an observed business effect.
+    const priorSize = ledger.size
+    if (request) post(ledger, request, keyFor)
+    const effect = ledger.size > priorSize ? [...ledger.values()][priorSize] : null
+    if (effect) {
+      const prior = balances.get(effect.orderId) ?? 0n
+      balances.set(effect.orderId, prior + BigInt(effect.cents))
+    }
+    const total = orderId === undefined ? null : balances.get(orderId) ?? 0n
+    const posted = total === null ? null : total > Number.MAX_SAFE_INTEGER ? String(total) : Number(total)
+    events.push({ eventIndex, generation, event, effect, posted })
   }
-  if (settled && !violation) {
-    const reason = checkLedger(history.approved, effects, true)
-    if (reason) violation = { reason, tick: history.steps.length }
-  }
-  const status = violation ? 'failed' : (settled ? 'passed' : 'inconclusive')
-  return { status, violation, effects, trace }
+  return { events, effects: [...ledger.values()], ...auditTrace(events) }
 }
 
-// Breadth first. Every pending slot may finish, or take one fault within budget.
+/**
+ * Keep the per-attempt trace and tick used by existing witnesses and campaigns.
+ * @param {History} history
+ * @param {RefundKey} keyFor
+ */
+export function replay(history, keyFor) {
+  const { events, attempts } = expand(history)
+  const result = simulate(events, keyFor)
+  const trace = attempts.map(attempt => {
+    const { generation, effect, posted } = result.events[attempt.eventIndex]
+    return { ...attempt, generation, effect, posted }
+  })
+  const violations = result.violations.map(issue => {
+    const tick = attempts.find(step => step.eventIndex === issue.eventIndex)?.tick ?? attempts.length
+    return { ...issue, tick }
+  })
+  return {
+    ...result,
+    ...(history.seed !== undefined && { seed: history.seed }),
+    ...(history.budget !== undefined && { budget: history.budget }),
+    trace, violations, violation: violations[0] ?? null,
+  }
+}
+
+/**
+ * Draw a bounded schedule using a local 32-bit linear congruential generator.
+ * Each slot may fault once, then must finish. No wall clock or global RNG.
+ * @param {Approval[]} approved
+ * @param {number} seed
+ * @param {number} [budget]
+ * @returns {History}
+ */
+export function seededHistory(approved, seed, budget = approved?.length) {
+  validateSeed(seed)
+  validate({ approved, steps: [] })
+  checkBounds(approved.length, budget)
+  let state = seed
+  /** @param {number} length */
+  function pick(length) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return Math.floor(state * length / 0x100000000)
+  }
+  const pending = [...approved.keys()]
+  const used = new Set()
+  /** @type {Step[]} */
+  const steps = []
+  while (pending.length) {
+    const index = pick(pending.length)
+    const slot = pending[index]
+    const choice = used.size < budget && !used.has(slot) ? pick(faults.length + 1) : 0
+    steps.push([slot, choice ? faults[choice - 1] : 'ack'])
+    if (choice) used.add(slot)
+    else pending.splice(index, 1)
+  }
+  return { seed, budget, approved: approved.map(row => ({ ...row })), steps }
+}
+
+/** @typedef {{pending: number[], used: number[], steps: Step[]}} ScheduleNode */
+/**
+ * Breadth first. Every pending slot may finish, or take one fault within budget.
+ * @param {number} size
+ * @param {number} budget
+ * @param {readonly Fault[]} order
+ */
 export function* schedules(size, budget, order = faults) {
-  if (!Number.isInteger(size) || size < 1 || size > 4 || !Number.isInteger(budget) || budget < 0 || budget > size)
-    throw new Error('Invalid search bound')
+  checkBounds(size, budget)
+  if (!Array.isArray(order) || order.some(item => !faults.includes(item)) || new Set(order).size !== order.length)
+    throw new Error('Invalid fault order')
+  /** @type {ScheduleNode[]} */
   let frontier = [{ pending: Array.from({length: size}, (_, i) => i), used: [], steps: [] }]
   while (frontier.length) {
+    /** @type {ScheduleNode[]} */
     const next = []
     for (const { pending, used, steps } of frontier) {
       if (!pending.length) yield steps

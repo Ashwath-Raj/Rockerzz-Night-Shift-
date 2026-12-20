@@ -118,6 +118,18 @@ A shift contains campaigns, campaigns contain cases and cases contain immutable 
 
 ## 4. Search, reasoning and repair
 
+### Local refund replay
+
+The implemented refund slice runs in one process with a fresh in-memory ledger per replay. [Event validation](engine/events.ts) checks the complete schedule before execution. Each order has one capture. Approvals reserve positive integer cents within that capture. An entitlement is unique within its order. A delivery ID belongs to one entitlement and may recur on a retry.
+
+1. [`simulate(events, keyFor)`](engine/simulator.mjs) accepts `capture`, `approve`, `deliver`, `commit`, `ack`, `lost` and `restart`. Different entitlements may interleave. A delivery must commit before acknowledgement or loss. Loss enables another delivery with the same or a fresh ID. Restart requeues every unacknowledged attempt and restores the committed ledger and keys in a new worker generation.
+2. Each event advances virtual time by one index. A commit calls the existing [worker](apps/payments/worker.mjs) and records the appended row, if any. The [oracle](engine/oracle.mjs) independently matches each effect to its delivery and approval, recomputes per-order totals and reports safety violations at the offending event. Missing posts are checked at the end of a nonempty, fully acknowledged set of approvals. Pending work without a safety violation is inconclusive.
+3. `replay(history, keyFor)` expands compact campaign steps into these events. Its `trace` retains attempt ticks for existing witnesses. Its `events` expose the full timeline. Compact faults include a restart after loss with a new ID (`lost`), loss with the same ID (`same`), or interruption before commit (`crash`). Explicit schedules can model loss without restart.
+
+`seededHistory(approved, seed, budget)` samples the existing bounded grammar using an unsigned 32-bit seed. It supports one to four entitlements and at most one fault per entitlement. Explicit schedules allow repeated faults. The [regression demo](README.md#replay-the-refund-regression) records both the seed and budget. Totals beyond JavaScript's safe integer range appear as exact decimal strings in failure evidence. Recovery is simulated in memory. This slice makes no external calls or disk durability claims.
+
+### Planned search and repair
+
 **Illustrative witness.** A payment is captured. Cancellation creates one entitlement. The refund commits. Its acknowledgement disappears. Delivery repeats. An affected service records a second refund. The correct service recognizes the entitlement even if the delivery ID changes. The workbench compares ledger effects after each step. Label seeded failures explicitly.
 
 | Contract | Exploration | Independent oracle |

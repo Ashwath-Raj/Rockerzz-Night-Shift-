@@ -1,3 +1,9 @@
+/** @import { Effect, RefundKey, Request } from '../../engine/events.ts' */
+/**
+ * @param {Map<string | number, Effect>} ledger
+ * @param {Request} request
+ * @param {RefundKey} keyFor
+ */
 export function post(ledger, request, keyFor) {
   const key = keyFor(request);
   if (ledger.has(key)) {

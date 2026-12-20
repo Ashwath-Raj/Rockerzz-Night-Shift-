@@ -4,7 +4,22 @@
 
 ProofShift is an overnight developer workflow for finding duplicate refunds, reproducing the event sequence that caused them, and preparing a repair for human review. The project is Team Rockerzzz’s entry for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
-**Status · Sponsor spike** — Two Omega agents completed a local investigation across a forced process kill. Tirion generated and corrected a JavaScript helper without user input. [SonarQube Cloud](https://sonarcloud.io/project/overview?id=Ashwath-Raj_Rockerzz-Night-Shift) passed on main at [6e2cc82](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984). That scan counted zero new lines and flagged 10 security issues overall. The workbench displays a deterministic example. The simulator, production repair workflow and overnight qualification remain pending.
+**Status · Local refund replay** — The simulator and independent oracle run offline. The workbench displays a separate example. The production repair workflow and overnight qualification remain pending.
+
+In the sponsor spike, two Omega agents completed a local investigation across a forced process kill. Tirion generated and corrected a JavaScript helper without user input. [SonarQube Cloud](https://sonarcloud.io/project/overview?id=Ashwath-Raj_Rockerzz-Night-Shift) passed on main at [6e2cc82](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984). That scan counted zero new lines and flagged 10 security issues overall.
+
+## Replay the refund regression
+
+With Node.js 24, run the [refund tests](tests/refunds/) and print the full JSON evidence. Both commands use synthetic transactions and require no credentials.
+
+```sh
+npm run test:refunds
+npm run --silent demo:refunds
+```
+
+The [fixture](tests/refunds/fixtures.mjs) pins seed `2` and one permitted fault. A 300-cent refund commits at event 4. Its acknowledgement disappears at 5, the worker restarts at 6, and a new delivery ID arrives at 7. At event 8 the [defective key](apps/payments/seed.mjs) lets A post again. The [corrected key](apps/payments/key.mjs) recognizes A and still allows the 200-cent B at event 11.
+
+The JSON includes the schedule, per-event observations, ledger effects, and all violations. Event indexes start at zero. The separate `distinct` control posts two 250-cent entitlements in reverse order. See the [event and settlement rules](ARCHITECTURE.md#local-refund-replay).
 
 ## Check the recovery evidence
 
@@ -27,7 +42,7 @@ Run `npm run build` for type checking and a production bundle. For the browser s
 
 See [product context](PRODUCT.md), [visual design](DESIGN.md), [interaction details](INTERACTION_SPEC.md), [motion](MOTION_SPEC.md) and [browser acceptance](UI_ACCEPTANCE.md).
 
-## The failure we want to catch
+## Why the oracle checks each entitlement
 
 An order has a 1,000-cent payment and two legitimate refunds. Refund A is 300 cents and refund B is 200 cents. The worker posts A, loses its acknowledgement, then receives A again. A check that only compares the refund total with the original payment misses the duplicate.
 
@@ -37,7 +52,7 @@ An order has a 1,000-cent payment and two legitimate refunds. Refund A is 300 ce
 | A only | 300 cents | Reject the missing B |
 | A, B | 500 cents | Accept each entitlement exactly once |
 
-The planned simulator will replay these histories against an owned sample service in this repository. Keep the demo service under `apps/payments/` and the independent checks outside its edit scope. The verifier will check each entitlement even when a retry arrives with a different message ID. These are example outcomes for a seeded scenario.
+The [simulator](engine/simulator.mjs) drives the [payment worker](apps/payments/worker.mjs). The [oracle](engine/oracle.mjs) compares observed postings with captured amounts and approved entitlements. A missing B becomes a violation once all deliveries are acknowledged. An unfinished history remains inconclusive unless it already violates a safety rule.
 
 ## How the crew will work
 
