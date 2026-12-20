@@ -9,3 +9,16 @@ Use Geist Variable for its compact letterforms and tabular figures. Use the syst
 Use warm porcelain and graphite for the two themes. Fired clay marks navigation, original effects and selection. Pine marks the candidate, red marks a violation, ochre signals a wait. Status always has words. Theme preference is local. See the CSS custom properties for the authoritative values.
 
 Keep the event key visible when the inspector moves below the log. At smaller widths, use a drawer for navigation, stack related values, and scroll only intrinsic data like wide source lines or the graph. Keep graph zoom independent of text zoom.
+
+## Theme reference
+
+| Purpose | Light | Dark |
+| --- | --- | --- |
+| Workspace | `#fcfcfb` | `#191a19` |
+| Evidence surface | `#ffffff` | `#232422` |
+| Primary ink | `#20221f` | `#f7f6f1` |
+| Clay stroke | `#c25526` | `#e98755` |
+| Clay text | `#a44018` | `#ffab80` |
+| Candidate | `#187560` | `#65c7ad` |
+
+[Shared CSS](src/style.css) defines type, spacing, theme and timing tokens. The 20 px gap separates work areas on desktop. At 740 px and below the gap contracts to 14 px and titles to 23 px. Compact navigation labels and timecodes have an 11 px floor. The Moth symbol identifies the handover. It has no live status meaning.

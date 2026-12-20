@@ -4,7 +4,22 @@
 
 ProofShift is an overnight developer workflow for finding duplicate refunds, reproducing the event sequence that caused them, and preparing a repair for human review. The project is Team Rockerzzz’s entry for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
-**Status · Planning** — This repository contains the design and acceptance criteria. Implementation, sponsor integration results, execution logs and the SonarQube Cloud verdict are pending.
+**Status · Interactive frontend preview** — The workbench reads a deterministic example. The simulator, agent runtime, sponsor connections, overnight logs and SonarQube Cloud verdict are still pending. The displayed revisions and checkpoints belong to the example.
+
+## Explore the workbench
+
+Use Node.js 24 and npm. The preview needs no credentials.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local address printed by Vite. The incident opens at the retry. Compare the two totals, select **Reduced witness**, then open **View repair** to see why review is held. Use **Ctrl+K** or **⌘K** to search for `OP-06` and follow recovery. **Demo data** opens the data-state previews. All review choices are local and temporary.
+
+Run `npm run build` for type checking and a production bundle. For the browser suite, install Chromium with `npx playwright install chromium` and run `npm test`. To use an existing Chrome installation instead, set `CHROME_BIN` to the executable path. The test starts its own loopback preview.
+
+See [product context](PRODUCT.md), [visual design](DESIGN.md), [interaction details](INTERACTION_SPEC.md), [motion](MOTION_SPEC.md) and [browser acceptance](UI_ACCEPTANCE.md).
 
 ## The failure we want to catch
 
@@ -38,7 +53,7 @@ The planned simulator will replay these histories against an owned sample servic
 | P0 | Recovery controller | Resume without repeating completed operations |
 | P1 | Moth | Deliver an evidence-backed morning report |
 | P1 | Evolution proposals | Suggest a change and leave it inactive |
-| P2 | GraphRAG and advanced workbench | Deferred beyond the hackathon |
+| P2 | GraphRAG and live workbench extensions | Deferred beyond the hackathon |
 
 ## Two overnight runs
 
@@ -62,6 +77,6 @@ Each run will have its own evidence under `runs/`. The recovery test will use th
 
 **Rockerzzz** · Ashwath Raj and Udbhav Sai Karthik Metla
 
-Codex assisted with planning, architecture review and documentation. Tirion is the planned primary coding agent for development and runtime repairs.
+Codex assisted with planning, architecture review, documentation and the frontend preview, including its browser tests. Tirion development and runtime repairs still require independent evidence.
 
 [MIT license](LICENSE)
