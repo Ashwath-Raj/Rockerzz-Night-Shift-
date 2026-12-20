@@ -1,0 +1,673 @@
+{
+  "asOf": "2026-12-21T00:30:18+05:30",
+  "decision": "HOLD",
+  "qualificationStarted": false,
+  "revisionScope": "Candidate snapshot before these reports. Any different commit requires fresh evidence.",
+  "gates": [
+    {
+      "id": "publication",
+      "status": "PENDING",
+      "blocksLaunch": true,
+      "responsible": "Ashwath",
+      "evidence": "Four clean fast-forward commits at the reviewed snapshot. No refund PR.",
+      "remainingAction": "Get explicit authorization before publishing the pinned SHA and opening a draft PR."
+    },
+    {
+      "id": "sonar_authentication",
+      "status": "PASS",
+      "blocksLaunch": false,
+      "responsible": "Ashwath",
+      "evidence": "Bearer validation returned valid true and project reads returned 200.",
+      "remainingAction": "Keep the credential private and renew or revoke it by 28 December."
+    },
+    {
+      "id": "legacy_ce_selector",
+      "status": "UNSUPPORTED",
+      "blocksLaunch": false,
+      "responsible": "Ashwath",
+      "evidence": "PR component ID produced 404 with credentials. The project key produced 200.",
+      "remainingAction": "Keep the v2 PR analysis mapping. Never select a candidate by latest project task."
+    },
+    {
+      "id": "refund_candidate_gate",
+      "status": "UNVERIFIED",
+      "blocksLaunch": true,
+      "responsible": "Ashwath",
+      "evidence": "No refund PR or exact-head gate. The existing PR belongs to the spike.",
+      "remainingAction": "Verify the current base and clean checkout against the actual PR, v2 analysis ID, both gate views and GitHub check."
+    },
+    {
+      "id": "main_baseline",
+      "status": "PASS",
+      "blocksLaunch": false,
+      "responsible": "Ashwath",
+      "evidence": "Verified 6e2cc82 against its own analysis and GitHub check.",
+      "remainingAction": "Verify the resulting main SHA separately after any authorized merge."
+    },
+    {
+      "id": "disk",
+      "status": "PASS",
+      "blocksLaunch": false,
+      "responsible": "Ashwath",
+      "evidence": "Available space exceeded 8 GiB after the exercises. No cleanup needed.",
+      "remainingAction": "Remeasure before launch and monitor host-wide growth."
+    },
+    {
+      "id": "repair_and_recovery",
+      "status": "PASS",
+      "blocksLaunch": false,
+      "responsible": "Udbhav",
+      "evidence": "Two accepted Tirion edits and a real Omega resume. The independent verifier rejected both negative controls and completed new work.",
+      "remainingAction": "Retain the private originals. Rehearse again if the candidate changes."
+    },
+    {
+      "id": "model_load_and_paging",
+      "status": "HOLD",
+      "blocksLaunch": true,
+      "responsible": "Udbhav",
+      "evidence": "Two 60-second model loads failed in the first sample. Swap reached zero free and a later width-six retry passed.",
+      "remainingAction": "Repeat unattended cold and warm starts on a quiet host. Confirm timely loading, sustained memory headroom and no repeated paging stalls."
+    },
+    {
+      "id": "unattended_execution",
+      "status": "PARTIAL",
+      "blocksLaunch": true,
+      "responsible": "Ashwath and Udbhav",
+      "evidence": "No operator prompts during the successful exercises. AC and a temporary sleep inhibitor were observed only for short runs.",
+      "remainingAction": "Confirm sustained stability, power, lid, sleep inhibition and maintenance window on the intended machine."
+    }
+  ],
+  "publication": {
+    "time": "2026-12-20T18:49:24.279Z",
+    "repository": "Ashwath-Raj/Rockerzz-Night-Shift-",
+    "defaultBranch": "main",
+    "openPRs": [
+      {
+        "number": 1,
+        "url": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1",
+        "base": "main",
+        "baseSha": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+        "head": "spike/sonar-verdict",
+        "sha": "cd1c26cadbf81b98597e4a09ec29bfe1ae95c7ec"
+      }
+    ],
+    "publishedHeadSonarChecks": 0,
+    "publishedCompareMain": {
+      "ahead": 8,
+      "behind": 0
+    },
+    "branch": "milestone/refund-replay",
+    "tracking": "origin/milestone/refund-replay",
+    "trackingSha": "cfe7314eec3b938b8bcef45bccd2d082dff52a34",
+    "candidate": "50c94424563aaca8eff7f3234e90d7b3c5cf2287",
+    "tree": "770af5dcdc67e1f19eca329086ae88b6b265361a",
+    "base": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+    "pending": [
+      "c0ebbaaaadb0e694735209322ad9896d1fa52623 Hold incomplete refund campaigns and bind isolated qualification to release and PR evidence",
+      "d32e10a7383cba4e729a0a759c069035322aeb34 Record qualification evidence, recovery limits and machine launch blockers",
+      "bc402cb527adb91918433a70e47dd79a1bbd4c57 Enforce complete refund evidence and bind qualification to the exact PR analysis",
+      "50c94424563aaca8eff7f3234e90d7b3c5cf2287 Record clean qualification checks, Omega recovery and launch hold for bc402cb"
+    ],
+    "clean": true,
+    "behindUpstream": 0,
+    "aheadUpstream": 4,
+    "behindMain": 0,
+    "aheadMain": 12,
+    "fastForward": true,
+    "remoteRefMatchedTracking": true,
+    "published": false,
+    "merged": false,
+    "pushCommand": "git push origin 50c94424563aaca8eff7f3234e90d7b3c5cf2287:refs/heads/milestone/refund-replay",
+    "draftPR": {
+      "title": "Verify refund replay, interruption recovery and revision-bound qualification",
+      "base": "main",
+      "baseSha": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+      "head": "milestone/refund-replay",
+      "headSha": "50c94424563aaca8eff7f3234e90d7b3c5cf2287",
+      "draft": true,
+      "created": false,
+      "number": null
+    }
+  },
+  "sonar": {
+    "at": "2026-12-20T18:54:29.173Z",
+    "authentication": {
+      "http": 200,
+      "valid": true
+    },
+    "authMethod": "Bearer",
+    "project": {
+      "http": 200,
+      "key": "Ashwath-Raj_Rockerzz-Night-Shift",
+      "organization": "ashwath-raj",
+      "visibility": "public"
+    },
+    "main": {
+      "observedAt": "2026-12-20T18:54:31.635Z",
+      "sha": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+      "analysis": {
+        "key": "c6b251af-59b9-4d97-8ca7-537cc059b7e4",
+        "revision": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+        "date": "2026-12-20T12:28:26+0000"
+      },
+      "check": {
+        "app": {
+          "id": 12526,
+          "slug": "sonarqubecloud"
+        },
+        "head_sha": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984",
+        "completed_at": "2026-12-20T12:28:56Z"
+      },
+      "gate": "OK",
+      "conditions": 4,
+      "decision": "passed",
+      "gateUrl": "https://sonarcloud.io/api/qualitygates/project_status?analysisId=c6b251af-59b9-4d97-8ca7-537cc059b7e4"
+    },
+    "spikeOnly": {
+      "observedAt": "2026-12-20T18:54:33.751Z",
+      "sha": "cd1c26cadbf81b98597e4a09ec29bfe1ae95c7ec",
+      "base": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+      "number": 1,
+      "analysis": {
+        "key": "d12f875e-d7c3-4922-9653-40f1426dd9f5",
+        "revision": "cd1c26cadbf81b98597e4a09ec29bfe1ae95c7ec",
+        "date": "2026-12-20T16:28:59+0000",
+        "updatedAt": "2026-12-20T16:29:23.295Z"
+      },
+      "check": {
+        "app": {
+          "id": 12526,
+          "slug": "sonarqubecloud"
+        },
+        "head_sha": "cd1c26cadbf81b98597e4a09ec29bfe1ae95c7ec",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156290708020",
+        "completed_at": "2026-12-20T16:29:23Z",
+        "id": 156290708020,
+        "started_at": "2026-12-20T16:28:59Z"
+      },
+      "gate": "OK",
+      "conditions": 5,
+      "decision": "passed",
+      "gateUrl": "https://sonarcloud.io/api/qualitygates/project_status?analysisId=d12f875e-d7c3-4922-9653-40f1426dd9f5"
+    },
+    "unrelatedCheckoutRejected": true,
+    "candidate": null,
+    "end": "2026-12-20T18:54:33.756Z",
+    "region": "EU",
+    "hosts": [
+      "sonarcloud.io",
+      "api.sonarcloud.io"
+    ],
+    "credential": {
+      "type": "personal access token",
+      "created": "2026-12-21",
+      "expires": "2026-12-28",
+      "availability": "present in ignored .env.local, mode 0600",
+      "valueRecorded": false,
+      "use": "Temporary local process option limited to Sonar API GETs. The unchanged repository reader does not load .env.local."
+    },
+    "originalRequest": {
+      "endpoint": "https://sonarcloud.io/api/ce/component?componentId=AaKUQQ-TsHh71aiL2NNl",
+      "http": 401,
+      "authentication": "No token available",
+      "errors": [
+        {
+          "msg": "Authentication is required"
+        }
+      ],
+      "provenance": "Earlier live diagnostic on c0ebbaa"
+    },
+    "authenticatedReads": [
+      {
+        "endpoint": "https://sonarcloud.io/api/ce/component?componentId=AaKUQQ-TsHh71aiL2NNl",
+        "http": 404,
+        "errors": [
+          "Component id 'AaKUQQ-TsHh71aiL2NNl' not found"
+        ]
+      },
+      {
+        "endpoint": "https://sonarcloud.io/api/ce/component?component=Ashwath-Raj_Rockerzz-Night-Shift",
+        "http": 200,
+        "status": "SUCCESS",
+        "queueCount": 0,
+        "project": "Ashwath-Raj_Rockerzz-Night-Shift",
+        "analysisId": "d12f875e-d7c3-4922-9653-40f1426dd9f5"
+      }
+    ],
+    "requiredAccess": "Authenticated account with Browse permission on the component",
+    "binding": "V2 PR status by project and PR branch ID, both quality gate views, GitHub check and exact checkout. A component-level task alone cannot qualify a PR."
+  },
+  "release": {
+    "digest": "f2fa9f7c42191a5edd6d353d89f69a86f7c976fa218fb02dca0ca9856626e622",
+    "source": {
+      "repository": "Ashwath-Raj/Rockerzz-Night-Shift-",
+      "commit": "50c94424563aaca8eff7f3234e90d7b3c5cf2287",
+      "tree": "770af5dcdc67e1f19eca329086ae88b6b265361a",
+      "files": "6a166da0534269a1b9edc7b7e22258e94226d94c86f52771fb7416fdbb3d3087"
+    },
+    "revalidatedAfter": [
+      "repair",
+      "width-six sample"
+    ],
+    "type": "local smoke identity, no PR or qualification credit",
+    "toolVersions": {
+      "omega": {
+        "core": "1.8.1",
+        "memory": "1.8.1",
+        "sdk": "1.8.1"
+      },
+      "tirion": "tirion 0.5.0.983+a793bae22837",
+      "node": "v24.21.0"
+    }
+  },
+  "machine": {
+    "initialFreeBytes": 46732087296,
+    "freeBytesAtReport": 44192104448,
+    "targetAfterRehearsalBytes": 8589934592,
+    "filesystem": "ext4",
+    "cpuLogical": 12,
+    "initialLoad1m5m15m": [
+      1.63,
+      3.74,
+      5.45
+    ],
+    "swapUsedBeforeBytes": 3382898688,
+    "memoryAvailableBeforeBytes": 7862722560,
+    "initialModelLoaded": false,
+    "modelOnDiskBytes": 4587156505,
+    "modelReading": {
+      "observedAt": "2026-12-21T00:28:16+05:30",
+      "hostGpuMemoryMiB": 3331,
+      "ollamaModel": [
+        {
+          "name": "gemma4:e2b-it-q4_K_M",
+          "size": 281479741,
+          "digest": "b37049369adfe3d2b653af0ab301a062ca5cbe96ace6aa0d3f2559ee9b563fc2",
+          "size_vram": 281479741,
+          "context_length": 16384
+        }
+      ],
+      "processes": [
+        {
+          "comm": "ollama",
+          "rssKiB": 20868
+        },
+        {
+          "comm": "llama-server",
+          "rssKiB": 3273060
+        }
+      ]
+    },
+    "llamaServerVramMiB": 3296,
+    "modelReadingNote": "Point readings. Host GPU consumption, process RSS and Ollama memory accounting overlap and must not be summed.",
+    "possibleCachesBytes": {
+      "npmDownloadCache": 2770587648,
+      "uvPackageCache": 2260779008,
+      "pipCache": 162725888,
+      "aptPackageArchives": 419274752
+    },
+    "deletedBytes": 0,
+    "swapDisabled": false,
+    "hostActivity": "Other workloads were present. Host-wide CPU, swap and free-space changes cannot be attributed solely to this project.",
+    "power": "AC online, lid open, GNOME AC inactivity action nothing. Temporary sleep inhibitor held during the exercises.",
+    "samples": {
+      "sample": {
+        "exitCode": 1,
+        "startedAt": "2026-12-21T00:20:24.290+05:30",
+        "finishedAt": "2026-12-21T00:22:26.849+05:30",
+        "before": {
+          ".": 1007214592,
+          ".proofshift": 641966080,
+          "runs/local": 516096,
+          "node_modules": 230674432,
+          "dist": 401408,
+          ".git": 2482176
+        },
+        "after": {
+          ".": 1007316992,
+          ".proofshift": 642068480,
+          "runs/local": 516096,
+          "node_modules": 230674432,
+          "dist": 401408,
+          ".git": 2482176
+        },
+        "elapsedSeconds": 122.559,
+        "readings": 112,
+        "diskFreeBeforeBytes": 46687248384,
+        "diskFreeAfterBytes": 46465355776,
+        "diskFreeMinBytes": 46465355776,
+        "acAllSamples": true,
+        "maxSampleGapSeconds": 1.223,
+        "ramTotalBytes": 15491371008,
+        "ramAvailableMinBytes": 2582413312,
+        "swapTotalBytes": 4294963200,
+        "swapUsedStartBytes": 3856093184,
+        "swapUsedEndBytes": 4294840320,
+        "swapFreeMinBytes": 0,
+        "swapInBytes": 86147072,
+        "swapOutBytes": 522182656,
+        "cpuIdlePercent": 33.57,
+        "ioWaitPercent": 0.74,
+        "cpuBusyPercent": 65.69,
+        "cpuSomeAvg10MaxPercent": 20.33,
+        "memoryFullAvg10MaxPercent": 2.23,
+        "gpuUsedMaxMiB": 4814,
+        "gpuUtilizationMaxPercent": 99,
+        "ollamaRssMaxBytes": 369377280,
+        "ollamaReportedModelBytesMax": null,
+        "ollamaReportedModelVramBytesMax": null,
+        "modelLoadedSamples": 0,
+        "projectGrowthBytes": 102400
+      },
+      "drill-retry": {
+        "exitCode": 0,
+        "startedAt": "2026-12-21T00:25:57.285+05:30",
+        "finishedAt": "2026-12-21T00:27:34.743+05:30",
+        "before": {
+          ".": 1007771648,
+          ".proofshift": 642363392,
+          "runs/local": 602112,
+          "node_modules": 230674432,
+          "dist": 401408,
+          ".git": 2551808
+        },
+        "after": {
+          ".": 1007882240,
+          ".proofshift": 642473984,
+          "runs/local": 602112,
+          "node_modules": 230674432,
+          "dist": 401408,
+          ".git": 2551808
+        },
+        "elapsedSeconds": 97.458,
+        "readings": 82,
+        "diskFreeBeforeBytes": 45647167488,
+        "diskFreeAfterBytes": 45336518656,
+        "diskFreeMinBytes": 45336518656,
+        "acAllSamples": true,
+        "maxSampleGapSeconds": 2.71,
+        "ramTotalBytes": 15491371008,
+        "ramAvailableMinBytes": 630120448,
+        "swapTotalBytes": 4294963200,
+        "swapUsedStartBytes": 4238446592,
+        "swapUsedEndBytes": 4264329216,
+        "swapFreeMinBytes": 0,
+        "swapInBytes": 66732032,
+        "swapOutBytes": 249905152,
+        "cpuIdlePercent": 19.26,
+        "ioWaitPercent": 3.49,
+        "cpuBusyPercent": 77.25,
+        "cpuSomeAvg10MaxPercent": 31.81,
+        "memoryFullAvg10MaxPercent": 13.88,
+        "gpuUsedMaxMiB": 3341,
+        "gpuUtilizationMaxPercent": 100,
+        "ollamaRssMaxBytes": 168800256,
+        "ollamaReportedModelBytesMax": 281479741,
+        "ollamaReportedModelVramBytesMax": 281479741,
+        "modelLoadedSamples": 45,
+        "projectGrowthBytes": 110592,
+        "repairAllocatedBytes": 73728
+      },
+      "sample-retry": {
+        "exitCode": 0,
+        "startedAt": "2026-12-21T00:27:45.486+05:30",
+        "finishedAt": "2026-12-21T00:28:43.689+05:30",
+        "before": {
+          ".": 1007939584,
+          ".proofshift": 642531328,
+          "runs/local": 602112,
+          "node_modules": 230674432,
+          "dist": 401408,
+          ".git": 2551808
+        },
+        "after": {
+          ".": 1008029696,
+          ".proofshift": 642621440,
+          "runs/local": 602112,
+          "node_modules": 230674432,
+          "dist": 401408,
+          ".git": 2551808
+        },
+        "elapsedSeconds": 58.203,
+        "readings": 54,
+        "diskFreeBeforeBytes": 45234409472,
+        "diskFreeAfterBytes": 44727578624,
+        "diskFreeMinBytes": 44727578624,
+        "acAllSamples": true,
+        "maxSampleGapSeconds": 1.162,
+        "ramTotalBytes": 15491371008,
+        "ramAvailableMinBytes": 3439955968,
+        "swapTotalBytes": 4294963200,
+        "swapUsedStartBytes": 4257566720,
+        "swapUsedEndBytes": 4294754304,
+        "swapFreeMinBytes": 12288,
+        "swapInBytes": 61075456,
+        "swapOutBytes": 183672832,
+        "cpuIdlePercent": 43.61,
+        "ioWaitPercent": 1.34,
+        "cpuBusyPercent": 55.05,
+        "cpuSomeAvg10MaxPercent": 4.97,
+        "memoryFullAvg10MaxPercent": 3.92,
+        "gpuUsedMaxMiB": 3331,
+        "gpuUtilizationMaxPercent": 26,
+        "ollamaRssMaxBytes": 23949312,
+        "ollamaReportedModelBytesMax": 281479741,
+        "ollamaReportedModelVramBytesMax": 281479741,
+        "modelLoadedSamples": 35,
+        "projectGrowthBytes": 90112
+      }
+    }
+  },
+  "repair": {
+    "id": "refund-L057XQ",
+    "release": "f2fa9f7c42191a5edd6d353d89f69a86f7c976fa218fb02dca0ca9856626e622",
+    "sourceCommit": "50c94424563aaca8eff7f3234e90d7b3c5cf2287",
+    "main": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+    "mainAnalysis": "c6b251af-59b9-4d97-8ca7-537cc059b7e4",
+    "firstAt": "2026-12-20T18:56:07.228Z",
+    "lastAt": "2026-12-20T18:57:33.727Z",
+    "roles": [
+      "cartographer",
+      "investigator"
+    ],
+    "probes": [
+      {
+        "at": "2026-12-20T18:56:31.469Z",
+        "pid": 209986,
+        "event": "hypothesis.tested",
+        "proposed": "delivery",
+        "name": "delivery",
+        "status": "failed",
+        "reason": "duplicate"
+      },
+      {
+        "at": "2026-12-20T18:56:31.474Z",
+        "pid": 209986,
+        "event": "hypothesis.tested",
+        "proposed": "delivery",
+        "name": "amount",
+        "status": "failed",
+        "reason": "missing"
+      },
+      {
+        "at": "2026-12-20T18:56:31.479Z",
+        "pid": 209986,
+        "event": "hypothesis.tested",
+        "proposed": "delivery",
+        "name": "order+entitlement",
+        "status": "passed"
+      }
+    ],
+    "tirionCalls": 2,
+    "tirionCompletions": [
+      {
+        "at": "2026-12-20T18:57:12.352Z",
+        "session": "sess_a5528ea8f9910fd3",
+        "model": "gemma4:e2b-it-q4_K_M",
+        "successfulTools": 2,
+        "toolErrors": 1,
+        "toolDenials": 1,
+        "toolCalls": 4,
+        "exit": 0,
+        "sandboxDegraded": false,
+        "permissions": "fail-on-ask"
+      },
+      {
+        "at": "2026-12-20T18:57:23.958Z",
+        "session": "sess_cf5404cde546434b",
+        "model": "gemma4:e2b-it-q4_K_M",
+        "successfulTools": 1,
+        "toolErrors": 0,
+        "toolDenials": 0,
+        "toolCalls": 1,
+        "exit": 0,
+        "sandboxDegraded": false,
+        "permissions": "fail-on-ask"
+      }
+    ],
+    "acceptedEdits": [
+      {
+        "at": "2026-12-20T18:57:12.394Z",
+        "pid": 209986,
+        "event": "edit.accepted",
+        "filename": "key.mjs",
+        "attempt": 1,
+        "hash": "5fc08a3544b3bdf2b0e8294516dbdec92d9b7c5a10336b9cfd212e075fbcb232"
+      },
+      {
+        "at": "2026-12-20T18:57:23.977Z",
+        "pid": 209986,
+        "event": "edit.accepted",
+        "filename": "retry.test.json",
+        "attempt": 1,
+        "hash": "2ffbe119aaeeef5ee22cec993d1a9c0abb114ad398bc600c468cd6d4ece58f60"
+      }
+    ],
+    "rejectedEdits": 0,
+    "matchCheckout": [
+      {
+        "file": "key.mjs",
+        "equal": true
+      },
+      {
+        "file": "retry.test.json",
+        "equal": false
+      }
+    ],
+    "beforeCheckpoint": "workflow_checkpoint_0141442a-584c-42cc-9f14-336eaa78acc5",
+    "restored": "workflow_checkpoint_0141442a-584c-42cc-9f14-336eaa78acc5",
+    "originalWorker": 209986,
+    "signal": "SIGKILL",
+    "resumedWorker": 213315,
+    "exit": 0,
+    "postKillEvents": [
+      "omega.resume",
+      "verification.started",
+      "verification.passed",
+      "batch.completed",
+      "omega.checkpoint",
+      "omega.checkpoint",
+      "omega.checkpoint",
+      "worker.exit"
+    ],
+    "oracle": {
+      "corrected": "passed",
+      "wrong": "missing",
+      "reverted": "duplicate",
+      "checked": 3354,
+      "independentRerun": true,
+      "checkoutChecks": 3354,
+      "crossRegressionPassed": true
+    },
+    "postRecovery": {
+      "family": "boundary",
+      "part": 0,
+      "start": 0,
+      "end": 32,
+      "checked": 107328,
+      "posts": 321984,
+      "schedules": 3354,
+      "coverage": "376cf822a03a4d06c106d8e3ad3a5804752388f3c53f1de43d045337d7228908",
+      "status": "passed"
+    },
+    "fileSha256": {
+      "main.json": "d7e5b40d414572da44e9813b0206ef8d24fe2302fd88f0b0df6aeb7c8a3562c2",
+      "events.jsonl": "6d72570f002cf2054960cffa00f20575cb6c3b3b84390ada02187a0970c4eda0",
+      "checkpoint.json": "86a98e286a332efb30a7fdd711d9602e8563f5de2ecec4098d62ce24a9524476",
+      "before-kill.json": "60e3aebbd4123a7f9d50cf7a215cc07629e49065877f89f1bec8f1ddf92a9a9c",
+      "key.mjs": "5fc08a3544b3bdf2b0e8294516dbdec92d9b7c5a10336b9cfd212e075fbcb232",
+      "retry.test.json": "2ffbe119aaeeef5ee22cec993d1a9c0abb114ad398bc600c468cd6d4ece58f60",
+      "verified.json": "9940b0cf82a12720ab9c012eeb7caf9a99b91ccff695c739d78666494597636b",
+      "witness.json": "913305c8db0ab784161be2e1d08e18090e500b6ba4af0646e8a3f0dfa6dbbca6"
+    },
+    "testDifferences": "Only synthetic order and entitlement IDs and JSON formatting differed. Both tests were checked against both implementations.",
+    "priorStart": {
+      "exitCode": 1,
+      "reason": "Exclusive repair lock busy. No worker or new repair directory was started. Waited for release before retrying."
+    },
+    "genuineEdits": 2
+  },
+  "firstWidthSample": {
+    "id": "smoke-PedbQi",
+    "exitCode": 1,
+    "reason": "Cartographer failed before replay. Both Ollama requests ended after 60 seconds with HTTP 499 during model load.",
+    "committedPartitions": 0,
+    "eventsSha256": "da9c0e7da3b33ddfb61933910cc0f4bd7398401a758d032381c64030a5c2f223"
+  },
+  "widthRetry": {
+    "ctx": {
+      "id": "smoke-9EaQgj",
+      "release": "f2fa9f7c42191a5edd6d353d89f69a86f7c976fa218fb02dca0ca9856626e622",
+      "initial": "boundary",
+      "width": 6
+    },
+    "progress": {
+      "rounds": 1,
+      "checked": 643968,
+      "cursor": {
+        "shared": 0,
+        "split": 0,
+        "boundary": 6
+      },
+      "next": "shared",
+      "last": {
+        "id": 0,
+        "family": "boundary",
+        "first": 0,
+        "count": 6,
+        "histories": 643968,
+        "next": "shared",
+        "finishedAt": "2026-12-20T18:58:43.554Z"
+      }
+    },
+    "reading": {
+      "fault": null,
+      "elapsedMs": 55043
+    },
+    "qualified": false,
+    "receiptDigests": [
+      "27c527805958d86df3e40cc4e85f43de8461dbae027915f471ed785d2dfc9a21",
+      "236876411858bfe4a88c0cebef560451f577f00edf11025bc2b7d65c675941a1",
+      "ef7f9d6c59296dc7e48c4c494d9bb1d650335dcb109ad1d88cfc932d96a63e79",
+      "d6fb494aa104fe4eab87ac29ab5a7468cfe009b664ea3931422cc7f0c6f1e9e0",
+      "37ee9b30ce337265c89c1042ba4515ece120b1075ba41270d35b8c19c97cd528",
+      "fa3ee915eb6513ea7c7e764310d6d5f3b38458a83962834de4ab888abbc36b7a"
+    ],
+    "allocatedBytes": 61440,
+    "scope": "One local Omega cycle with width 6 under the pinned source and runtime. No qualification or duration credit."
+  },
+  "tests": {
+    "refund": 17,
+    "nightAndQualification": 26,
+    "failed": 0,
+    "skipped": 0,
+    "standaloneSonarDecisions": "passed",
+    "standaloneRunDirectory": "passed",
+    "sha256": "cec4c67ed3a664e337a317568e852e314802ed50034e6f78feecbcc0ab7a76df"
+  }
+}

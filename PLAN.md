@@ -1,21 +1,26 @@
 # ProofShift delivery plan
 
-**20 December 2026 · All times IST**
+**21 December 2026 · All times IST**
 
 The [current state](STATE.md) records completed work. The [deadline audit](docs/deadline-audit.md) retains the original estimates, responsibilities and risk register. The windows below are team targets.
 
 ## 1. Prepare the qualification run
 
-**21 December, target 15:00 · Launch on hold.** The [readiness report](runs/qualification/README.md) records the local checkpoint, machine measurements and remaining gaps. Follow the [run protocol](docs/qualification.md) from a clean checkout.
+**21 December, target 15:00 · Launch on hold.** The [launch report](runs/launch/50c9442.md) and [JSON evidence](runs/launch/50c9442.json) record the candidate, machine measurements, owners and remaining blockers. Follow the [run protocol](docs/qualification.md) from a clean checkout.
 
 - [x] Require passed, complete and correctly identified campaign receipts. Recheck restored Omega output and retain all three sample totals.
 - [x] Pin the checkout, tree, dependency and artifact digests, model, tools, environment and campaign configuration. Keep each generated manifest in its own ignored run directory.
 - [x] Isolate runs and reconcile interruptions. Five process-kill tests passed. A real Omega recovery reused a saved receipt and counted it once.
 - [x] Complete a fresh two-campaign smoke on `bc402cb` and a separate real Omega interruption immediately after receipt publication. Verify the original receipt, one completion and zero qualification credit in [the reviewed results](runs/qualification/verification-bc402cb.json).
 - [x] Verify main separately. Match a live PR component to the v2 analysis status, scoped gate, analysis-specific gate and GitHub check on spike PR #1. Exercise exact checkout matching and contradictions with fixtures.
-- [ ] After authorized publication, verify the refund PR number, repository, main base, head and local checkout against the analysis ID, gate conditions and GitHub check. Recheck whenever either revision changes. The spike PR cannot qualify this checkout.
-- [ ] Restore at least 7 GiB available before launch. The latest smoke started at 6.06 GiB. Recheck memory pressure, power, suspension, network and disk growth at six partitions per campaign.
-- [ ] Repeat the [full repair drill](runs/milestone/README.md#run-a-fresh-drill) on the intended release. Confirm the seed fails, the corrected worker passes, the overbroad key fails and both accepted edits survive restart. Repeat smoke if the checkout changes.
+- [x] **Publication · Ashwath.** Verified a clean four-commit fast-forward from `cfe7314` to the reviewed `50c9442` candidate. The exact push command and draft PR description are prepared. Publication remains unauthorized.
+- [x] **Authentication · Ashwath.** Verified EU Bearer authentication and project Browse access. The old PR component ID returned 404 after authentication. Continue to use the PR-specific v2 analysis and both gate views. Protect the local token and handle its 28 December expiry.
+- [x] **Repair · Udbhav.** Collected fresh [repair rehearsal evidence](runs/launch/50c9442.md#full-repair-rehearsal) for `50c9442`. Two genuine edits survived interruption, the oracle rejected the defective and overbroad keys and the resumed process completed another independent batch.
+- [x] **Machine check.** Available space reached 41.16 GiB after rehearsal, above the 8 GiB target. No cleanup was necessary. One six-partition Omega cycle passed after an earlier failed load.
+- [ ] **Ashwath** needs explicit authorization before publishing and opening a refund draft PR. Confirm both remote refs first. Check the published number, repository, current base, head, checkout, analysis ID, exact conditions and GitHub check. PR #1 and main cannot substitute for the refund check.
+- [ ] **Udbhav** should repeat unattended cold and warm starts on a quiet host. The first exercise recorded two 60-second disconnects and free swap reached zero. Demonstrate stable pressure and timely model responses under the intended load. Leave occupied swap enabled.
+- [ ] **Both** should confirm AC, lid behavior, sleep protection, network, no pending restart or prompts, and at least 8 GiB available after the final rehearsal. The runner's 7 GiB admission minimum is lower than this sprint's readiness target.
+- [ ] If a different commit is selected, including later documentation, rebuild its identity and repeat the relevant release rehearsal and exact cloud checks. Keep all earlier evidence.
 
 **Exit evidence** includes the exact release and live cloud receipts, an isolated run directory, successful preflight and repair, sample throughput and a machine with sufficient headroom. Keep qualification stopped while any launch blocker remains.
 
