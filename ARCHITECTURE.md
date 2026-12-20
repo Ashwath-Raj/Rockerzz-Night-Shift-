@@ -134,7 +134,7 @@ The [repair supervisor](engine/repair.mjs) starts an Omega workflow with the seq
 
 The supervisor saves edit intents, validated results and hashes in a private run directory. [Verification](engine/verification.mjs) checks the candidate against the original and reduced witnesses, controls, an incorrect key and a reverted repair. The [recorded drill](runs/milestone/README.md) interrupted this step after both edits. A new process resumed verification from the saved checkpoint and completed another batch. A crash during an unresolved edit still requires reconciliation.
 
-The [campaign runner](engine/night.mjs) is a separate path. It selects partitions of [shared, split and boundary fixtures](engine/campaign.mjs) and checks the key already in the checkout. Each completed round saves the frontier and progress. Smoke mode ends after two rounds. Qualification still needs the revision and evidence checks in the [plan](PLAN.md).
+The [campaign runner](engine/night.mjs) is a separate path. It selects partitions of [shared, split and boundary fixtures](engine/campaign.mjs) and checks the key already in the checkout. The [frontier](engine/frontier.mjs) checks receipt identity, coordinates, complete schedule coverage and explicit pass status before committing a round, including on checkpoint restore. The [release manifest](engine/release.mjs) and cloud checks bind an isolated attempt to a revision. Smoke ends after two rounds. Only a fresh uninterrupted qualification can earn time credit. The [protocol](docs/qualification.md) details storage and recovery limits.
 
 ### Target search and repair
 

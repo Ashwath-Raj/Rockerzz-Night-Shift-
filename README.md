@@ -23,10 +23,11 @@ The JSON includes the schedule, per-event observations, ledger effects, and all 
 
 ## Check the recovery evidence
 
-Two separate archives can be checked offline from the repository root.
+Run the following checks offline from the repository root after installing dependencies.
 
 | Command | What it checks |
 | --- | --- |
+| `npm run test:night` | Runs all 22 night checks, including the contracts below, receipt integrity, PR decisions, release identity and process-kill reconciliation. Requires Linux with `/usr/bin/flock`. |
 | `node --test tests/night/contracts.mjs` | Runs the refund contracts and checks the [repair drill](runs/milestone/README.md). A worker resumed verification without repeating either Tirion edit and then completed a new batch. |
 | `npm run spike:verify` | Checks the [earlier sponsor drill](docs/sponsor-spike.md), which generated a comparison helper and recovered during inspection. |
 
@@ -89,11 +90,11 @@ The [simulator](engine/simulator.mjs) drives the [payment worker](apps/payments/
 
 ## Two overnight runs
 
-Both overnight exercises are pending. The [short recovery drill](runs/milestone/README.md) and two-campaign smoke test established the starting point. Follow the [qualification checklist](PLAN.md#1-prepare-the-qualification-run) before launch.
+Both overnight exercises are pending. The [machine-readiness report](runs/qualification/README.md) records the pinned smoke and process-kill recovery. **Launch is on hold** for the candidate verdict and host headroom. Review the [qualification checklist](PLAN.md#1-prepare-the-qualification-run) and [commands and recovery rules](docs/qualification.md) before launch.
 
 | Run | Start condition | Evidence |
 | --- | --- | --- |
-| Qualification | Start as soon as the P0 workflow is stable. P1 and P2 work can wait | At least six consecutive hours of unattended work, timestamped events, distinct completed batches and intact original logs |
+| Qualification | Start a fresh ID once all launch checks pass | At least six consecutive hours of unattended work, timestamped events, distinct completed batches and intact original logs |
 | Recovery | Start a separate overnight campaign with its own run ID and state directory | Kill the worker during verification, resume from its checkpoint, compare operation receipts and show subsequent work completing |
 
 Keep the two runs in separate directories. Preserve the original qualification logs and checksums. Use the recovery run’s own checkpoint across its restart. Only reviewed copies of the evidence belong in Git.

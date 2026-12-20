@@ -6,19 +6,22 @@ The [current state](STATE.md) records completed work. The [deadline audit](docs/
 
 ## 1. Prepare the qualification run
 
-**Next milestone · 21 December, target 15:00.** The replay, oracle, bounded verifier and short recovery drill are available. Close these gaps before committing the machine to a long run.
+**21 December, target 15:00 · Launch on hold.** The [readiness report](runs/qualification/README.md) records the local checkpoint, machine measurements and remaining gaps. Follow the [run protocol](docs/qualification.md) from a clean checkout.
 
-- [ ] Pin the checkout, model, configuration and artifact digests in a reproducible release record. Make startup and resume reject a mismatch. The current `release.json` lookup alone cannot establish this.
-- [ ] Obtain a SonarQube verdict and GitHub check for the exact candidate SHA. Record which finding influenced campaign selection. Keep remote main's result separate and repeat the check if the candidate changes.
-- [ ] Give each attempt a unique run ID and evidence directory. Preserve interrupted attempts. Ensure a restart reuses the saved revision, receipts and progress without combining separate intervals.
-- [ ] Rehearse the [refund repair drill](runs/milestone/README.md#run-a-fresh-drill) and a two-campaign smoke test on the intended revision. Confirm that the defective key fails, the corrected key passes, an overbroad key fails and both accepted edits survive recovery.
-- [ ] Check AC power, suspend settings, network, free disk space, measured storage growth and remaining distinct work. Confirm unattended operation without prompts.
+- [x] Require passed, complete and correctly identified campaign receipts. Recheck restored Omega output and retain all three sample totals.
+- [x] Pin the checkout, tree, dependency and artifact digests, model, tools, environment and campaign configuration. Keep each generated manifest in its own ignored run directory.
+- [x] Isolate runs and reconcile interruptions. Five process-kill tests passed. A real Omega recovery reused a saved receipt and counted it once.
+- [x] Complete a fresh two-campaign smoke on `c0ebbaa`. Keep smoke and recovery outside the qualification clock.
+- [x] Implement separate main and candidate checks. Exercise PR decisions with fixtures and verify live main. Main's ten overall vulnerabilities suggested boundary first.
+- [ ] Obtain the exact published refund PR number, base, head, GitHub check and analysis-specific gate. Validate authenticated PR task metadata. The old spike PR probe returned HTTP 401 on Compute Engine. Rerun whenever the candidate or base changes.
+- [ ] Restore at least 7 GiB available before launch. The smoke started at 5.94 GiB. Recheck memory pressure, power, suspension, network and disk growth at six partitions per campaign.
+- [ ] Repeat the [full repair drill](runs/milestone/README.md#run-a-fresh-drill) on the intended release. Confirm the seed fails, the corrected worker passes, the overbroad key fails and both accepted edits survive restart. Repeat smoke if the checkout changes.
 
-**Exit evidence** includes the pinned revision, exact cloud check, preflight output, fresh recovery receipts, sample throughput and an isolated run directory. A launch stays on hold while any revision is ambiguous.
+**Exit evidence** includes the exact release and live cloud receipts, an isolated run directory, successful preflight and repair, sample throughput and a machine with sufficient headroom. Keep qualification stopped while any launch blocker remains.
 
 ## 2. Run uninterrupted qualification
 
-**Start as soon as the checks above pass. The planning backstop is 21 December at 22:00.**
+**Start only when the checks above pass. The planning backstop is 21 December at 22:00.**
 
 - [ ] Record the start time, monotonic clock, revision, model and configuration. Keep the original UTC event stream, agent handoffs, partition receipts and progress snapshots.
 - [ ] Complete at least six consecutive unattended hours of useful work. Target seven hours. The current runner stops after a completed round beyond six hours plus one minute. Account for that behavior before selecting the target duration.

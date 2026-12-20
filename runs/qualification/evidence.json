@@ -1,0 +1,434 @@
+{
+  "source": {
+    "repository": "Ashwath-Raj/Rockerzz-Night-Shift-",
+    "commit": "c0ebbaaaadb0e694735209322ad9896d1fa52623",
+    "tree": "8e67dbf053e5a4a6758615581bf38bd98ec82a22",
+    "files": "682cf8a70b2ad7ad56066e36755ac82c26edcfc73e7ea203af5a7ffea4bf4739"
+  },
+  "releaseDigest": "103c9029992fe3bd684fae140f229f70d0af88fd2ecec96d0b44afec25af9a38",
+  "main": {
+    "observedAt": "2026-12-20T18:06:06.641Z",
+    "repository": "Ashwath-Raj/Rockerzz-Night-Shift-",
+    "branch": "main",
+    "sha": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+    "project": "Ashwath-Raj_Rockerzz-Night-Shift",
+    "analysis": {
+      "key": "c6b251af-59b9-4d97-8ca7-537cc059b7e4",
+      "revision": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+      "date": "2026-12-20T12:28:26+0000"
+    },
+    "gateUrl": "https://sonarcloud.io/api/qualitygates/project_status?analysisId=c6b251af-59b9-4d97-8ca7-537cc059b7e4",
+    "gate": {
+      "status": "OK",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_reliability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_security_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_maintainability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_security_hotspots_reviewed",
+          "comparator": "LT",
+          "periodIndex": 1,
+          "errorThreshold": "100",
+          "actualValue": "100.0"
+        }
+      ],
+      "periods": [
+        {
+          "index": 1,
+          "mode": "previous_version",
+          "date": "2026-12-20T12:24:45+0000"
+        }
+      ],
+      "ignoredConditions": false
+    },
+    "check": {
+      "app": {
+        "id": 12526,
+        "slug": "sonarqubecloud"
+      },
+      "head_sha": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984",
+      "completed_at": "2026-12-20T12:28:56Z"
+    },
+    "measures": {
+      "alert_status": "OK",
+      "bugs": "0",
+      "code_smells": "1",
+      "new_lines": "0",
+      "security_rating": "4.0",
+      "ncloc": "4641",
+      "vulnerabilities": "10",
+      "files": "18"
+    },
+    "decision": "passed"
+  },
+  "candidate": null,
+  "smoke": {
+    "result": {
+      "id": "smoke-ZuRViu",
+      "status": "smoke-passed",
+      "revision": "c0ebbaaaadb0e694735209322ad9896d1fa52623",
+      "release": "103c9029992fe3bd684fae140f229f70d0af88fd2ecec96d0b44afec25af9a38",
+      "elapsedMs": 52084,
+      "at": "2026-12-20T18:06:58.862Z",
+      "rounds": 2,
+      "checked": 214656,
+      "resumed": false,
+      "qualified": false
+    },
+    "progress": {
+      "rounds": 2,
+      "checked": 214656,
+      "cursor": {
+        "shared": 1,
+        "split": 0,
+        "boundary": 1
+      },
+      "next": "split",
+      "last": {
+        "id": 1,
+        "family": "shared",
+        "first": 0,
+        "count": 1,
+        "histories": 107328,
+        "next": "split",
+        "finishedAt": "2026-12-20T18:06:55.873Z"
+      }
+    },
+    "rounds": [
+      {
+        "receipt": {
+          "family": "boundary",
+          "part": 0,
+          "start": 0,
+          "end": 32,
+          "checked": 107328,
+          "posts": 321984,
+          "schedules": 3354,
+          "coverage": "376cf822a03a4d06c106d8e3ad3a5804752388f3c53f1de43d045337d7228908",
+          "status": "passed",
+          "identity": {
+            "run": "smoke-ZuRViu",
+            "release": "103c9029992fe3bd684fae140f229f70d0af88fd2ecec96d0b44afec25af9a38",
+            "round": 0
+          },
+          "digest": "bf550bae3a410780152cc742ef8aced2225feda74427af3c6d27820d593bfa3a"
+        },
+        "steps": [
+          {
+            "at": "2026-12-20T18:06:06.857Z",
+            "pid": 116160,
+            "event": "agent.request",
+            "role": "cartographer",
+            "model": "gemma4:e2b-it-q4_K_M"
+          },
+          {
+            "at": "2026-12-20T18:06:50.805Z",
+            "pid": 116160,
+            "event": "partition.committed",
+            "id": 0,
+            "family": "boundary",
+            "part": 0,
+            "checked": 107328,
+            "digest": "bf550bae3a410780152cc742ef8aced2225feda74427af3c6d27820d593bfa3a"
+          },
+          {
+            "at": "2026-12-20T18:06:50.827Z",
+            "pid": 116160,
+            "event": "agent.request",
+            "role": "investigator",
+            "model": "gemma4:e2b-it-q4_K_M"
+          }
+        ],
+        "checkpointSha256": "50ddcb077366e6cf86b7be8fbaf929cb0f22c384c8496f2e003e13dc731253c6"
+      },
+      {
+        "receipt": {
+          "family": "shared",
+          "part": 0,
+          "start": 0,
+          "end": 32,
+          "checked": 107328,
+          "posts": 321984,
+          "schedules": 3354,
+          "coverage": "376cf822a03a4d06c106d8e3ad3a5804752388f3c53f1de43d045337d7228908",
+          "status": "passed",
+          "identity": {
+            "run": "smoke-ZuRViu",
+            "release": "103c9029992fe3bd684fae140f229f70d0af88fd2ecec96d0b44afec25af9a38",
+            "round": 1
+          },
+          "digest": "794a9fd16aa2d45f11e5245c09fe6076a55eacceb0e78565ffac23a8021619d5"
+        },
+        "steps": [
+          {
+            "at": "2026-12-20T18:06:51.594Z",
+            "pid": 116160,
+            "event": "agent.request",
+            "role": "cartographer",
+            "model": "gemma4:e2b-it-q4_K_M"
+          },
+          {
+            "at": "2026-12-20T18:06:55.055Z",
+            "pid": 116160,
+            "event": "partition.committed",
+            "id": 0,
+            "family": "shared",
+            "part": 0,
+            "checked": 107328,
+            "digest": "794a9fd16aa2d45f11e5245c09fe6076a55eacceb0e78565ffac23a8021619d5"
+          },
+          {
+            "at": "2026-12-20T18:06:55.075Z",
+            "pid": 116160,
+            "event": "agent.request",
+            "role": "investigator",
+            "model": "gemma4:e2b-it-q4_K_M"
+          }
+        ],
+        "checkpointSha256": "5d56e247ac709d2d832b63b445c1d8a7f41e9f1ca6bb934618abdd4818971eea"
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-12-20T18:06:06.773Z",
+        "pid": 116160,
+        "event": "preflight.passed",
+        "resumed": false,
+        "checked": 3354,
+        "main": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+        "candidate": null,
+        "scope": "smoke",
+        "initial": "boundary"
+      },
+      {
+        "at": "2026-12-20T18:06:06.779Z",
+        "pid": 116160,
+        "event": "interval.started",
+        "wall": 1797789966778,
+        "mono": 6549798,
+        "bytes": 6376316928,
+        "ac": true,
+        "release": "103c9029992fe3bd684fae140f229f70d0af88fd2ecec96d0b44afec25af9a38"
+      },
+      {
+        "at": "2026-12-20T18:06:51.578Z",
+        "pid": 116160,
+        "event": "campaign.completed",
+        "id": 0,
+        "family": "boundary",
+        "first": 0,
+        "count": 1,
+        "histories": 107328,
+        "next": "shared",
+        "finishedAt": "2026-12-20T18:06:51.565Z"
+      },
+      {
+        "at": "2026-12-20T18:06:55.885Z",
+        "pid": 116160,
+        "event": "campaign.completed",
+        "id": 1,
+        "family": "shared",
+        "first": 0,
+        "count": 1,
+        "histories": 107328,
+        "next": "split",
+        "finishedAt": "2026-12-20T18:06:55.873Z"
+      }
+    ],
+    "fileSha256": {
+      "start.json": "3f975107435e2e9ded32273e16a44e7f96832087d223bbe1ae5152af364f236b",
+      "release.json": "4dcbf974daa0e68f98ccd35f4e96d1dd09b137c6589f3a7736e17f3cfeeb1936",
+      "preflight.json": "e3d5ddb90ace643b77894085e241c963ffc1cd08fe4217f222dd795ea24b3d5c",
+      "events.jsonl": "f98d9da4bc3edb7ddc04ac633147e66179538c1ba6d89c5f8d68ee9a6910daa9",
+      "progress.json": "d090025f5dd1d033be692cb2c31d17252b59e14a3df7513d255f6b52f60b032f",
+      "result.json": "e0cafcbc8d57c7874fabd06b0079258eeed46721a683e58b7e29559d9ebee33a"
+    }
+  },
+  "recovery": {
+    "result": {
+      "id": "smoke-HHDBgo",
+      "status": "recovery-complete",
+      "revision": "c0ebbaaaadb0e694735209322ad9896d1fa52623",
+      "release": "103c9029992fe3bd684fae140f229f70d0af88fd2ecec96d0b44afec25af9a38",
+      "elapsedMs": 3352,
+      "at": "2026-12-20T18:07:37.381Z",
+      "rounds": 1,
+      "checked": 107328,
+      "resumed": true,
+      "qualified": false
+    },
+    "progress": {
+      "rounds": 1,
+      "checked": 107328,
+      "cursor": {
+        "shared": 0,
+        "split": 0,
+        "boundary": 1
+      },
+      "next": "shared",
+      "last": {
+        "id": 0,
+        "family": "boundary",
+        "first": 0,
+        "count": 1,
+        "histories": 107328,
+        "next": "shared",
+        "finishedAt": "2026-12-20T18:07:34.808Z"
+      }
+    },
+    "rounds": [
+      {
+        "receipt": {
+          "family": "boundary",
+          "part": 0,
+          "start": 0,
+          "end": 32,
+          "checked": 107328,
+          "posts": 321984,
+          "schedules": 3354,
+          "coverage": "376cf822a03a4d06c106d8e3ad3a5804752388f3c53f1de43d045337d7228908",
+          "status": "passed",
+          "identity": {
+            "run": "smoke-HHDBgo",
+            "release": "103c9029992fe3bd684fae140f229f70d0af88fd2ecec96d0b44afec25af9a38",
+            "round": 0
+          },
+          "digest": "0c1a6e369947d9c33aa2e22924168495b642955e5bce04baec972bf304f1cd6e"
+        },
+        "steps": [
+          {
+            "at": "2026-12-20T18:07:24.540Z",
+            "pid": 117136,
+            "event": "agent.request",
+            "role": "cartographer",
+            "model": "gemma4:e2b-it-q4_K_M"
+          },
+          {
+            "at": "2026-12-20T18:07:27.933Z",
+            "pid": 117136,
+            "event": "partition.committed",
+            "id": 0,
+            "family": "boundary",
+            "part": 0,
+            "checked": 107328,
+            "digest": "0c1a6e369947d9c33aa2e22924168495b642955e5bce04baec972bf304f1cd6e"
+          },
+          {
+            "at": "2026-12-20T18:07:34.041Z",
+            "pid": 117238,
+            "event": "omega.resume",
+            "id": "workflow_checkpoint_9086a020-1fc1-472e-ba89-614d1359a046",
+            "next": [
+              "audit"
+            ]
+          },
+          {
+            "at": "2026-12-20T18:07:34.111Z",
+            "pid": 117238,
+            "event": "agent.request",
+            "role": "investigator",
+            "model": "gemma4:e2b-it-q4_K_M"
+          }
+        ],
+        "checkpointSha256": "d3b9b63ba944e07cd2cd2acea8661a7260e88d999864d40462e05ce0ef679136"
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-12-20T18:07:24.461Z",
+        "pid": 117136,
+        "event": "preflight.passed",
+        "resumed": false,
+        "checked": 3354,
+        "main": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+        "candidate": null,
+        "scope": "smoke",
+        "initial": "boundary"
+      },
+      {
+        "at": "2026-12-20T18:07:24.466Z",
+        "pid": 117136,
+        "event": "interval.started",
+        "wall": 1797790044466,
+        "mono": 6627486,
+        "bytes": 6373945344,
+        "ac": true,
+        "release": "103c9029992fe3bd684fae140f229f70d0af88fd2ecec96d0b44afec25af9a38"
+      },
+      {
+        "at": "2026-12-20T18:07:34.023Z",
+        "pid": 117238,
+        "event": "preflight.passed",
+        "resumed": true,
+        "checked": 3354,
+        "main": "6e2cc82e1cc9e911ec7bf97e32f7d6e2fcdcf2fa",
+        "candidate": null,
+        "scope": "smoke",
+        "initial": "boundary"
+      },
+      {
+        "at": "2026-12-20T18:07:34.028Z",
+        "pid": 117238,
+        "event": "recovery.started",
+        "wall": 1797790054028,
+        "mono": 6637048,
+        "bytes": 6373445632,
+        "ac": true,
+        "release": "103c9029992fe3bd684fae140f229f70d0af88fd2ecec96d0b44afec25af9a38"
+      },
+      {
+        "at": "2026-12-20T18:07:34.820Z",
+        "pid": 117238,
+        "event": "campaign.completed",
+        "id": 0,
+        "family": "boundary",
+        "first": 0,
+        "count": 1,
+        "histories": 107328,
+        "next": "shared",
+        "finishedAt": "2026-12-20T18:07:34.808Z"
+      }
+    ],
+    "fileSha256": {
+      "start.json": "4a6a1932a6a9ac847be35cf2e7121fc7a8f9bd3f1beb6711cc6294ee0db7c723",
+      "release.json": "4dcbf974daa0e68f98ccd35f4e96d1dd09b137c6589f3a7736e17f3cfeeb1936",
+      "preflight.json": "7d12d9b6cd1c07d2999c3f05ddf8029cad1a373f3dd83c7b9f987c6afdf5a371",
+      "events.jsonl": "f94152a9573a08c29190da1d70c1aad7775139feacc88e4d14ce741e504a362b",
+      "progress.json": "bcf6d067273b970f6749c9aa1668e2ae35a429068a036246434d061ddf08d80d",
+      "result.json": "3dd750bac5deba37db5f24bd1b4d1c13cfa227ea36ef1f2836aae0bb40508c51"
+    }
+  },
+  "interruption": {
+    "signal": "SIGKILL",
+    "pid": 117136,
+    "after": "partition.committed",
+    "frontierPresent": false,
+    "resumedPid": 117238,
+    "receiptBytesUnchanged": true
+  }
+}
