@@ -10,10 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -29,7 +25,8 @@ jobs:
           echo "commit $(git rev-parse HEAD)"
           echo "node $(node --version) · npm $(npm --version) · $(uname -srm)"
           echo "started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-      - run: npm ci
+      # No dependency needs an install script on Linux (only macOS-only fsevents has one).
+      - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - name: Full suite (build, refunds, night, sonar, run directory, divergence, browser)
         run: npm test
