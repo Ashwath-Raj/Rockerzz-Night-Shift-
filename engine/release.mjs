@@ -8,7 +8,7 @@ import { model } from './team.mjs'
 import { digest, tirionBin } from '../sponsors/tirion.mjs'
 import { repository } from '../sponsors/sonar.mjs'
 
-const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
+export const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
 const json = file => JSON.parse(readFileSync(file,'utf8'))
 const sha = /^[0-9a-f]{40}$/
 const gib = 1024 ** 3
