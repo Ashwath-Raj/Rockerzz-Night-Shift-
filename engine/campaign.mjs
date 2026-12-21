@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { expand } from './events.ts'
-import { fingerprint } from './identity.mjs'
+import { byCode, fingerprint } from './identity.mjs'
 import { approvals, replay, schedules } from './simulator.mjs'
 
 // The three families have disjoint identity arrangements. Enumerate the integer
@@ -121,7 +121,7 @@ export function runBatch(keyFor, family, part, { enumerate = schedules, execute 
 }
 
 export function validateReceipt(receipt, identity, family, part) {
-  assert.deepEqual(Object.keys(identity).sort(),['release','round','run'])
+  assert.deepEqual(Object.keys(identity).sort(byCode),['release','round','run'])
   assert.match(identity.run,/^(smoke|qualification)-[a-zA-Z0-9]{6}$/)
   assert.match(identity.release,/^[a-f0-9]{64}$/)
   assert.ok(Number.isSafeInteger(identity.round) && identity.round >= 0)

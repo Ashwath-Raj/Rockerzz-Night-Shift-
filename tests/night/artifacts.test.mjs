@@ -7,9 +7,10 @@ const key = readFileSync('apps/payments/key.mjs','utf8')
 const regression = readFileSync('apps/payments/retry.test.json','utf8')
 
 test('checked-in Tirion key and regression pass against the 200-cent witness',()=>{
-  validateKey(key)
-  validateKey('export function refundKey(row){return JSON.stringify([row.entitlementId,row.orderId])}')
-  checkSource(testFile,regression,200)
+  assert.doesNotThrow(()=>validateKey(key))
+  assert.doesNotThrow(()=>validateKey('export function refundKey(row){return JSON.stringify([row.entitlementId,row.orderId])}'))
+  assert.doesNotThrow(()=>validateKey('export function refundKey(e) { return JSON.stringify([e.orderId, e.entitlementId]); }'))
+  assert.doesNotThrow(()=>checkSource(testFile,regression,200))
 })
 
 for (const [name,source] of Object.entries({
