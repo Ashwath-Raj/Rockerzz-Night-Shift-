@@ -222,15 +222,19 @@ async function evidence() {
   await pick.press('Enter')
   await page.waitForFunction(() => location.hash.endsWith('run=repair-Wbtest'))
   await visible('table.checks')
-  const rows = await locator('table.checks tbody tr').allTextContents()
-  assert.deepEqual(rows.map((r) => r.replace(/receipt \w+|\d+ file digests/, '').trim()), [
-    'Tirion key edit boundpass',
-    'Tirion regression edit boundpendingno receipt',
-    'Independent verificationpass',
-    'Local verdictpasslocal-pass',
-    'SonarQubependingpending',
+  // Name and state only: the evidence column holds hashes that differ per fixture.
+  const rows = await locator('table.checks tbody tr').evaluateAll((trs) =>
+    trs.map((tr) => [...tr.cells].slice(0, 2).map((td) => td.textContent).join(' ')),
+  )
+  assert.deepEqual(rows, [
+    'Tirion key edit bound pass',
+    'Tirion regression edit bound pending',
+    'Independent verification pass',
+    'Local verdict pass',
+    'SonarQube pending',
   ])
-  assert.equal(await locator('tr', { hasText: 'repair-Wbbad1' }).locator('td').nth(1).textContent(), 'Unreadable evidence')
+  const unreadable = page.locator('tr', { hasText: 'repair-Wbbad1' }).locator('td').nth(1)
+  assert.equal(await unreadable.textContent(), 'Unreadable evidence')
   await open('runs?run=repair-Wbbad1')
   await page.getByText('Unable to read this run.').waitFor()
   await open('runs?run=repair-Nonexx')
