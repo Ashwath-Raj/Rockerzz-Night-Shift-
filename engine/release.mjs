@@ -3,12 +3,14 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, readlinkSync, realpathSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { batchSize, families, partitions } from './campaign.mjs'
-import { fingerprint } from './identity.mjs'
+import { byCode, fingerprint } from './identity.mjs'
 import { model } from './team.mjs'
 import { digest, tirionBin } from '../sponsors/tirion.mjs'
 import { repository } from '../sponsors/sonar.mjs'
 
-const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
+// Absolute paths, not a PATH lookup. GIT_BIN overrides for hosts that keep git elsewhere.
+const gitBin = process.env.GIT_BIN || '/usr/bin/git'
+export const git = (...args) => execFileSync(gitBin, args, {encoding:'utf8'}).trim()
 const json = file => JSON.parse(readFileSync(file,'utf8'))
 const sha = /^[0-9a-f]{40}$/
 const gib = 1024 ** 3
@@ -108,7 +110,7 @@ export function profile(smoke) {
 }
 
 function exact(value, fields) {
-  assert.deepEqual(Object.keys(value).sort(), fields.split(' ').sort(), 'Invalid manifest fields')
+  assert.deepEqual(Object.keys(value).sort(byCode), fields.split(' ').sort(byCode), 'Invalid manifest fields')
 }
 
 function validateManifest(m) {

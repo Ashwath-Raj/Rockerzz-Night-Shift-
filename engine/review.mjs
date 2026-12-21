@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { digest } from '../sponsors/tirion.mjs'
 import { repository, verifyCandidate } from '../sponsors/sonar.mjs'
 import { store } from './store.mjs'
+import { git } from './release.mjs'
 
 export const candidateFiles = ['apps/payments/key.mjs', 'apps/payments/retry.test.json']
 const project = 'Ashwath-Raj_Rockerzz-Night-Shift'
@@ -36,7 +36,6 @@ export function review({repair, checkout, candidate = null, main = null, decisio
 }
 
 export function checkoutEvidence() {
-  const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
   return {head:git('rev-parse', 'HEAD'),
     clean:git('status', '--porcelain', '--untracked-files=all') === '',
     files:Object.fromEntries(candidateFiles.map(f => [f, digest(f)]))}
@@ -53,8 +52,8 @@ if (import.meta.main) {
   const checkout = checkoutEvidence()
   let candidate = null
   if (number) {
-    execFileSync('git', ['fetch', '--quiet', 'origin'])
-    const base = execFileSync('git', ['rev-parse', 'origin/main'], {encoding:'utf8'}).trim()
+    git('fetch', '--quiet', 'origin')
+    const base = git('rev-parse', 'origin/main')
     candidate = await verifyCandidate({repository, number:Number(number), base, head:checkout.head, checkout:checkout.head})
       .catch(error => ({decision:'unverified', error:error.message}))
   }
