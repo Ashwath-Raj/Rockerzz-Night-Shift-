@@ -22,6 +22,18 @@ type Run = {
   next?: string[] | null
   graph?: { id: string; owner: string | null; state: string }[]
   diffs?: { file: string; before: string; after: string }[]
+  proposal?: {
+    title: string
+    activated: boolean
+    from: string
+    to: string
+    hypothesis: string
+    evidence: { file: string; line: number; event: string; sha256: string }[]
+    measured: { priority: string; explored: number }[]
+    benefit: string
+    costs: string[]
+    limitations: string[]
+  }
   timeline?: Event[]
 }
 type Load<T> = { state: 'loading' | 'ready' | 'error' | 'missing'; data?: T }
@@ -61,8 +73,8 @@ const fmt = (n?: Scalar) => (typeof n === 'number' ? n.toLocaleString('en-US') :
 function Fields({ rows }: { rows: [string, Scalar | undefined][] }) {
   return (
     <dl className="fields">
-      {rows.map(([k, v]) => (
-        <div key={k}>
+      {rows.map(([k, v], i) => (
+        <div key={k + i}>
           <dt>{k}</dt>
           <dd>{v === undefined || v === null ? '—' : String(short(v))}</dd>
         </div>
@@ -146,6 +158,28 @@ function Detail({ id, version }: { id: string; version: number }) {
           </div>
         </section>
       ))}
+      {run.proposal && (
+        <>
+          <h3>Improvement proposal · {run.proposal.activated ? 'Active' : 'Inactive'}</h3>
+          <Fields
+            rows={[
+              ['Proposal', run.proposal.title],
+              ['Hypothesis', run.proposal.hypothesis],
+              ['Now', run.proposal.from],
+              ['Proposed', run.proposal.to],
+              ['Measured', run.proposal.measured.map((m) => m.priority + ' first: ' + m.explored).join(' · ')],
+              ['Benefit', run.proposal.benefit],
+              ['Costs', run.proposal.costs.join('. ')],
+              ['Limits', run.proposal.limitations.join('. ')],
+              ...run.proposal.evidence.map((e): [string, Scalar] => [
+                'Evidence',
+                e.file + ':' + e.line + ' ' + e.event + ' · ' + e.sha256.slice(0, 10),
+              ]),
+              ['Effect', 'Review only. Nothing here changes a release, branch or policy.'],
+            ]}
+          />
+        </>
+      )}
       <h3>Event log · last {run.timeline?.length ?? 0}</h3>
       <div className="table-scroll">
         <table>

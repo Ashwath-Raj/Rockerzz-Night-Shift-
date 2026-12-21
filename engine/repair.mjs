@@ -16,6 +16,7 @@ import { decision, model, role, runTeam } from './team.mjs'
 
 const identities=['order+entitlement','delivery','amount']
 import { withRun } from './runs.mjs'
+import { propose } from './proposal.mjs'
 
 const runId=/^repair-[a-zA-Z0-9]{6}$/
 // The operator's stop file is outside every agent's tools. Check it before
@@ -189,6 +190,7 @@ if (import.meta.main && process.send) {
         assert.ok(!after.some(e=>e.event==='tirion.started' || e.event==='agent.request'))
         assert.ok(after.some(e=>e.event==='batch.completed'))
       }
+      state.save('proposal.json',propose(state.path('')))
       state.save('result.json',{status:'local-pass',sonar:'pending',verified:state.read('verified.json').hashes,closedAt:new Date().toISOString()})
       console.log('Verified locally. A matching SonarQube candidate check is still required.')
     })

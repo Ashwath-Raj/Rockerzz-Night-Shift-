@@ -74,6 +74,11 @@ function diff(dir, name, base) {
   return {file:name, before:base, after:saved.source.slice(0, 4096)}
 }
 
+function proposal(saved) {
+  const p = pick(saved, ['id', 'status', 'activated', 'title', 'from', 'to', 'hypothesis', 'measured', 'benefit', 'costs', 'limitations'])
+  return p && {...p, evidence:(saved.evidence ?? []).map(e => pick(e, ['file', 'line', 'event', 'sha256']))}
+}
+
 function repair(dir, id, now) {
   const timeline = events(dir)
   const result = json(dir, 'result.json')
@@ -86,6 +91,7 @@ function repair(dir, id, now) {
     verified:pick(json(dir, 'verified.json'), ['hashes']),
     next:json(dir, 'checkpoint.json')?.nextNodeIds ?? null,
     graph:graph(json(dir, 'checkpoint.json')),
+    proposal:proposal(json(dir, 'proposal.json')),
     diffs:[diff(dir, 'key.mjs', seed), diff(dir, 'retry.test.json', '')].filter(Boolean),
     timeline:timeline.slice(-80), recovered:timeline.some(e => e.event === 'omega.resume')}
 }
@@ -97,7 +103,7 @@ export function listRuns(root = process.cwd(), now = Date.now()) {
     return readdirSync(dir).filter(n => id.test(n) && lstatSync(join(dir, n)).isDirectory()).map(n => {
       try {
         const run = (kind === 'repair' ? repair : campaign)(join(dir, n), n, now)
-        const {timeline, graph:_g, diffs:_d, ...summary} = run
+        const {timeline, graph:_g, diffs:_d, proposal:_p, ...summary} = run
         return {...summary, last:timeline.at(-1)?.at ?? null}
       } catch { return {id:n, kind, state:'unreadable'} }
     })
