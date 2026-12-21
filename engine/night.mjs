@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync, statfsSync } from 'node:fs'
+import { readFileSync, statSync, statfsSync } from 'node:fs'
 import { families, partitions } from './campaign.mjs'
 import { cycle, reconcile } from './frontier.mjs'
 import { buildRelease, assertRelease, parseCommand, profile, testFile } from './release.mjs'
@@ -9,9 +9,13 @@ import { refundKey } from '../apps/payments/key.mjs'
 import { repository, verifyCandidate, verifyMain } from '../sponsors/sonar.mjs'
 
 // The kernel writes exactly 0 or 1; anything else means the telemetry itself is broken.
-export function acOnline(path) {
+// A bridged file (WSL has no /sys power supply) must also be fresh, or a dead bridge
+// would keep reporting mains power.
+export function acOnline(path, maxAgeMs = 30000) {
   const value = readFileSync(path,'utf8').trim()
   if (value !== '0' && value !== '1') throw new Error('Unreadable AC telemetry at '+path)
+  if (!path.startsWith('/sys/') && Date.now()-statSync(path).mtimeMs > maxAgeMs)
+    throw new Error('Stale AC telemetry at '+path)
   return value === '1'
 }
 

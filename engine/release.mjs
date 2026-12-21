@@ -105,7 +105,7 @@ export function profile(smoke) {
     campaign:{families, batchSize, partitions, width:smoke ? 1 : 6, smokeRounds:2,
       budgets:{shared:3,split:2,boundary:3}, requiredMs:6*3600000, marginMs:60000},
     environment:{node:process.version, platform:process.platform, arch:process.arch,
-      power:acPath, minimumBytes:5*gib, launchBytes:(smoke ? 5 : 7)*gib, maxGapMs:30000},
+      power:process.env.PROOFSHIFT_AC_PATH || acPath, minimumBytes:5*gib, launchBytes:(smoke ? 5 : 7)*gib, maxGapMs:30000},
   }
 }
 
