@@ -20,6 +20,8 @@ type Run = {
   edits?: Record<string, Record<string, Scalar> | undefined>
   verified?: { hashes?: string[] }
   next?: string[] | null
+  graph?: { id: string; owner: string | null; state: string }[]
+  diffs?: { file: string; before: string; after: string }[]
   timeline?: Event[]
 }
 type Load<T> = { state: 'loading' | 'ready' | 'error' | 'missing'; data?: T }
@@ -115,6 +117,35 @@ function Detail({ id, version }: { id: string; version: number }) {
           ]}
         />
       )}
+      {!!run.graph?.length && (
+        <>
+          <h3>Omega steps</h3>
+          <ol className="steps">
+            {run.graph.map((s) => (
+              <li key={s.id} data-state={s.state}>
+                <strong>{s.id}</strong>
+                <span>{s.owner ?? 'pending'}</span>
+                <span>{s.state === 'done' ? 'Done' : 'Next'}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {run.diffs?.map((d) => (
+        <section key={d.file} className="candidate">
+          <h3>Candidate · {d.file}</h3>
+          <div className="code-pair">
+            <figure>
+              <figcaption>Before{d.before ? ' · seed' : ' · new file'}</figcaption>
+              <pre tabIndex={0}>{d.before || '(empty)'}</pre>
+            </figure>
+            <figure>
+              <figcaption>After · accepted Tirion bytes</figcaption>
+              <pre tabIndex={0}>{d.after}</pre>
+            </figure>
+          </div>
+        </section>
+      ))}
       <h3>Event log · last {run.timeline?.length ?? 0}</h3>
       <div className="table-scroll">
         <table>
@@ -179,7 +210,7 @@ export function Runs() {
         <>
           <div className="panel">
             <div className="table-scroll">
-              <table className="campaigns">
+              <table className="campaigns runs">
                 <thead>
                   <tr>
                     <th>Run</th>

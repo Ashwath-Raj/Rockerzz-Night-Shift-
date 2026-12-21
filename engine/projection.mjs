@@ -56,16 +56,37 @@ function campaign(dir, id, now) {
     timeline:timeline.slice(-80), recovered:timeline.some(e => e.event.startsWith('recovery.'))}
 }
 
+// Omega's own record: each completed or next step with the agent or tool
+// that owns it. Steps not reached yet are not guessed.
+function graph(checkpoint) {
+  if (!checkpoint) return []
+  const nodes = checkpoint.state?.nodes ?? {}
+  const owner = id => nodes[id]?.agentId ?? (nodes[id]?.name ? 'tool' : id === 'input' || id === 'final' ? 'omega' : null)
+  return [...(checkpoint.completedNodeIds ?? []).map(id => ({id, owner:owner(id), state:'done'})),
+    ...(checkpoint.nextNodeIds ?? []).map(id => ({id, owner:null, state:'next'}))]
+}
+
+// Accepted bytes are small, validated code and JSON; show them with their
+// starting point so a reviewer can read the change.
+function diff(dir, name, base) {
+  const saved = json(dir, name + '.receipt')
+  if (typeof saved?.source !== 'string') return undefined
+  return {file:name, before:base, after:saved.source.slice(0, 4096)}
+}
+
 function repair(dir, id, now) {
   const timeline = events(dir)
   const result = json(dir, 'result.json')
   const receipt = name => pick(json(dir, name + '.receipt'), ['hash', 'attempt', 'session', 'cents', 'base'])
+  const seed = readFileSync(new URL('../apps/payments/seed.mjs', import.meta.url), 'utf8')
   return {id, kind:'repair', state:json(dir, 'stop.json') && !result ? 'stopped' : state(result, timeline, now),
     task:pick(json(dir, 'task.json'), ['owner', 'scope', 'maxAttempts', 'createdAt']),
     result:pick(result, ['status', 'sonar', 'closedAt']),
     edits:{key:receipt('key.mjs'), test:receipt('retry.test.json')},
     verified:pick(json(dir, 'verified.json'), ['hashes']),
     next:json(dir, 'checkpoint.json')?.nextNodeIds ?? null,
+    graph:graph(json(dir, 'checkpoint.json')),
+    diffs:[diff(dir, 'key.mjs', seed), diff(dir, 'retry.test.json', '')].filter(Boolean),
     timeline:timeline.slice(-80), recovered:timeline.some(e => e.event === 'omega.resume')}
 }
 
@@ -76,7 +97,7 @@ export function listRuns(root = process.cwd(), now = Date.now()) {
     return readdirSync(dir).filter(n => id.test(n) && lstatSync(join(dir, n)).isDirectory()).map(n => {
       try {
         const run = (kind === 'repair' ? repair : campaign)(join(dir, n), n, now)
-        const {timeline, ...summary} = run
+        const {timeline, graph:_g, diffs:_d, ...summary} = run
         return {...summary, last:timeline.at(-1)?.at ?? null}
       } catch { return {id:n, kind, state:'unreadable'} }
     })

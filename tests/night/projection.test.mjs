@@ -53,3 +53,17 @@ test('reading never writes or creates files', () => {
   assert.deepEqual(snapshot(root),before)
   assert.deepEqual(listRuns(mkdtempSync(join(tmpdir(),'proofshift-none-'))),[])
 })
+
+test('repair detail shows Omega steps and accepted bytes beside the seed', () => {
+  const root = fixture()
+  const repair = readRun('repair-View01',root)
+  assert.deepEqual(repair.graph.map(s => s.state).slice(0,1), ['done'])
+  assert.ok(repair.graph.every(s => typeof s.id === 'string' && ['done','next'].includes(s.state)))
+  assert.ok(repair.graph.some(s => s.owner && s.owner !== 'omega' && s.owner !== 'tool'))
+  const [key] = repair.diffs
+  assert.equal(key.file,'key.mjs')
+  assert.match(key.before,/export function refundKey/)
+  assert.equal(key.after,'x')
+  assert.ok(!JSON.stringify(repair.diffs).includes(secret))
+  assert.equal(listRuns(root).find(r => r.id === 'repair-View01').graph, undefined)
+})

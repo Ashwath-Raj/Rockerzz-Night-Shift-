@@ -163,14 +163,15 @@ async function layouts() {
         'recovery',
         'report',
         'evolution',
+        'runs',
       ]) {
         await open(route)
         const overflow = await page.evaluate(() =>
-          [document.body, ...document.querySelectorAll('main,.panel,.table-scroll')].some(
-            (el) => el.scrollWidth > el.clientWidth + 1,
-          ),
+          [document.body, ...document.querySelectorAll('main,.panel,.table-scroll')]
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.tagName + '.' + el.className + ' ' + el.scrollWidth + '/' + el.clientWidth + ' ' + (el.querySelector('tr')?.textContent ?? '')),
         )
-        assert.equal(overflow, false, width + ' ' + route)
+        assert.deepEqual(overflow, [], width + ' ' + route)
         if (route === 'incident') {
           const axes = await locator('.gridline span').evaluateAll((labels) =>
             labels.map((label) => label.getBoundingClientRect().height),
