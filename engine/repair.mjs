@@ -1,7 +1,7 @@
-import { writeFileSync, readFileSync, mkdirSync, renameSync, existsSync, mkdtempSync } from 'node:fs'
+import { writeFileSync, readFileSync, renameSync, existsSync } from 'node:fs'
 import { fork } from 'node:child_process'
 import { once } from 'node:events'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import assert from 'node:assert/strict'
 import { refundKey } from '../apps/payments/seed.mjs'
 import { verifyMain } from '../sponsors/sonar.mjs'
@@ -13,6 +13,12 @@ import { verify } from './verification.mjs'
 import { keyFile, testFile, checkSource, editFile, repairPrompt } from './artifacts.mjs'
 import { store } from './store.mjs'
 import { model, role, runTeam } from './team.mjs'
+import { withRun } from './runs.mjs'
+
+const runId=/^repair-[a-zA-Z0-9]{6}$/
+// The operator's stop file is outside every agent's tools. Check it before
+// each new action: dispatch, a Tirion call and verification.
+const held=state=>assert.ok(!state.has('stop.json'),'Operator stop requested. Holding.')
 
 // The receipt binds the accepted bytes, their starting point and the Tirion
 // session. On restart the file must still be those exact, valid bytes.
@@ -32,6 +38,7 @@ function persistedEdit(state, filename, diagnosis, cents) {
     const op = filename + '.' + attempt
     if (state.has(op+'.rejected')) continue
     if (state.has(op+'.intent')) throw new Error('Unresolved Tirion intent. Hold for reconciliation.')
+    held(state)
     writeFileSync(state.path(op+'.intent'),new Date().toISOString(),{flag:'wx',flush:true})
     let edit
     try {
@@ -94,6 +101,7 @@ export function steps(state, drill) {
       args:{hashes:'{{nodes.repair.content}}'},execute: async ({hashes})=>{
         const files=[keyFile,testFile]
         assert.deepEqual(JSON.parse(hashes),files.map(f=>digest(state.path(f))))
+        held(state)
         const witness=state.read('witness.json')
         for(const f of files) checkSource(f,readFileSync(state.path(f),'utf8'),witness.reduced.approved[0].cents)
         assert.equal(replay(witness.reduced,refundKey).violation.reason,'duplicate')
@@ -117,6 +125,7 @@ export function steps(state, drill) {
 
 async function work(dir,drill) {
   const state=store(dir)
+  held(state)
   if (!state.has('main.json')) {
     const main=await verifyMain()
     state.save('main.json',main)
@@ -136,6 +145,7 @@ async function launch(dir,drill) {
   const [code,signal]=await ended
   const state=store(dir)
   state.log('worker.exit',{worker:child.pid,code,signal})
+  held(state)
   if (drill) {
     assert.equal(signal,'SIGKILL')
     const saved=state.read('checkpoint.json')
@@ -148,33 +158,37 @@ if (import.meta.main && process.send) {
   const [{dir,drill}]=await once(process,'message')
   await work(dir,drill)
 } else if (import.meta.main) {
-  const root=join(process.cwd(),'.proofshift')
-  mkdirSync(root,{recursive:true,mode:0o700})
-  const latest=join(root,'latest-repair')
-  const command=process.argv[2]
-  assert.ok(['start','drill','resume'].includes(command))
-  let dir
-  if(command==='resume') {
-    const name=readFileSync(latest,'utf8')
-    assert.match(name,/^refund-[a-zA-Z0-9]{6}$/)
-    dir=join(root,name)
-    assert.ok(existsSync(dir))
+  const base=join(process.cwd(),'.proofshift','repairs')
+  const [command,id]=process.argv.slice(2)
+  assert.ok(['start','drill','resume','stop'].includes(command),'Usage: start | drill | resume ID | stop ID')
+  if(command==='stop') {
+    // Written by the operator outside the run lock, so it reaches a live run.
+    assert.match(id ?? '',runId,'Give the repair ID to stop')
+    const dir=join(base,id)
+    assert.ok(existsSync(dir),'Unknown repair')
+    writeFileSync(join(dir,'stop.json'),JSON.stringify({at:new Date().toISOString(),by:'operator'}),{flag:'wx',flush:true})
+    console.log('Stop recorded for',id,'- the worker halts before its next action')
   } else {
-    dir=mkdtempSync(join(root,'refund-'))
-    writeFileSync(latest,dir.slice(root.length+1),{flush:true})
+    if(command==='resume') assert.match(id ?? '',runId,'Give the repair ID to resume')
+    await withRun(base,command==='resume' ? {mode:'resume',id} : {mode:'repair'},async state=>{
+      const dir=state.dir
+      held(state)
+      if(!state.has('task.json')) state.save('task.json',{id:basename(dir),owner:'omega:refund-repair',
+        scope:[keyFile,testFile],maxAttempts:2,createdAt:new Date().toISOString()})
+      console.log('Private repair workspace',dir)
+      if(command==='drill') await launch(dir,true)
+      await launch(dir,false)
+      const events=state.events()
+      assert.equal(events.filter(e=>e.event==='edit.accepted').length,2)
+      assert.ok(state.has('verified.json'))
+      if(command==='drill') {
+        const after=events.slice(events.findIndex(e=>e.signal==='SIGKILL')+1)
+        assert.ok(after.some(e=>e.event==='omega.resume'))
+        assert.ok(!after.some(e=>e.event==='tirion.started' || e.event==='agent.request'))
+        assert.ok(after.some(e=>e.event==='batch.completed'))
+      }
+      state.save('result.json',{status:'local-pass',sonar:'pending',verified:state.read('verified.json').hashes,closedAt:new Date().toISOString()})
+      console.log('Verified locally. A matching SonarQube candidate check is still required.')
+    })
   }
-  console.log('Private repair workspace',dir)
-  if(command==='drill') await launch(dir,true)
-  await launch(dir,false)
-  const state=store(dir)
-  const events=readFileSync(state.path('events.jsonl'),'utf8').trim().split('\n').map(line=>JSON.parse(line))
-  assert.equal(events.filter(e=>e.event==='edit.accepted').length,2)
-  assert.ok(state.has('verified.json'))
-  if(command==='drill') {
-    const after=events.slice(events.findIndex(e=>e.signal==='SIGKILL')+1)
-    assert.ok(after.some(e=>e.event==='omega.resume'))
-    assert.ok(!after.some(e=>e.event==='tirion.started' || e.event==='agent.request'))
-    assert.ok(after.some(e=>e.event==='batch.completed'))
-  }
-  console.log('Verified locally. A matching SonarQube candidate check is still required.')
 }

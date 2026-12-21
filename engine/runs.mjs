@@ -18,11 +18,11 @@ export async function withRun(base, command, work) {
     const resume = command.mode === 'resume'
     let dir
     if (resume) {
-      assert.match(command.id, /^(smoke|qualification)-[a-zA-Z0-9]{6}$/)
+      assert.match(command.id, /^(smoke|qualification|repair)-[a-zA-Z0-9]{6}$/)
       dir = join(base, command.id)
       assert.ok(lstatSync(dir).isDirectory(), 'Invalid resume directory')
     } else {
-      assert.ok(['smoke','qualification'].includes(command.mode))
+      assert.ok(['smoke','qualification','repair'].includes(command.mode))
       dir = mkdtempSync(join(base, command.mode + '-'))
     }
     const root = store(dir)
