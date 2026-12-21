@@ -29,7 +29,7 @@ Run the following checks offline from the repository root after installing depen
 
 | Command | What it checks |
 | --- | --- |
-| `npm run test:night` | Runs all 99 night checks: the contracts below, Omega checkpoint validation, patch binding, durable closure, service access, staged review, run evidence, receipt integrity, PR decisions, release identity and process-kill reconciliation. Eleven of them take the run lock and need Linux with `/usr/bin/flock`; the rest also pass on Windows. |
+| `npm run test:night` | Runs all 108 night checks: the contracts below, Omega checkpoint validation, strict agent decisions, improvement proposals, patch binding, durable closure, service access, staged review, run evidence, receipt integrity, PR decisions, release identity and process-kill reconciliation. Eleven of them take the run lock and need Linux with `/usr/bin/flock`; the rest also pass on Windows. |
 | `node --test tests/night/contracts.mjs` | Runs the refund contracts and checks the [repair drill](runs/milestone/README.md). A worker resumed verification without repeating either Tirion edit and then completed a new batch. |
 | `npm run spike:verify` | Checks the [earlier sponsor drill](docs/sponsor-spike.md), which generated a comparison helper and recovered during inspection. |
 
@@ -127,6 +127,6 @@ Keep the two runs in separate directories. Preserve the original qualification l
 
 **Rockerzzz** · Ashwath Raj and Udbhav Sai Karthik Metla
 
-Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the [comparison helper](sponsors/divergence.mjs) and [gate decision](sponsors/decision.mjs), and generated the [refund repair and regression](runs/milestone/events.jsonl) during the local drill. Codex assisted with planning, architecture, documentation, the workbench, integration harness, simulator, independent oracle and tests. Claude Code assisted Udbhav with roadmap items A01–A04, B01, B03, B04 and their tests and documentation.
+Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the [comparison helper](sponsors/divergence.mjs) and [gate decision](sponsors/decision.mjs), and generated the [refund repair and regression](runs/milestone/events.jsonl) during the local drill. Codex assisted with planning, architecture, documentation, the workbench, integration harness, simulator, independent oracle and tests. Claude Code assisted Udbhav with roadmap items A01–A05, B01, B03, B04, C01, C03, C05, D01 and D02, and their tests and documentation. Whether this leaves Tirion as the main build tool is an open question for the organizers; see the [submission checklist](docs/submission-checklist.md).
 
 [MIT license](LICENSE)
