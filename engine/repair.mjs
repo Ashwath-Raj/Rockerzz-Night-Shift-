@@ -45,7 +45,7 @@ function persistedEdit(state, filename, diagnosis, cents) {
   throw new Error('No acceptable Tirion output')
 }
 
-function steps(state, drill) {
+export function steps(state, drill) {
   return [
     {id:'plan',role:role('cartographer','Prioritize one fault for a refund committed before transport confirmation. Return JSON.', 'priority',faults),
       prompt:'Sonar and project snapshot {{input.signals}}. lost = acknowledgement lost with a new transport ID, same = retry retaining ID, crash = before posting. Choose which to explore first.'},
@@ -136,10 +136,10 @@ async function launch(dir,drill) {
   } else assert.equal(code,0)
 }
 
-if (process.send) {
+if (import.meta.main && process.send) {
   const [{dir,drill}]=await once(process,'message')
   await work(dir,drill)
-} else {
+} else if (import.meta.main) {
   const root=join(process.cwd(),'.proofshift')
   mkdirSync(root,{recursive:true,mode:0o700})
   const latest=join(root,'latest-repair')
