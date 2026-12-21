@@ -122,7 +122,7 @@ for (const [when,file] of [['after-rename','part-0.json'],['before-rename','chec
       if (file === 'result.json') {
         const intent = root.read('closing.json')
         const result = closeRun(root,progress,{...intent,resumed:true,qualified:false,status:'recovery-complete',elapsedMs:0})
-        assert.equal(root.read('closing.json').qualified,true)
+        assert.equal(root.read('closing.json').status,'smoke-passed')
         assert.equal(root.read('result.json').qualified,false)
         assert.throws(() => closeRun(root,progress,result),/closed/)
       }
