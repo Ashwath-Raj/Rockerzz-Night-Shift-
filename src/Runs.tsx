@@ -8,6 +8,9 @@ type Event = { at: string | null; event: string; pid?: number; detail: Record<st
 type Run = {
   id: string
   kind: string
+  integrity: string
+  moth?: { label: string; value: string; reference: string }[]
+  preflight?: { main?: Record<string, Scalar>; candidate?: Record<string, Scalar> }
   state: string
   last?: string | null
   recovered?: boolean
@@ -49,7 +52,8 @@ function useJson<T>(url: string | null, version: number): Load<T> {
         if (!live) return
         if (r.status === 404) return setLoad({ state: 'missing' })
         if (!r.ok || !r.headers.get('content-type')?.includes('json')) throw new Error()
-        setLoad({ state: 'ready', data: await r.json() })
+        const data = await r.json()
+        if (live) setLoad({ state: 'ready', data })
       })
       .catch(() => live && setLoad({ state: 'error' }))
     return () => {
@@ -83,38 +87,37 @@ function Fields({ rows }: { rows: [string, Scalar | undefined][] }) {
   )
 }
 
-type Check = [string, 'pass' | 'pending' | 'held', string]
-
-// Every row comes from a saved record; a check with no record yet is pending, never assumed.
+type Check = [string, string, string]
 function checks(run: Run): Check[] {
-  const r = run.result ?? {}
-  const gate = (name: string, g?: Record<string, Scalar>): Check => [
-    name,
-    !g ? 'pending' : g.decision === 'passed' ? 'pass' : 'held',
-    g ? String(g.decision) + (g.sha ? ' · ' + short(g.sha) : '') : 'no record',
-  ]
-  if (run.kind !== 'repair')
+  const ok = run.integrity === 'verified'
+  const verdict = ok ? 'verified' : run.integrity || 'unavailable'
+  if (run.kind !== 'repair') {
+    const gate = (name: string, row?: Record<string, Scalar>, early?: Record<string, Scalar>): Check =>
+      [name, !row ? 'pending' : verdict, row ? 'Final record · ' + short(row.sha ?? row.head) :
+        early ? 'Preflight only · ' + short(early.sha ?? early.head) : 'No final record']
     return [
-      gate('Main quality gate', run.gates?.main),
-      gate('Candidate quality gate', run.gates?.candidate),
-      ['Qualified window', r.qualified === true ? 'pass' : r.qualified === false ? 'held' : 'pending', String(r.status ?? 'open')],
+      gate('Main quality gate', run.gates?.main, run.preflight?.main),
+      gate('Candidate quality gate', run.gates?.candidate, run.preflight?.candidate),
+      ['Qualified window', verdict, ok ? 'Reconciled at recorded revision' : 'No validated qualification'],
     ]
-  const edit = (name: string, e?: Record<string, Scalar>): Check => [name, e ? 'pass' : 'pending', e ? 'receipt ' + short(e.hash) : 'no receipt']
-  const hashes = run.verified?.hashes?.length
+  }
+  const edit = (name: string, item?: Record<string, Scalar>): Check =>
+    [name, item ? verdict : 'pending', item ? 'Recorded digest ' + short(item.hash) : 'No receipt']
   return [
     edit('Tirion key edit bound', run.edits?.key),
     edit('Tirion regression edit bound', run.edits?.test),
-    ['Independent verification', hashes ? 'pass' : 'pending', hashes ? hashes + ' file digests' : 'not run'],
-    ['Local verdict', r.status === 'local-pass' ? 'pass' : r.status ? 'held' : 'pending', String(r.status ?? 'open')],
-    ['SonarQube', r.sonar === 'passed' ? 'pass' : r.sonar && r.sonar !== 'pending' ? 'held' : 'pending', String(r.sonar ?? 'pending')],
+    ['Independent verification', verdict, ok ? 'Replayed and matched both edits' : 'Requires complete run evidence'],
+    ['Local verdict', verdict, ok ? 'Local scope only' : 'No verified local pass'],
+    ['SonarQube', 'pending', 'No linked candidate analysis'],
+    ['Human review', 'pending', 'No attributable decision'],
   ]
 }
-const checkClass = { pass: 'completed', pending: 'running', held: 'held' }
+const checkClass = (state: string) => state === 'verified' ? 'completed' : state === 'failed' ? 'failed' : 'held'
 
 function Detail({ id, version }: { id: string; version: number }) {
   const load = useJson<Run>('/api/evidence/runs/' + encodeURIComponent(id), version)
   if (load.state === 'loading') return <Empty>Loading {id}…</Empty>
-  if (load.state !== 'ready' || !load.data)
+  if (load.state !== 'ready' || !load.data || load.data.id !== id)
     return <Empty>{load.state === 'missing' ? 'This run could not be found.' : 'Unable to read this run.'}</Empty>
   const run = load.data
   const r = run.result ?? {}
@@ -122,37 +125,40 @@ function Detail({ id, version }: { id: string; version: number }) {
     <div className="panel">
       <div className="bar">
         <h2>{run.id}</h2>
-        <span className={'status ' + (run.state === 'closed' ? 'completed' : run.state === 'active' ? 'running' : 'held')}>
+        <a className="btn" href={'#report?run=' + encodeURIComponent(run.id)}>Open Moth report</a>
+        <span className="status held">
           {label[run.state] ?? run.state}
         </span>
       </div>
       {run.kind === 'repair' ? (
         <Fields
           rows={[
+            ['Revision', run.start?.revision ?? 'unavailable'],
+            ['Release', run.start?.release ?? 'unavailable'],
             ['Owner', run.task?.owner],
             ['Scope', run.task?.scope?.join(', ')],
             ['Next Omega step', run.next?.join(', ') || (run.result ? 'none' : undefined)],
             ['Key edit', run.edits?.key ? short(run.edits.key.hash) + ' · attempt ' + run.edits.key.attempt : undefined],
             ['Regression edit', run.edits?.test ? short(run.edits.test.hash) + ' · ' + run.edits.test.cents + ' cents' : undefined],
             ['Tirion session', run.edits?.key?.session],
-            ['Local verdict', r.status],
-            ['SonarQube', r.sonar],
+            ['Local evidence', run.integrity],
+            ['Candidate gate', 'No linked decision'],
             ['Resumed after restart', run.recovered ? 'yes' : 'no'],
           ]}
         />
       ) : (
         <Fields
           rows={[
-            ['Status', r.status ?? 'open'],
-            ['Qualified', r.qualified === undefined ? undefined : r.qualified ? 'yes' : 'no'],
+            ['Evidence', run.integrity],
+            ['Qualified', run.integrity === 'verified' ? 'yes' : 'unverified'],
             ['Resumed', run.recovered ? 'yes' : 'no'],
             ['Revision', run.start?.revision],
             ['Release', run.start?.release],
             ['Rounds', fmt(run.progress?.rounds ?? r.rounds)],
             ['Histories checked', fmt(run.progress?.checked ?? r.checked)],
             ['Interval (s)', typeof r.elapsedMs === 'number' ? fmt(Math.floor(r.elapsedMs / 1000)) : undefined],
-            ['Main gate', run.gates?.main ? short(run.gates.main.sha) + ' · ' + run.gates.main.decision : undefined],
-            ['Candidate gate', run.gates?.candidate ? '#' + run.gates.candidate.number + ' · ' + run.gates.candidate.decision : 'none'],
+            ['Final main record', run.gates?.main?.sha],
+            ['Final candidate record', run.gates?.candidate?.head],
             ...Object.entries(run.progress?.cursor ?? {}).map(([k, v]) => [k + ' partitions', v] as [string, Scalar]),
           ]}
         />
@@ -172,7 +178,7 @@ function Detail({ id, version }: { id: string; version: number }) {
               <tr key={name}>
                 <td>{name}</td>
                 <td>
-                  <span className={'status ' + checkClass[state]}>{state}</span>
+                  <span className={'status ' + checkClass(state)}>{state}</span>
                 </td>
                 <td>{evidence}</td>
               </tr>
@@ -182,13 +188,13 @@ function Detail({ id, version }: { id: string; version: number }) {
       </div>
       {!!run.graph?.length && (
         <>
-          <h3>Omega steps</h3>
+          <h3>Recorded Omega steps</h3>
           <ol className="steps">
             {run.graph.map((s) => (
               <li key={s.id} data-state={s.state}>
                 <strong>{s.id}</strong>
                 <span>{s.owner ?? 'pending'}</span>
-                <span>{s.state === 'done' ? 'Done' : 'Next'}</span>
+                <span>{s.state === 'done' ? 'Recorded' : 'Next'}</span>
               </li>
             ))}
           </ol>
@@ -268,7 +274,7 @@ export function Runs() {
   return (
     <>
       <Title
-        subtitle="Live evidence · read only · from runs/local and .proofshift/repairs on this machine"
+        subtitle="Saved records · read only · from runs/local and .proofshift/repairs on this machine"
         action={
           <button className="btn" onClick={() => setVersion(version + 1)}>
             <RefreshCw /> Refresh
@@ -312,7 +318,7 @@ export function Runs() {
                         <button onClick={() => setQuery({ run: run.id })}>{run.id}</button>
                       </td>
                       <td>{label[run.state] ?? run.state}</td>
-                      <td>{String(run.result?.status ?? 'open')}</td>
+                      <td>{run.integrity ?? 'unavailable'}</td>
                       <td>{fmt(run.progress?.checked)}</td>
                       <td>{run.last?.replace('T', ' ').slice(0, 19) ?? '—'}</td>
                     </tr>
@@ -321,9 +327,37 @@ export function Runs() {
               </table>
             </div>
           </div>
-          {selected && <Detail id={selected} version={version} />}
+          {selected && <Detail key={selected} id={selected} version={version} />}
         </>
       )}
+    </>
+  )
+}
+
+export function Handover() {
+  const { query } = useRoute()
+  const id = query.get('run')
+  const { data, state } = useJson<Run>(id ? '/api/evidence/runs/' + encodeURIComponent(id) : null, 0)
+  return (
+    <>
+      <Title subtitle="Saved local records · bounded refund simulation · read only"
+        action={<a className="btn" href={'#runs' + (id ? '?run=' + encodeURIComponent(id) : '')}>Run evidence</a>}>
+        Moth report
+      </Title>
+      {!id ? (
+        <Empty>
+          <p>Select a saved run in Run evidence to open its handover.</p>
+          <a className="btn" href="#report?example=1">View fixture example</a>
+        </Empty>
+      ) : state === 'loading' ? <Empty>Loading handover…</Empty> :
+        state !== 'ready' || data?.id !== id || !data.moth ? <Empty>Report unavailable.</Empty> :
+        <div className="panel handover">
+          <h2>{id}</h2>
+          <p>Only reconciled checks are verified. Recorded outcomes may be incomplete.</p>
+          <dl>{data.moth.map(({label, value, reference}, i) => (
+            <div key={i}><dt>{label}</dt><dd>{value}<small>{reference}</small></dd></div>
+          ))}</dl>
+        </div>}
     </>
   )
 }

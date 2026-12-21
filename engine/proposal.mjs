@@ -1,5 +1,7 @@
+import { reader } from './files.mjs'
+import { safeErrors, sanitized } from './redact.mjs'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { faults } from './simulator.mjs'
@@ -11,7 +13,7 @@ const sha = text => createHash('sha256').update(text).digest('hex')
 // One evidence-linked proposal from a finished repair. It is written only
 // into that run's directory and is never activated here.
 export function propose(dir) {
-  const text = readFileSync(join(dir, 'events.jsonl'), 'utf8')
+  const text = reader(dir).text('events.jsonl')
   const lines = text.split('\n')
   const cite = (predicate) => {
     const line = lines.findIndex(l => l && predicate(JSON.parse(l)))
@@ -44,14 +46,15 @@ export function propose(dir) {
 }
 
 export function record(dir) {
-  const proposal = propose(dir)
+  const proposal = sanitized(propose(dir))
   const file = join(dir, 'proposal.json')
-  if (existsSync(file)) assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), proposal, 'A different proposal exists')
-  else writeFileSync(file, JSON.stringify(proposal, null, 2) + '\n', {flag:'wx'})
+  if (existsSync(file)) assert.deepEqual(reader(dir).read('proposal.json'), proposal, 'A different proposal exists')
+  else writeFileSync(file, JSON.stringify(proposal, null, 2) + '\n', {flag:'wx',mode:0o600})
   return proposal
 }
 
 if (import.meta.main) {
+  safeErrors()
   const [dir] = process.argv.slice(2)
   assert.ok(dir, 'Usage: node engine/proposal.mjs RUN_DIRECTORY')
   console.log(JSON.stringify(record(resolve(dir)), null, 2))

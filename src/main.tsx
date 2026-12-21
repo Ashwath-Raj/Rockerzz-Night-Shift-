@@ -27,7 +27,7 @@ import { Modal, DataState, Empty } from './ui'
 import { Incident } from './Incident'
 import { Execution } from './Execution'
 import { Overview, Verification, Recovery, Report, Evolution } from './Views'
-import { Runs } from './Runs'
+import { Handover, Runs } from './Runs'
 
 const pages = [
   { id: 'overview', name: 'Shift overview', icon: LayoutDashboard, component: Overview },
@@ -223,6 +223,8 @@ function App() {
     document.querySelector('main')?.focus({ preventScroll: true })
   }, [page])
   const state = query.get('state')
+  const handover = view === 'report' && query.get('example') !== '1'
+  const example = !handover && view !== 'runs'
   return (
     <div className={'shell' + (collapsed ? ' collapsed' : '')} data-theme={dark ? 'dark' : 'light'}>
       <a
@@ -266,11 +268,11 @@ function App() {
               <span>Search</span>
               <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
             </button>
-            <button className="demo" aria-label="Demo data options" onClick={() => setDialog('demo')}>
+            {example && <button className="demo" aria-label="Demo data options" onClick={() => setDialog('demo')}>
               <FlaskConical />
               <span>Demo data</span>
               <ChevronDown />
-            </button>
+            </button>}
             <button
               className="icon"
               aria-label={dark ? 'Use light theme' : 'Use dark theme'}
@@ -288,6 +290,7 @@ function App() {
           </div>
         </div>
         <main id="workspace" tabIndex={-1}>
+          {example && <p className="fixture-note">Demo fixture · example records only</p>}
           {state === 'stale' && (
             <div className="banner">
               <Activity />
@@ -296,6 +299,8 @@ function App() {
           )}
           {state && state !== 'stale' ? (
             <DataState state={state} />
+          ) : handover ? (
+            <Handover />
           ) : page ? (
             <page.component interrupted={Boolean(dialog)} />
           ) : (

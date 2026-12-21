@@ -25,4 +25,7 @@ test('a bridged AC file that stops updating is refused', () => {
   const old = new Date(Date.now()-60000)
   utimesSync(file,old,old)
   assert.throws(() => acOnline(file),/Stale AC telemetry/)
+  const future = new Date(Date.now()+60000)
+  utimesSync(file,future,future)
+  assert.throws(() => acOnline(file),/Stale AC telemetry/)
 })

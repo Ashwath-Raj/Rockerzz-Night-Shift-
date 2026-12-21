@@ -2,16 +2,21 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { evidencePlugin } from '../engine/projection.mjs'
+import { repairFixture } from './night/repair-fixture.mjs'
+import { appendFileSync, cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const require = createRequire(import.meta.url)
-// A closed repair copied from the checked-in drill, so the run detail is tested
-// with real records. Removed again in finally.
-const sample = '.proofshift/repairs/repair-Wbtest'
-const broken = '.proofshift/repairs/repair-Wbbad1'
-// A run that died before finally may have left these behind.
-for (const dir of [sample, broken]) rmSync(dir, { recursive: true, force: true })
-mkdirSync('.proofshift/repairs', { recursive: true })
+// Never remove a fixed path from someone's actual evidence directory.
+const sandbox = mkdtempSync(join(tmpdir(),'proofshift-browser-'))
+const sample = join(sandbox,'.proofshift/repairs/repair-Wbtest')
+const broken = join(sandbox,'.proofshift/repairs/repair-Wbbad1')
+const good = repairFixture(sandbox,'repair-Wbgood')
+const early = join(sandbox,'runs/local/qualification-Test01')
+mkdirSync(early,{recursive:true})
+writeFileSync(join(early,'preflight.json'),JSON.stringify({verdict:{main:good.main}}))
 mkdirSync(sample)
 for (const name of ['events.jsonl', 'checkpoint.json', 'verified.json'])
   cpSync('runs/milestone/' + name, sample + '/' + name)
@@ -21,11 +26,15 @@ writeFileSync(
   JSON.stringify({ hash: 'a'.repeat(64), attempt: 1, session: 's1', cents: 200, base: 'b'.repeat(64),
     source: readFileSync('apps/payments/key.mjs', 'utf8') }),
 )
+const marker = process.env.TEST_TOKEN = 'v9!'
+appendFileSync(join(sample,'events.jsonl'),JSON.stringify({at:new Date().toISOString(),event:'edit.rejected',
+  status:marker,stack:marker,error:{secret:marker}})+'\n')
+writeFileSync(join(sample,'proposal.json'),JSON.stringify({title:marker}))
 // An unreadable run, so the error state is shown from a real server failure.
 mkdirSync(broken)
 writeFileSync(broken + '/result.json', '{not json')
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN })
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const server = await preview({ configFile:false, plugins:[evidencePlugin(sandbox)], preview: { host: '127.0.0.1', port: 0 } })
 const page = await browser.newPage({ viewport: { width: 1440, height: 920 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -143,7 +152,7 @@ async function workflows() {
   await page.getByLabel('Campaign status').selectOption('Waiting')
   await locator('tbody button').first().click()
   await visible('text=Waiting for the current replay')
-  await open('report')
+  await open('report?example=1')
   assert.equal(await locator('article a').count(), 6)
   await locator('article a').last().click()
   await button('Reject').click()
@@ -182,11 +191,15 @@ async function layouts() {
         'verification',
         'recovery',
         'report',
+        'report?example=1',
+        'report?run=repair-Wbtest',
         'evolution',
         'runs',
         'runs?run=repair-Wbtest',
       ]) {
         await open(route)
+        if (route.startsWith('report?run=')) await visible('.handover')
+        if (!route.startsWith('runs') && !['report','report?run=repair-Wbtest'].includes(route)) await visible('.fixture-note')
         const overflow = await page.evaluate(() =>
           [document.body, ...document.querySelectorAll('main,.panel,.table-scroll')]
             .filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -227,12 +240,33 @@ async function evidence() {
     trs.map((tr) => [...tr.cells].slice(0, 2).map((td) => td.textContent).join(' ')),
   )
   assert.deepEqual(rows, [
-    'Tirion key edit bound pass',
+    'Tirion key edit bound incomplete',
     'Tirion regression edit bound pending',
-    'Independent verification pass',
-    'Local verdict pass',
+    'Independent verification incomplete',
+    'Local verdict incomplete',
     'SonarQube pending',
+    'Human review pending',
   ])
+  assert.equal(await locator('table.checks .completed').count(),0)
+  const response = await page.evaluate(async () => (await fetch('/api/evidence/runs/repair-Wbtest')).text())
+  assert.ok(!response.includes(marker) && response.includes('[redacted]'))
+  assert.ok(!(await locator('main').innerText()).includes(marker))
+  await page.getByText('Open Moth report').click()
+  await visible('.handover')
+  assert.match(await locator('.handover').innerText(),/No attributable decision available/)
+  assert.ok(!(await locator('main').innerText()).includes(marker))
+  await open('runs?run=qualification-Test01')
+  await visible('text=Preflight only')
+  assert.equal(await locator('table.checks .completed').count(),0)
+  await open('runs?run=repair-Wbgood')
+  await visible('text=Replayed and matched both edits')
+  assert.equal(await locator('table.checks .completed').count(),4)
+  const original = good.state.read('key.mjs.receipt')
+  good.save('key.mjs.receipt',{...original,hash:'a'.repeat(64)})
+  await button('Refresh').click()
+  await visible('table.checks >> text=mismatch')
+  assert.equal(await locator('table.checks .completed').count(),0)
+  good.save('key.mjs.receipt',original)
   const unreadable = page.locator('tr', { hasText: 'repair-Wbbad1' }).locator('td').nth(1)
   assert.equal(await unreadable.textContent(), 'Unreadable evidence')
   await open('runs?run=repair-Wbbad1')
@@ -253,8 +287,7 @@ try {
   await layouts()
   assert.deepEqual(errors, [])
 } finally {
-  rmSync(sample, { recursive: true, force: true })
-  rmSync(broken, { recursive: true, force: true })
+  rmSync(sandbox, { recursive: true, force: true })
   await browser.close()
   await server.close()
 }

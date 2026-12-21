@@ -69,7 +69,7 @@ export function audit(state, ctx, progress, family, execute) {
   return {family,first,count,histories}
 }
 
-function campaign(state, ctx, progress, poll) {
+export function campaign(state, ctx, progress, poll) {
   const open = options(progress,ctx.width)
   assert.ok(open.length)
   return [
@@ -86,7 +86,7 @@ function campaign(state, ctx, progress, poll) {
   ]
 }
 
-function completed(state, ctx, progress) {
+function completed(state, ctx, progress, inspect) {
   const checkpoint = state.read('checkpoint.json')
   assert.equal(checkpoint.phase,'finished')
   assert.deepEqual(checkpoint.nextNodeIds,[])
@@ -101,6 +101,7 @@ function completed(state, ctx, progress) {
   const next = decision(nodes.review.content,'family',families)
   const {first,count,histories} = summary
   const id = progress.rounds
+  inspect?.(state, checkpoint, progress)
   const finishedAt = checkpoint.createdAt
   assert.ok(Number.isFinite(Date.parse(finishedAt)))
   return {rounds:id+1, checked:progress.checked+histories,
@@ -123,7 +124,7 @@ export async function cycle(root, ctx, progress, poll, team = runTeam) {
 
 // Rebuild committed rounds from their evidence. Only the final event may lag
 // its frontier. Never add an event total to an already persisted count.
-export function reconcile(root, ctx) {
+export function reconcile(root, ctx, inspect) {
   let progress = initial(ctx.initial)
   const saved = root.has('progress.json') ? root.read('progress.json') : progress
   const events = root.events().filter(e => e.event === 'campaign.completed')
@@ -131,10 +132,13 @@ export function reconcile(root, ctx) {
   assert.ok(events.length === saved.rounds || events.length === saved.rounds-1, 'Frontier and events disagree')
   for (let id=0; id<saved.rounds; id++) {
     assert.ok(root.has('campaign-'+id), 'Missing campaign')
-    progress = completed(root.child('campaign-'+id),ctx,progress)
+    progress = completed(root.child('campaign-'+id),ctx,progress,inspect)
     if (id < events.length) assert.ok(checkEvent([events[id]],'campaign.completed',progress.last))
   }
   assert.deepEqual(saved,progress,'Invalid frontier')
-  if (events.length < saved.rounds) root.log('campaign.completed',progress.last)
+  if (events.length < saved.rounds) {
+    assert.ok(!inspect, 'Missing campaign completion')
+    root.log('campaign.completed',progress.last)
+  }
   return progress
 }

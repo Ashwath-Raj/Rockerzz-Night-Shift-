@@ -1,0 +1,28 @@
+name: Native Windows compatibility subset
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  portable:
+    name: Build, refunds and PowerShell syntax only (no WSL2)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run test:refunds
+      - name: Parse the Windows launcher and AC bridge
+        shell: pwsh
+        run: |
+          foreach ($file in 'scripts/ProofShift.ps1','scripts/ac-bridge.ps1') {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors.Count) { throw $errors[0] }
+          }

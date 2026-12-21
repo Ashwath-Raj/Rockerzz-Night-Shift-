@@ -1,3 +1,4 @@
+import { sanitized } from '../engine/redact.mjs'
 import assert from 'node:assert/strict'
 import { gateUrl as analysisGateUrl } from './gate-url.mjs'
 import { gateDecision } from './decision.mjs'
@@ -112,7 +113,7 @@ if (import.meta.main) {
   try {
     if (process.argv.length > 3) throw new Error('Expected at most one commit SHA')
     const receipt = await verifyMain(process.argv[2])
-    console.log(JSON.stringify(receipt, null, 2))
+    console.log(JSON.stringify(sanitized(receipt), null, 2))
     if (receipt.decision !== 'passed') process.exitCode = 1
   } catch {
     console.error(

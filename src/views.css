@@ -264,6 +264,7 @@ td.detail {
   white-space: normal;
 }
 /* No focusable cells here, so the log must never become a scroll region. */
+.table-scroll:has(> table.checks),
 .events.table-scroll {
   max-height: none;
   overflow: visible;
@@ -274,7 +275,10 @@ table.checks {
   white-space: normal;
 }
 .events td,
-.checks td {
+.checks td,
+.checks .status {
+  white-space: normal;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 .events :is(th, td):first-child {
@@ -342,3 +346,10 @@ table.checks {
     text-align: left;
   }
 }
+
+.handover { overflow-wrap: anywhere; padding: 1.25rem; }
+.handover dl div { margin-block: 1rem; }
+.handover dt { font-weight: 600; }
+.handover dd { margin: .25rem 0; }
+.handover small { display: block; margin-top: .2rem; }
+.fixture-note { margin-bottom: 1rem; font-weight: 600; }
