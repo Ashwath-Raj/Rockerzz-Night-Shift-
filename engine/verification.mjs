@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { approvals, replay, schedules } from './simulator.mjs'
 import { discover } from './witness.mjs'
+import { byCode } from './identity.mjs'
 import { refundKey as original } from '../apps/payments/seed.mjs'
 
 export function regression(test, keyFor) {
   const { orderId, entitlementId, cents, outcomes, expectedPosts } = test
-  assert.deepEqual(Object.keys(test).sort(), ['cents','entitlementId','expectedPosts','orderId','outcomes'])
+  assert.deepEqual(Object.keys(test).sort(byCode), ['cents','entitlementId','expectedPosts','orderId','outcomes'])
   assert.equal(expectedPosts, 1)
   assert.deepEqual(outcomes, ['lost','ack'])
   for (const field of [orderId, entitlementId]) assert.match(field, /^[a-zA-Z0-9_-]{1,48}$/)
