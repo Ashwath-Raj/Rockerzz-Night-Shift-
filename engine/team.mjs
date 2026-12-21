@@ -41,7 +41,7 @@ export function validateCheckpoint(saved, input, sequence) {
   assert.deepEqual(saved.nextNodeIds, finished ? [] : [order[done.length]], 'Unexpected next node')
   const {nodes, steps} = saved.state
   assert.deepEqual(saved.state.input, input, 'Checkpoint input differs')
-  assert.deepEqual(Object.keys(nodes).sort(), [...done].sort(), 'Unexpected checkpoint nodes')
+  assert.deepEqual(new Set(Object.keys(nodes)), new Set(done), 'Unexpected checkpoint nodes')
   assert.ok(Array.isArray(steps) && steps.length === done.length, 'Step records disagree')
   let previous
   done.forEach((id, i) => {

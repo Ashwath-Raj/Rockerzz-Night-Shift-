@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto'
 
+// UTF-16 code-unit order, the same as a default sort, so fingerprints stay stable.
+export const byCode = (a, b) => (a < b ? -1 : Number(a > b))
+
 export function canonical(value) {
   if (Array.isArray(value)) return '[' + Array.from(value, canonical).join(',') + ']'
   if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype)
-    return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}'
+    return '{' + Object.keys(value).sort(byCode).map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}'
   if (value === null || ['string', 'boolean'].includes(typeof value) || Number.isSafeInteger(value))
     return JSON.stringify(value)
   throw new Error('Invalid identity field')
