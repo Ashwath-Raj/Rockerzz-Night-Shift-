@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { decision } from '../../engine/team.mjs'
@@ -58,5 +58,25 @@ test('Tirion gets no inherited secrets', () => {
       'TIRION_BUILD_BASE_MODEL','TIRION_BUILD_PROVIDER_PROFILE','TIRION_HOME','TIRION_OFFLINE'])
   } finally {
     for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k]
+  }
+})
+
+test('run files never contain a secret, even inside a forwarded error', () => {
+  const marker = 'SYNTHETIC-SECRET-9c1e'
+  const saved = process.env.SONAR_TOKEN
+  process.env.SONAR_TOKEN = marker
+  try {
+    const run = store(mkdtempSync(join(tmpdir(), 'redact-')))
+    run.save('verify.rejected', {reason:'401 from sonarcloud.io with token '+marker})
+    run.write('report.md', '# Report\n\nheader Authorization: Bearer '+marker+'\n')
+    run.log('sonar.failed', {error:marker})
+    for (const name of run.names()) {
+      const text = readFileSync(join(run.dir, name), 'utf8')
+      assert.ok(!text.includes(marker), name+' leaks the secret')
+      assert.ok(text.includes('[redacted]'), name+' lost the redaction mark')
+    }
+  } finally {
+    if (saved === undefined) delete process.env.SONAR_TOKEN
+    else process.env.SONAR_TOKEN = saved
   }
 })

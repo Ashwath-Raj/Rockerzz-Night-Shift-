@@ -8,10 +8,17 @@ import { verify } from './verification.mjs'
 import { refundKey } from '../apps/payments/key.mjs'
 import { repository, verifyCandidate, verifyMain } from '../sponsors/sonar.mjs'
 
+// The kernel writes exactly 0 or 1; anything else means the telemetry itself is broken.
+export function acOnline(path) {
+  const value = readFileSync(path,'utf8').trim()
+  if (value !== '0' && value !== '1') throw new Error('Unreadable AC telemetry at '+path)
+  return value === '1'
+}
+
 function sample(root, env) {
   const disk = statfsSync(root.dir)
   return {wall:Date.now(), mono:Number(process.hrtime.bigint()/1000000n),
-    bytes:disk.bavail*disk.bsize, ac:readFileSync(env.power,'utf8').trim() === '1'}
+    bytes:disk.bavail*disk.bsize, ac:acOnline(env.power)}
 }
 
 // A fault is sticky even if the next sample looks healthy. Sample during
@@ -226,6 +233,8 @@ export async function overnight(root, id, resumed, target) {
   const saved = resumed && root.read('release.json')
   const release = await buildRelease(resumed ? saved.manifest.target : target)
   const {manifest,digest} = release
+  // Refuse before anything is written: a run that starts off mains power cannot qualify.
+  if (!acOnline(manifest.environment.power)) throw new Error('Not on AC power; refusing to launch')
   if (resumed) {
     assertRelease(saved,release,root.read('start.json'),id)
     root.events()

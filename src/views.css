@@ -268,11 +268,13 @@ td.detail {
   max-height: none;
   overflow: visible;
 }
-.events table {
+.events table,
+table.checks {
   table-layout: fixed;
   white-space: normal;
 }
-.events td {
+.events td,
+.checks td {
   overflow-wrap: anywhere;
 }
 .events :is(th, td):first-child {
