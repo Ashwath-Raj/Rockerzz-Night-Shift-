@@ -12,11 +12,34 @@ const metrics =
 const headUrl = github + '/git/ref/heads/main'
 const historyUrl = sonar + 'project_analyses/search?branch=main&ps=1&project=' + project
 
-async function readJson(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(12000), redirect: 'error' })
-  if (!response.ok) throw new Error(new URL(url).pathname + ' returned HTTP ' + response.status)
-  return response.json()
+// Each token goes only to its own HTTPS host, never in a URL, log or error.
+// Other destinations are refused. Rate limits, 5xx and timeouts retry a
+// bounded number of times; anything else fails at once.
+const tokenFor = {'sonarcloud.io':'SONAR_TOKEN','api.sonarcloud.io':'SONAR_TOKEN','api.github.com':'GITHUB_TOKEN'}
+export function makeReader({env = process.env, fetchImpl = fetch, attempts = 3,
+  wait = ms => new Promise(r => setTimeout(r, ms))} = {}) {
+  return async function read(url) {
+    const {protocol, hostname, pathname} = new URL(url)
+    if (protocol !== 'https:' || !Object.hasOwn(tokenFor, hostname)) throw new Error('Refused destination ' + hostname)
+    const token = env[tokenFor[hostname]]
+    const headers = {accept:'application/json', ...(token ? {authorization:'Bearer ' + token} : {})}
+    for (let attempt = 1; ; attempt++) {
+      let status
+      try {
+        const response = await fetchImpl(url, {headers, signal:AbortSignal.timeout(12000), redirect:'error'})
+        if (response.ok) return await response.json()
+        status = response.status
+      } catch (error) {
+        if (error instanceof SyntaxError) throw new Error(pathname + ' returned malformed JSON')
+        status = 'unavailable'
+      }
+      const retry = status === 'unavailable' || status === 429 || status >= 500
+      if (!retry || attempt >= attempts) throw new Error(pathname + ' returned ' + (status === 'unavailable' ? 'no response' : 'HTTP ' + status))
+      await wait(1000 * attempt)
+    }
+  }
 }
+const readJson = makeReader()
 
 async function snapshot(read) {
   const [head, history] = await Promise.all([read(headUrl), read(historyUrl)])

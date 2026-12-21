@@ -81,8 +81,11 @@ export function checkCandidate(file) {
   throw new Error('Candidate rejected or sandbox failed: ' + result.stderr.slice(-450))
 }
 
+// The release pin and every invocation must name the same binary.
+export const tirionBin = () => resolve(process.env.TIRION_BIN || '.proofshift/bin/tirion')
+
 export function invoke({ work, home, model, prompt, log, attempt, filename = target }) {
-  const bin = resolve(process.env.TIRION_BIN || '.proofshift/bin/tirion')
+  const bin = tirionBin()
   const env = {
     HOME: home,
     PATH: process.env.PATH,

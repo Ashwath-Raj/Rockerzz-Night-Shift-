@@ -5,7 +5,7 @@ import { join, relative, sep } from 'node:path'
 import { batchSize, families, partitions } from './campaign.mjs'
 import { fingerprint } from './identity.mjs'
 import { model } from './team.mjs'
-import { digest } from '../sponsors/tirion.mjs'
+import { digest, tirionBin } from '../sponsors/tirion.mjs'
 import { repository } from '../sponsors/sonar.mjs'
 
 const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
@@ -84,9 +84,9 @@ function tools() {
     assert.equal(version, packages[path].version)
     omega[name] = version
   }
-  const binary = '.proofshift/bin/tirion'
+  const binary = tirionBin()
   const version = execFileSync(binary, ['--version'], {encoding:'utf8',timeout:10000}).trim()
-  return {omega, tirion:{version, sha256:execFileSync('/usr/bin/sha256sum',[binary],{encoding:'utf8'}).split(' ')[0]}}
+  return {omega, tirion:{version, sha256:digest(binary)}}
 }
 
 async function modelIdentity() {
