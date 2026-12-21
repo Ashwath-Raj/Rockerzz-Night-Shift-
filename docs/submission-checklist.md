@@ -10,7 +10,7 @@ Checked against the [official NIGHT SHIFT page](https://www.wemakedevs.org/hacka
 | [runs/milestone/tirion-build.json](../runs/milestone/tirion-build.json) | Tirion sessions that wrote the sample worker and seeded key | Past receipt |
 | [runs/qualification/](../runs/qualification/README.md) | Host smoke and process-kill recovery | Past receipt. No qualifying six-hour run yet |
 | Workbench demo pages (Overview to Evolution) | Fixture data for the design | Not live evidence. The Run evidence page is the only view of real runs |
-| PRs #2–#9 | SonarQube Cloud passed on each PR head on 21 December | Current, but not yet merged into main |
+| PRs #2–#13, #15, #16 | SonarCloud and Linux CI (full `npm test`) passed on each PR head on 21 December | Current, but not yet merged into main. Main's own gate still fails until #15 merges |
 
 ## Required items
 
@@ -21,7 +21,7 @@ Checked against the [official NIGHT SHIFT page](https://www.wemakedevs.org/hacka
 | Other AI tools listed in README | Done | Udbhav | [README · Team](../README.md#team) |
 | Tirion is the main build tool | **Unresolved** | Team | Tirion wrote the worker, key, helpers and live repair edits. Codex and Claude Code wrote most of the runner, workbench and tests. Decide with the organizers before claiming compliance |
 | Agents run on Omega | Done for the drill | Ashwath | Cartographer and Investigator in `engine/team.mjs`; re-run live for the video |
-| SonarQube Cloud gate passing on main | Pending | Ashwath | Merge PRs #2–#9 in order, then confirm the gate on the resulting main (E01, E02) |
+| SonarQube Cloud gate passing on main | Pending | Ashwath | Merge #15 and #16, then #2–#13 in order ([integration order](TEAMMATE_ROADMAP.md#integration-order)); confirm the gate on the resulting main (E01, E02) |
 | Six-hour unattended run log in `runs/` with timestamps | Pending | Udbhav | Needs the Linux host. `node engine/night.mjs qualify` (E03). Answering an agent counts as touching it |
 | Pull-the-plug test, shown in the video | Drill done, final pending | Udbhav | Repeat on the release candidate (E04). Finalist judges may run it themselves |
 | Demo video, 3 minutes or less | Pending | Ashwath | Order below (D03) |

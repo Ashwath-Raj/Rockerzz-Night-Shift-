@@ -29,7 +29,7 @@ Run the following checks offline from the repository root after installing depen
 
 | Command | What it checks |
 | --- | --- |
-| `npm run test:night` | Runs all 108 night checks: the contracts below, Omega checkpoint validation, strict agent decisions, improvement proposals, patch binding, durable closure, service access, staged review, run evidence, receipt integrity, PR decisions, release identity and process-kill reconciliation. Eleven of them take the run lock and need Linux with `/usr/bin/flock`; the rest also pass on Windows. |
+| `npm run test:night` | Runs all 109 night checks: the contracts below, Omega checkpoint validation, strict agent decisions, improvement proposals, patch binding, durable closure, service access, staged review, run evidence, receipt integrity, PR decisions, release identity and process-kill reconciliation. Eleven of them take the run lock and need Linux with `/usr/bin/flock`; the rest also pass on Windows. [CI](.github/workflows/ci.yml) runs the full suite on Linux for every PR. |
 | `node --test tests/night/contracts.mjs` | Runs the refund contracts and checks the [repair drill](runs/milestone/README.md). A worker resumed verification without repeating either Tirion edit and then completed a new batch. |
 | `npm run spike:verify` | Checks the [earlier sponsor drill](docs/sponsor-spike.md), which generated a comparison helper and recovered during inspection. |
 
