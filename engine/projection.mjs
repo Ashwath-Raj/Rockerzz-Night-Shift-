@@ -96,10 +96,22 @@ function repair(dir, id, now) {
     timeline:timeline.slice(-80), recovered:timeline.some(e => e.event === 'omega.resume')}
 }
 
+// The fixed bases must be real directories at every level: a linked base could
+// expose any folder on the machine.
+function baseDir(root, base) {
+  let dir = root
+  for (const part of base.split('/')) {
+    dir = join(dir, part)
+    if (!existsSync(dir)) return null
+    if (!lstatSync(dir).isDirectory()) throw new Error('Refused linked evidence base')
+  }
+  return dir
+}
+
 export function listRuns(root = process.cwd(), now = Date.now()) {
   return Object.entries(sources).flatMap(([kind, {base, id}]) => {
-    const dir = join(root, base)
-    if (!existsSync(dir)) return []
+    const dir = baseDir(root, base)
+    if (!dir) return []
     return readdirSync(dir).filter(n => id.test(n) && lstatSync(join(dir, n)).isDirectory()).map(n => {
       try {
         const run = (kind === 'repair' ? repair : campaign)(join(dir, n), n, now)
@@ -113,7 +125,9 @@ export function listRuns(root = process.cwd(), now = Date.now()) {
 export function readRun(runId, root = process.cwd(), now = Date.now()) {
   const [kind, source] = Object.entries(sources).find(([, s]) => s.id.test(String(runId))) ?? []
   if (!source) return null
-  const dir = join(root, source.base, runId)
+  const base = baseDir(root, source.base)
+  if (!base) return null
+  const dir = join(base, runId)
   if (!existsSync(dir) || !lstatSync(dir).isDirectory()) return null
   return (kind === 'repair' ? repair : campaign)(dir, runId, now)
 }
