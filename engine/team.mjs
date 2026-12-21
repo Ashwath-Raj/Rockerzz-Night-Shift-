@@ -25,6 +25,17 @@ function register(role, log, providers) {
   return {id,name:id,instructions,model:id,tools:[]}
 }
 
+// Model output is data. A tool acts only on a JSON object with exactly the
+// one expected field set to an offered option; anything else throws first.
+export function decision(content, field, options) {
+  let value
+  try { value = JSON.parse(content) } catch { throw new Error('Malformed agent decision') }
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).length !== 1 || !Object.hasOwn(value, field) || !options.includes(value[field]))
+    throw new Error('Agent decision outside the offered options')
+  return value[field]
+}
+
 // Check a saved Omega checkpoint against the workflow we are about to run,
 // before reusing it or resuming from it. Omega's generated run and tool-call
 // IDs are kept and checked against their step records, never against the
@@ -63,9 +74,7 @@ export function validateCheckpoint(saved, input, sequence) {
         assert.ok(step.kind === 'agent' && node.agentId === agent, 'Wrong owner for ' + id)
         assert.ok(/^run_/.test(node.id) && step.runtimeRunId === node.id, 'Unlinked agent run ' + id)
         assert.equal(typeof step.input, 'string')
-        const decision = JSON.parse(node.content)
-        assert.deepEqual(Object.keys(decision), [field], 'Unexpected decision fields')
-        assert.ok(options.includes(decision[field]), 'Decision outside allowed options')
+        decision(node.content, field, options)
       } else {
         assert.ok(step.kind === 'tool' && node.name === id && node.ok === true, 'Failed tool ' + id)
         assert.ok(/^tool_call_/.test(node.id) && typeof node.content === 'string', 'Malformed tool ' + id)

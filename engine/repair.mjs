@@ -12,7 +12,9 @@ import { runBatch } from './campaign.mjs'
 import { verify } from './verification.mjs'
 import { keyFile, testFile, checkSource, editFile, repairPrompt } from './artifacts.mjs'
 import { store } from './store.mjs'
-import { model, role, runTeam } from './team.mjs'
+import { decision, model, role, runTeam } from './team.mjs'
+
+const identities=['order+entitlement','delivery','amount']
 import { withRun } from './runs.mjs'
 
 const runId=/^repair-[a-zA-Z0-9]{6}$/
@@ -66,18 +68,18 @@ export function steps(state, drill) {
       prompt:'Sonar and project snapshot {{input.signals}}. lost = acknowledgement lost with a new transport ID, same = retry retaining ID, crash = before posting. Choose which to explore first.'},
     {id:'search',description:'Enumerate valid histories, confirm the first duplicate and reduce it.',
       args:{plan:'{{nodes.plan.content}}'}, execute:({plan})=>{
-        const witness=discover(refundKey,JSON.parse(plan).priority)
+        const witness=discover(refundKey,decision(plan,'priority',faults))
         state.save('witness.json',witness)
         state.log('duplicate.reproduced',{explored:witness.explored,priority:witness.priority,
           before:witness.original.steps.length,after:witness.reduced.steps.length,violation:witness.failure.violation})
         return JSON.stringify(witness.failure.effects)
       }},
     {id:'diagnose',role:role('investigator','Choose the stable business identity of a refund. Transport IDs change. An entitlement is unique only within its order. Return JSON.',
-      'identity',['order+entitlement','delivery','amount']),
+      'identity',identities),
       prompt:'The current handler keys by delivery ID. These posted effects must count once: {{nodes.search.content}}. Which identity is safe across orders and retries?'},
     {id:'repair',description:'Use Tirion to repair only the key function and add a regression case.',edit:true,
-      args:{decision:'{{nodes.diagnose.content}}'}, execute:({decision})=>{
-        const proposed=JSON.parse(decision).identity
+      args:{decision:'{{nodes.diagnose.content}}'}, execute:({decision:choice})=>{
+        const proposed=decision(choice,'identity',identities)
         const profiles = new Map([
           ['delivery', event=>event.deliveryId],
           ['amount', event=>event.cents],

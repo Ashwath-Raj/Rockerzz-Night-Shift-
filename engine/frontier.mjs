@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { families, partitions, runBatch, sealReceipt, validateReceipt } from './campaign.mjs'
 import { refundKey } from '../apps/payments/key.mjs'
-import { role, runTeam } from './team.mjs'
+import { decision, role, runTeam } from './team.mjs'
 
 export function initial(next) {
   assert.ok(families.includes(next))
@@ -77,7 +77,7 @@ function campaign(state, ctx, progress, poll) {
       prompt:'Counts by profile {{input.frontier}}. Follow-up suggested by investigator: {{input.next}}. shared tests local IDs across orders, split tests four partials, boundary tests delimiter collisions. Choose the highest-risk available family.'},
     {id:'audit',description:'Verify the next disjoint partition of the payment history space.',
       args:{plan:'{{nodes.choose.content}}'},execute:({plan})=>{
-        const {family} = JSON.parse(plan)
+        const family = decision(plan,'family',open)
         return JSON.stringify(audit(state,ctx,progress,family,(name,part) =>
           runBatch(refundKey,name,part,{poll})))
       }},
@@ -95,11 +95,10 @@ function completed(state, ctx, progress) {
   const nodes = checkpoint.state.nodes
   assert.equal(nodes.audit.ok,true,'Unsuccessful audit checkpoint')
   assert.equal(nodes.final,nodes.review.content,'Contradictory final checkpoint')
-  const {family} = JSON.parse(nodes.choose.content)
+  const family = decision(nodes.choose.content,'family',families)
   const summary = audit(state,ctx,progress,family)
   assert.deepEqual(JSON.parse(nodes.audit.content),summary)
-  const next = JSON.parse(nodes.review.content).family
-  assert.ok(families.includes(next))
+  const next = decision(nodes.review.content,'family',families)
   const {first,count,histories} = summary
   const id = progress.rounds
   const finishedAt = checkpoint.createdAt
