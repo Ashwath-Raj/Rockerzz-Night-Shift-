@@ -27,6 +27,7 @@ import { Modal, DataState, Empty } from './ui'
 import { Incident } from './Incident'
 import { Execution } from './Execution'
 import { Overview, Verification, Recovery, Report, Evolution } from './Views'
+import { Runs } from './Runs'
 
 const pages = [
   { id: 'overview', name: 'Shift overview', icon: LayoutDashboard, component: Overview },
@@ -36,6 +37,7 @@ const pages = [
   { id: 'recovery', name: 'Recovery', icon: History, component: Recovery },
   { id: 'report', name: 'Moth report', icon: BookOpen, component: Report },
   { id: 'evolution', name: 'Evolution', icon: GitBranch, component: Evolution },
+  { id: 'runs', name: 'Run evidence', icon: Activity, component: Runs },
 ]
 const records = [
   ...pages.map((p) => [p.name, 'Page', p.id]),
@@ -147,7 +149,7 @@ function Sidebar({ close }: { close?: () => void }) {
         {['Workspace', 'Handover'].map((name, i) => (
           <section key={name}>
             <h2>{name}</h2>
-            {pages.slice(i ? 6 : 0, i ? 7 : 5).map((p) => (
+            {pages.slice(i ? 6 : 0, i ? 8 : 5).map((p) => (
               <a
                 key={p.id}
                 href={'#' + p.id}

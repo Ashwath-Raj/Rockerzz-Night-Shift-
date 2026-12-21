@@ -252,3 +252,16 @@ details[open] summary svg {
     overflow-wrap: anywhere;
   }
 }
+.fields {
+  padding: 0 var(--space-4);
+}
+.fields > div {
+  display: contents;
+}
+td.detail {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.panel > h3 {
+  padding: 0 var(--space-4);
+}

@@ -1,4 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+// @ts-expect-error Node module without type declarations
+import { evidencePlugin } from './engine/projection.mjs'
 
-export default defineConfig({ plugins: [react()] })
+export default defineConfig({ plugins: [react(), evidencePlugin()] })
