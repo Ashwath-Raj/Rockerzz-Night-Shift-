@@ -1,0 +1,41 @@
+name: CI
+
+# Runs the full suite on Linux, the runner's target platform. The lock,
+# SIGKILL and symlink tests that cannot run on Windows run here.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Record the tested revision
+        run: |
+          echo "commit $(git rev-parse HEAD)"
+          echo "node $(node --version) · npm $(npm --version) · $(uname -srm)"
+          echo "started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Full suite (build, refunds, night, sonar, run directory, divergence, browser)
+        run: npm test
+      - name: Sponsor archive
+        run: npm run spike:verify
+      - name: Whitespace and clean tree
+        run: |
+          git diff --check HEAD
+          test -z "$(git status --porcelain)"
