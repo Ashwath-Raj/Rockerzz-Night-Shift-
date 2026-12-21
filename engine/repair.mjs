@@ -14,32 +14,40 @@ import { keyFile, testFile, checkSource, editFile, repairPrompt } from './artifa
 import { store } from './store.mjs'
 import { model, role, runTeam } from './team.mjs'
 
+// The receipt binds the accepted bytes, their starting point and the Tirion
+// session. On restart the file must still be those exact, valid bytes.
 function persistedEdit(state, filename, diagnosis, cents) {
   const file = state.path(filename)
   const receipt = filename + '.receipt'
   if (state.has(receipt)) {
-    assert.equal(state.read(receipt).hash, digest(file))
-    return digest(file)
+    const saved = state.read(receipt)
+    const source = readFileSync(file,'utf8')
+    assert.equal(saved.hash, digest(file), 'Receipt hash differs from file')
+    assert.equal(saved.source, source, 'Receipt bytes differ from file')
+    assert.equal(saved.cents, cents, 'Receipt amount differs from witness')
+    checkSource(filename, source, cents)
+    return saved.hash
   }
   for (let attempt=1; attempt<=2; attempt++) {
     const op = filename + '.' + attempt
     if (state.has(op+'.rejected')) continue
     if (state.has(op+'.intent')) throw new Error('Unresolved Tirion intent. Hold for reconciliation.')
     writeFileSync(state.path(op+'.intent'),new Date().toISOString(),{flag:'wx',flush:true})
-    let source
+    let edit
     try {
-      source = editFile({filename,prompt:repairPrompt(filename,diagnosis,cents,attempt>1),
-        model, attempt, log:(event,detail)=>state.log(event,{filename,...detail})})
+      edit = editFile({filename,prompt:repairPrompt(filename,diagnosis,cents,attempt>1),
+        model, attempt, cents, log:(event,detail)=>state.log(event,{filename,...detail})})
     } catch (err) {
       state.save(op+'.rejected', {reason:err.message.slice(-400)})
       state.log('edit.rejected',{filename,attempt})
       continue
     }
-    writeFileSync(file+'.tmp',source,{flag:'wx',flush:true})
+    writeFileSync(file+'.tmp',edit.source,{flag:'wx',flush:true})
     renameSync(file+'.tmp',file)
     const hash = digest(file)
-    state.save(receipt,{hash,attempt})
-    state.log('edit.accepted',{filename,attempt,hash})
+    const base = filename === keyFile ? digest('apps/payments/seed.mjs') : null
+    state.save(receipt,{hash,attempt,session:edit.session,cents,base,source:edit.source})
+    state.log('edit.accepted',{filename,attempt,hash,session:edit.session})
     return hash
   }
   throw new Error('No acceptable Tirion output')
@@ -86,8 +94,8 @@ export function steps(state, drill) {
       args:{hashes:'{{nodes.repair.content}}'},execute: async ({hashes})=>{
         const files=[keyFile,testFile]
         assert.deepEqual(JSON.parse(hashes),files.map(f=>digest(state.path(f))))
-        for(const f of files) checkSource(f,readFileSync(state.path(f),'utf8'))
         const witness=state.read('witness.json')
+        for(const f of files) checkSource(f,readFileSync(state.path(f),'utf8'),witness.reduced.approved[0].cents)
         assert.equal(replay(witness.reduced,refundKey).violation.reason,'duplicate')
         state.log('verification.started',{hashes:JSON.parse(hashes)})
         if (drill) {

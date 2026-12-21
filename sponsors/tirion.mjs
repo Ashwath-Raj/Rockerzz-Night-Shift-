@@ -156,6 +156,7 @@ export function invoke({ work, home, model, prompt, log, attempt, filename = tar
     permissions: report.permissions,
     sandboxDegraded: report.sandbox_degraded,
   })
+  return report.session_id
 }
 
 export function generate(dir, model, log) {
