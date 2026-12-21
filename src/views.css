@@ -261,6 +261,22 @@ details[open] summary svg {
 td.detail {
   color: var(--muted);
   overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* No focusable cells here, so the log must never become a scroll region. */
+.events.table-scroll {
+  max-height: none;
+  overflow: visible;
+}
+.events table {
+  table-layout: fixed;
+  white-space: normal;
+}
+.events td {
+  overflow-wrap: anywhere;
+}
+.events :is(th, td):first-child {
+  width: 6.5em;
 }
 .panel > h3 {
   padding: 0 var(--space-4);
@@ -308,7 +324,6 @@ td.detail {
 .code-pair pre {
   margin: 0;
   padding: var(--space-3);
-  overflow: auto;
   font-size: 12px;
   background: var(--tint);
   border-radius: 8px;

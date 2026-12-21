@@ -127,7 +127,7 @@ export function auditTrace(events) {
 export function checkLedger(approved, effects, settled) {
   const contract = ledgerContract()
   contract.approved.push(...approved)
-  effects.forEach(contract.observe)
+  effects.forEach((effect, eventIndex) => contract.observe(effect, eventIndex))
   if (settled) contract.settle(effects.length)
   return contract.violations[0]?.reason ?? null
 }
