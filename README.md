@@ -4,13 +4,19 @@
 
 ProofShift is an overnight developer workflow for finding duplicate refunds, reproducing the event sequence that caused them, and preparing a repair for human review. The project is Team Rockerzzz’s entry for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
-**21 December 2026 · Local implementation candidate.** The independent oracle catches the duplicate. A short Omega drill recovered after a worker kill and reused both Tirion edits. Final cloud verification and both overnight exercises remain pending.
+## Start here on Windows, Mac or Linux
 
-For the current workflow use the [Windows and WSL2 guide](docs/WINDOWS_WSL2_REPRODUCTION.md), [teammate validation record](docs/WINDOWS_TEAMMATE_VALIDATION.md), [release checklist](docs/FINAL_SUBMISSION_CHECKLIST.md) and [unsent eligibility question](ORGANIZER_ELIGIBILITY_CLARIFICATION.md). Historical run folders and earlier planning snapshots describe previous revisions.
+**[Follow the operator guide or give its first paragraph to your agent](docs/TEAM_RUN.md)**. Start from a clean GitHub clone. No private source package, developer configuration or previous run directory is needed.
 
-**Taking over development?** Read [HANDOFF.md](HANDOFF.md) and follow the [first-day instructions](docs/FIRST_DAY_HANDOFF.md). The completed refund baseline is included. Start A01 from the latest `main` and submit one task PR at a time into `main` for Ashwath’s independent review and merge.
+| Host | Full workflow | Starting point |
+| --- | --- | --- |
+| Windows 11 | Ubuntu 24.04 in WSL2 | [Windows setup](docs/TEAM_RUN.md#windows-11) |
+| Mac Intel or Apple Silicon | Ubuntu guest in Lima | [Mac setup](docs/TEAM_RUN.md#mac-including-apple-silicon-or-other-linux-distributions) |
+| Linux x86-64 or ARM64 | Native Ubuntu 24.04 or a compatible Ubuntu guest | [Linux setup](docs/TEAM_RUN.md#native-linux) |
 
-[Project state and test results](STATE.md) · [Delivery plan](PLAN.md) · [Recorded recovery drill](runs/milestone/README.md) · [System architecture](ARCHITECTURE.md)
+Inside the prepared Linux environment, `bash scripts/team.sh install` sets up the pinned toolchain. Run `bash scripts/team.sh browser-deps`, `bash scripts/team.sh test` and `bash scripts/team.sh demo`. The [live setup](docs/TEAM_RUN.md#3-prepare-live-tools-and-ac) adds the model, Tirion, AC telemetry and preflight. Each stage is explicit. No setup command starts a long job.
+
+**Evidence status.** The historical [worker drill](runs/milestone/README.md) reused both accepted edits. The six-hour qualification, separate supervisor restart and physical Windows and Mac checks still need real records. Test fixtures and hosted CI cannot establish those outcomes. Use [the release checklist](docs/FINAL_SUBMISSION_CHECKLIST.md) and [the Windows validation sheet](docs/WINDOWS_TEAMMATE_VALIDATION.md). Older planning snapshots refer to earlier commits.
 
 ## Replay the refund regression
 
@@ -35,7 +41,7 @@ Run the following checks offline from the repository root after installing depen
 | `node --test tests/night/contracts.mjs` | Runs the refund contracts and checks the [repair drill](runs/milestone/README.md). A worker resumed verification without repeating either Tirion edit and then completed a new batch. |
 | `npm run spike:verify` | Checks the [earlier sponsor drill](docs/sponsor-spike.md), which generated a comparison helper and recovered during inspection. |
 
-Use the [rehearsal commands](docs/WINDOWS_WSL2_REPRODUCTION.md#6-live-rehearsal-judge-view-and-recovery) after setup. They require a clean checkout, a local model and network reads. Older repairs lack the full origin record and are retained as historical evidence.
+Use the [rehearsal commands](docs/TEAM_RUN.md#4-rehearse-separately) after setup. They require a clean checkout, a local model and network reads. Older repairs lack the full origin record and are retained as historical evidence.
 
 ### Repair commands
 
@@ -108,12 +114,12 @@ The [simulator](engine/simulator.mjs) drives the [payment worker](apps/payments/
 
 ## Two overnight runs
 
-Both overnight exercises are pending. The [machine-readiness report](runs/qualification/README.md) records the pinned smoke and process-kill recovery. The [later audit](docs/ASHWATH_CONTRIBUTION_REPORT.md) records the subsequent host measurements. **Launch is on hold** for the candidate verdict and host headroom. Review the [qualification checklist](PLAN.md#1-prepare-the-qualification-run) and [commands and recovery rules](docs/qualification.md) before launch.
+Both overnight exercises are pending. The [machine-readiness report](runs/qualification/README.md) records the pinned smoke and process-kill recovery. The [later audit](docs/ASHWATH_CONTRIBUTION_REPORT.md) records the subsequent host measurements. Require a fresh main gate and a stable host before each launch. Review the [qualification checklist](PLAN.md#1-prepare-the-qualification-run) and [commands and recovery rules](docs/qualification.md) before launch.
 
 | Run | Start condition | Evidence |
 | --- | --- | --- |
 | Qualification | Start a fresh ID once all launch checks pass | At least six consecutive hours of unattended work, timestamped events, distinct completed batches and intact original logs |
-| Recovery | Start a separate overnight campaign with its own run ID and state directory | Kill the worker during verification, resume from its checkpoint, compare operation receipts and show subsequent work completing |
+| Recovery | Start a separate overnight campaign with its own run ID and state directory | Stop the entire repair process group during verification, restart from its checkpoint, compare accepted receipts and show new work |
 
 Keep the two runs in separate directories. Preserve the original qualification logs and checksums. Use the recovery run’s own checkpoint across its restart. Only reviewed copies of the evidence belong in Git.
 
@@ -129,6 +135,6 @@ Keep the two runs in separate directories. Preserve the original qualification l
 
 **Rockerzzz** · Ashwath Raj and Udbhav Sai Karthik Metla
 
-Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the [comparison helper](sponsors/divergence.mjs) and [gate decision](sponsors/decision.mjs), and generated the [refund repair and regression](runs/milestone/events.jsonl) during the local drill. Codex assisted with planning, architecture, documentation, the workbench, integration harness, simulator, independent oracle and tests. Claude Code assisted Udbhav with roadmap items A01–A05, B01, B03, B04, C01, C03, C05, D01 and D02, and their tests and documentation. Whether this leaves Tirion as the main build tool is an open question for the organizers; see the [submission checklist](docs/submission-checklist.md).
+Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the [comparison helper](sponsors/divergence.mjs) and [gate decision](sponsors/decision.mjs), and generated the [refund repair and regression](runs/milestone/events.jsonl) during the local drill. Codex assisted with planning, architecture, documentation, the workbench, integration harness, simulator, independent oracle and tests. Claude Code assisted Udbhav with roadmap items A01–A05, B01, B03, B04, C01, C03, C05, D01 and D02, and their tests and documentation. The project owner reports that the organizers approved Tirion eligibility.
 
 [MIT license](LICENSE)

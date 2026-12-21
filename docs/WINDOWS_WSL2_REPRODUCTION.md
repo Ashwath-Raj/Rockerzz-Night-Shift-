@@ -1,6 +1,6 @@
 # ProofShift on Windows 11 through WSL2
 
-**Physical acceptance pending.** Use an x86-64 Windows 11 laptop with hardware virtualization enabled, WSL2 and Ubuntu x86-64. The full runtime needs Linux. Native Windows CI covers a small portable subset. No Docker Desktop is needed.
+**[Start with the automated operator guide](TEAM_RUN.md).** It covers Windows 11 with Ubuntu x86-64 and ARM64 on WSL2. This page is the manual x86-64 reference for troubleshooting. Physical acceptance remains pending. Use the same route throughout a run. Native Windows CI covers a portable subset. No Docker Desktop is needed.
 
 | Goal | What must work |
 | --- | --- |
@@ -27,7 +27,7 @@ wsl.exe --list --verbose
 
 If WSL or Ubuntu is missing, use the [Microsoft installation instructions](https://learn.microsoft.com/en-us/windows/wsl/install). In an **administrator** PowerShell only for installation, run `wsl.exe --install -d Ubuntu-24.04` on a fresh machine. Restart when requested. On an existing WSL installation use `wsl.exe --list --online` to check the exact available name. Reuse an appropriate Ubuntu version 2 instance or install a separate distribution. Leave existing distributions intact. Confirm the VERSION column shows 2 with `wsl.exe -l -v`. For WSL1, stop and consult [Microsoft's backup and conversion guidance](https://learn.microsoft.com/en-us/windows/wsl/basic-commands) with the laptop owner. Launch `wsl.exe -d Ubuntu-24.04` and create your own non-root account.
 
-Inside Ubuntu, keep the repository, npm, temporary work, tools, weights and private evidence under Linux home or /tmp. Avoid /mnt/c and other Windows volumes for active work. Linux paths give the runner Linux flock, permissions, symlink and same-filesystem rename semantics. See [Microsoft's filesystem guidance](https://learn.microsoft.com/en-us/windows/wsl/filesystems). The Windows AC marker and optional read-only bundle transfer are exceptions.
+Inside Ubuntu, keep the repository, npm, temporary work, tools, weights and private evidence under Linux home or /tmp. Avoid /mnt/c and other Windows volumes for active work. Linux paths give the runner Linux flock, permissions, symlink and same-filesystem rename semantics. See [Microsoft's filesystem guidance](https://learn.microsoft.com/en-us/windows/wsl/filesystems). The Windows AC marker is the exception.
 
 ```bash
 uname -srm
@@ -49,32 +49,18 @@ Expect Linux, x86_64, amd64 and a nonzero user ID. Ubuntu 24.04 is the Linux CI 
 
 ## 2. Pin the source before installing anything from the repository
 
-Copy the 40-character **intended commit** from FINAL_SUBMISSION_READINESS.md through a trusted channel. The implementation branch is local. Cloning GitHub alone cannot retrieve an unpublished commit. For the local candidate, obtain the reviewed, source-only incremental `ProofShift.bundle` from the maintainer and place it in Windows Downloads. Never copy a working directory, .env.local, node_modules, .proofshift, user profiles, run archives or tokens. Use an empty destination. In Ubuntu run
+Use the current reviewed main. Record the full hash for comparison with the live gate. No bundle, personal environment or offline transfer is required. In Ubuntu run
 
 ```bash
 cd "$HOME"
-read -rp 'Expected full SHA: ' RELEASE
-read -rp 'Windows account folder name: ' WINUSER
-BUNDLE="/mnt/c/Users/$WINUSER/Downloads/ProofShift.bundle"
-(
-  set -eu
-  [[ "$RELEASE" =~ ^[0-9a-f]{40}$ ]]
-  test ! -e "$HOME/ProofShift"
-  git clone https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git "$HOME/ProofShift"
-  cd "$HOME/ProofShift"
-  if ! git cat-file -e "$RELEASE^{commit}" 2>/dev/null; then
-    git bundle verify "$BUNDLE"
-    git fetch "$BUNDLE" refs/heads/codex/critical-fixes-20261221
-    test "$(git rev-parse FETCH_HEAD)" = "$RELEASE"
-  fi
-  git switch --detach "$RELEASE"
-  test "$(git rev-parse HEAD)" = "$RELEASE"
-  test -z "$(git status --porcelain)"
-  git rev-parse HEAD HEAD^{tree} origin/main
-)
+git clone --branch main --single-branch https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git ProofShift &&
+cd "$HOME/ProofShift" &&
+git switch --detach origin/main &&
+git rev-parse HEAD 'HEAD^{tree}' origin/main &&
+git status --porcelain
 ```
 
-Stop on any error. When a published commit is selected later the bundle step is skipped if the clone already contains that commit. For subsequent sessions use `cd "$HOME/ProofShift"`, verify `git rev-parse HEAD` and `git status --short` against the intended SHA before proceeding. A read-only clone needs no author identity. For authorized development set only your own local Git user.name and user.email.
+Stop on any error, mismatched revision or unclean status. Retain the original clone untouched if you need another attempt.
 
 ## 3. Install Node, locked packages and Chromium
 

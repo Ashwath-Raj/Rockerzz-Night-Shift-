@@ -2,7 +2,7 @@
 
 **PENDING PHYSICAL VALIDATION** · No laptop result has been entered. Complete this privately on the teammate's actual machine. Keep only sanitized observations with the release. Mark unavailable stages pending and retain exit codes and failure messages without tokens.
 
-Follow the [clean setup](WINDOWS_WSL2_REPRODUCTION.md) in order, including the SHA and bundle checks. Use an ordinary Windows PowerShell after installation.
+Follow the [operator guide](TEAM_RUN.md) in order, including the SHA and live gate checks. Use an ordinary Windows PowerShell after installation.
 
 ```powershell
 Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,OSArchitecture
@@ -19,6 +19,7 @@ Inside the exact clean Ubuntu clone, run each command separately. Stop on unexpe
 
 ```bash
 cd "$HOME/ProofShift"
+export PATH="$PWD/.proofshift/tools/node/bin:$PWD/.proofshift/tools/ollama/bin:$PATH"
 date -u
 uname -srm
 cat /etc/os-release
@@ -38,7 +39,7 @@ bash scripts/proofshift-wsl.sh test
 bash scripts/proofshift-wsl.sh demo
 ```
 
-Complete steps 4–5 of the guide. Verify two successive AC updates and record the result. Only on stable power and with a healthy host, run the following. Keep a separate terminal open for `vmstat 5`. Use the actual returned IDs.
+Complete live setup and the AC bridge in section 3 of the operator guide. Verify two successive AC updates and record the result. Only on stable power and with a healthy host, run the following. Keep a separate terminal open for `vmstat 5`. Use the actual returned IDs.
 
 ```bash
 .proofshift/bin/tirion --version
@@ -57,7 +58,7 @@ git status --porcelain
 date -u
 ```
 
-Check Workbench in the Windows browser using step 6. Record the separate supervisor restart under the [recovery procedure](FINAL_SUBMISSION_CHECKLIST.md). This checklist does not authorize an overnight run. Do not fill in a physical result from Linux CI.
+Check Workbench in the Windows browser using section 6. Record the separate supervisor restart under the [recovery procedure](FINAL_SUBMISSION_CHECKLIST.md). This checklist does not authorize an overnight run. Do not fill in a physical result from Linux CI.
 
 | Field | Observed value, status and private evidence reference |
 | --- | --- |
@@ -75,7 +76,8 @@ Check Workbench in the Windows browser using step 6. Record the separate supervi
 | Ollama, model tag, size, digest, optional acceleration | |
 | Power bridge updates, interruption detection before launch | |
 | Preflight result and exact main gate | |
-| Smoke ID and saved local results | |
+| Cold and warm smoke IDs, durations and saved local results | |
+| Qualification ID, UTC times, rounds, verification and manifest digest if run | |
 | Worker drill ID, kill, resume, hash comparison, additional work | |
 | Separate full restart, recovery ID and result | |
 | Browser evidence and Moth rows compared to original files | |

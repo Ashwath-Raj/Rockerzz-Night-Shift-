@@ -1,0 +1,25 @@
+name: macOS compatibility subset
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  portable:
+    name: macOS build, refunds and host bridge checks
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run test:refunds
+      - run: npm run --silent demo:refunds > "$RUNNER_TEMP/refunds.json"
+      - name: Check the macOS power reader without starting a VM
+        run: |
+          /bin/bash -n scripts/lima-power.sh
+          /bin/bash scripts/lima-power.sh inspect

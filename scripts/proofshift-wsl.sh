@@ -9,12 +9,16 @@ case "$1" in
   check|test|demo|preflight|qualify-check) ;;
   *) fail 'Choose check, test, demo, preflight or qualify-check.' ;;
 esac
-[[ $(uname -sm) == 'Linux x86_64' ]] || fail 'Use Ubuntu x86-64 inside WSL2 or native Linux x86-64.'
+case $(uname -sm) in
+  'Linux x86_64') arch=x64 ;;
+  'Linux aarch64') arch=arm64 ;;
+  *) fail 'Use Linux x86-64 or ARM64. See docs/TEAM_RUN.md.' ;;
+esac
 for tool in node npm git flock findmnt realpath df; do
   command -v "$tool" >/dev/null || fail "Install $tool first. See docs/WINDOWS_WSL2_REPRODUCTION.md."
 done
 [[ $(node -p 'process.versions.node.split(".")[0]') == 24 ]] || fail 'Activate Linux Node 24.'
-[[ $(node -p 'process.platform+"-"+process.arch') == linux-x64 ]] || fail 'Use the Linux Node installation.'
+[[ $(node -p 'process.platform+"-"+process.arch') == "linux-$arch" ]] || fail 'Use the Linux Node installation.'
 [[ -x /usr/bin/flock && -x /usr/bin/git ]] || fail 'Install Ubuntu git and util-linux.'
 [[ $(git rev-parse --show-toplevel) == "$root" ]] || fail 'Run from an intact clone.'
 for path in "$root" "$HOME" "${TMPDIR:-/tmp}" node_modules .proofshift runs runs/local .proofshift/repairs; do
