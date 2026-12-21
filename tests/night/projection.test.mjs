@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, renameSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { listRuns, readRun } from '../../engine/projection.mjs'
@@ -66,4 +66,15 @@ test('repair detail shows Omega steps and accepted bytes beside the seed', () =>
   assert.equal(key.after,'x')
   assert.ok(!JSON.stringify(repair.diffs).includes(secret))
   assert.equal(listRuns(root).find(r => r.id === 'repair-View01').graph, undefined)
+})
+
+test('a linked evidence base is refused, not followed', () => {
+  for (const base of ['.proofshift', join('runs','local')]) {
+    const root = fixture()
+    const real = join(root, 'elsewhere')
+    renameSync(join(root, base), real)
+    symlinkSync(real, join(root, base), 'junction') // junction: no admin rights needed on Windows
+    assert.throws(() => listRuns(root), /linked evidence base/)
+    assert.throws(() => readRun(base === '.proofshift' ? 'repair-View01' : 'smoke-View02', root), /linked evidence base/)
+  }
 })
