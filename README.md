@@ -29,13 +29,27 @@ Run the following checks offline from the repository root after installing depen
 
 | Command | What it checks |
 | --- | --- |
-| `npm run test:night` | Runs all 26 night checks, including the contracts below, receipt integrity, PR decisions, release identity and process-kill reconciliation. Requires Linux with `/usr/bin/flock`. |
+| `npm run test:night` | Runs all 109 night checks: the contracts below, Omega checkpoint validation, strict agent decisions, improvement proposals, patch binding, durable closure, service access, staged review, run evidence, receipt integrity, PR decisions, release identity and process-kill reconciliation. Eleven of them take the run lock and need Linux with `/usr/bin/flock`; the rest also pass on Windows. [CI](.github/workflows/ci.yml) runs the full suite on Linux for every PR. |
 | `node --test tests/night/contracts.mjs` | Runs the refund contracts and checks the [repair drill](runs/milestone/README.md). A worker resumed verification without repeating either Tirion edit and then completed a new batch. |
 | `npm run spike:verify` | Checks the [earlier sponsor drill](docs/sponsor-spike.md), which generated a comparison helper and recovered during inspection. |
 
 For a live exercise, see [setup, forced interruption and resume](runs/milestone/README.md#run-a-fresh-drill). This requires local inference and network access. The offline tests use saved records.
 
+### Repair commands
+
+Each repair runs under the same run lock as campaigns, in `.proofshift/repairs/repair-XXXXXX`. There is no "latest" pointer: resume and stop take the ID printed at start.
+
+| Command | Effect |
+| --- | --- |
+| `node engine/repair.mjs start` | New repair. Prints its ID and private workspace |
+| `node engine/repair.mjs drill` | New repair with a forced worker SIGKILL during verification, then automatic resume |
+| `node engine/repair.mjs resume repair-XXXXXX` | Continue an interrupted repair. Refused if closed, stopped or already running |
+| `node engine/repair.mjs stop repair-XXXXXX` | Operator stop. Works on a live run; the worker halts before its next dispatch, Tirion call or verification |
+| `node engine/review.mjs repair-XXXXXX [PR]` | Read-only review stage: proposed, tested, quality-approved, human-approved or merged, with the reason it holds |
+
 ### Cloud checks
+
+Optional `SONAR_TOKEN` and `GITHUB_TOKEN` environment variables authenticate reads. Each is sent only to its own HTTPS API host, never in a URL or log.
 
 `npm run spike:sonar` reads **remote main** and checks that the GitHub check and SonarQube analysis refer to the same SHA. The [recorded main result](runs/milestone/main.json) passed for [6e2cc82](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/156211509984) with zero new lines and ten overall security findings. On [PR #1](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1), SonarQube [blocked three findings](runs/sponsor-spike/sonar-pr-failed.json) and [passed a follow-up revision](runs/sponsor-spike/sonar-pr-passed.json). Check each new candidate and the resulting main on their own exact revisions.
 
@@ -50,7 +64,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The workbench reads a [separate demo fixture](src/data.ts). Its incident opens at the retry. Compare the two totals, select **Reduced witness**, then open **View repair** to see why review is held. Use **Ctrl+K** or **⌘K** to search for `OP-06` and follow recovery. **Demo data** opens the data-state previews. All review choices are local and temporary.
+Open the local address printed by Vite. **Run evidence** (under Handover) is the live, read-only view of runs on this machine from `runs/local` and `.proofshift/repairs`. It needs `npm run dev` or `npm run preview`. The other pages read a [separate demo fixture](src/data.ts). Its incident opens at the retry. Compare the two totals, select **Reduced witness**, then open **View repair** to see why review is held. Use **Ctrl+K** or **⌘K** to search for `OP-06` and follow recovery. **Demo data** opens the data-state previews. All review choices are local and temporary.
 
 Run `npm run build` for type checking and a production bundle. For the browser suite, install Chromium with `npx playwright install chromium` and run `npm test`. To use an existing Chrome installation instead, set `CHROME_BIN` to the executable path. The test starts its own loopback preview.
 
@@ -113,6 +127,6 @@ Keep the two runs in separate directories. Preserve the original qualification l
 
 **Rockerzzz** · Ashwath Raj and Udbhav Sai Karthik Metla
 
-Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the [comparison helper](sponsors/divergence.mjs) and [gate decision](sponsors/decision.mjs), and generated the [refund repair and regression](runs/milestone/events.jsonl) during the local drill. Codex assisted with planning, architecture, documentation, the workbench, integration harness, simulator, independent oracle and tests.
+Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the [comparison helper](sponsors/divergence.mjs) and [gate decision](sponsors/decision.mjs), and generated the [refund repair and regression](runs/milestone/events.jsonl) during the local drill. Codex assisted with planning, architecture, documentation, the workbench, integration harness, simulator, independent oracle and tests. Claude Code assisted Udbhav with roadmap items A01–A05, B01, B03, B04, C01, C03, C05, D01 and D02, and their tests and documentation. Whether this leaves Tirion as the main build tool is an open question for the organizers; see the [submission checklist](docs/submission-checklist.md).
 
 [MIT license](LICENSE)

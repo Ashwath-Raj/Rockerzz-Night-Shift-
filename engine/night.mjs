@@ -57,6 +57,42 @@ function report(progress, result) {
     '', '[Campaign events](events.jsonl) · [Frontier](progress.json) · [Run metadata](start.json)',''].join('\n')
 }
 
+// Durable clock samples let closure rebuild the interval from the run's own
+// files. Allow one missed sample plus the monitor's gap.
+export const sampleEveryMs = 60000
+
+// A qualifying result is rebuilt from evidence: one fresh interval, regular
+// healthy samples, final gates matching the preflight and a frontier
+// reconciled from receipts. Caller totals and elapsed time must agree.
+// shortcut: work throughout is checked as a completed round after the window,
+// not a per-hour rate; add a rate bound if rounds can stall mid-window.
+export function qualifyingEvidence(root) {
+  const start = root.read('start.json')
+  const {environment:env, campaign} = root.read('release.json').manifest
+  const preflight = root.read('preflight.json')
+  checkPreflight(preflight,preflight.ctx,root.read('final-gates.json'),3354)
+  assert.equal(preflight.ctx.release,start.release,'Preflight is for another release')
+  const events = root.events()
+  assert.ok(!events.some(e => e.event.startsWith('recovery.')),'Resumed run')
+  const starts = events.filter(e => e.event === 'interval.started')
+  assert.equal(starts.length,1,'Exactly one fresh interval')
+  const [first] = starts
+  assert.equal(first.release,start.release)
+  const samples = [first,...events.filter(e => e.event === 'interval.sampled')]
+  samples.slice(1).forEach((now,i) => {
+    const before = samples[i]
+    assert.ok(now.mono > before.mono && now.wall >= before.wall &&
+      now.mono-before.mono <= 2*sampleEveryMs+env.maxGapMs,'Interval gap')
+    assert.ok(Math.abs(now.wall-first.wall-(now.mono-first.mono)) <= env.maxGapMs,'Clock disagreement')
+    assert.ok(now.ac === true && now.bytes >= env.minimumBytes,'Fault during interval')
+  })
+  const elapsedMs = samples.at(-1).mono-first.mono
+  assert.ok(elapsedMs >= campaign.requiredMs+campaign.marginMs,'Short interval')
+  const progress = reconcile(root,preflight.ctx)
+  assert.ok(Date.parse(progress.last.finishedAt) >= first.wall+campaign.requiredMs,'Work ended before the window')
+  return {elapsedMs,progress,release:start.release}
+}
+
 export function closeRun(root, progress, result) {
   if (root.has('result.json')) throw new Error('Run already closed')
   assert.equal(result.qualified,result.status === 'window-complete')
@@ -66,6 +102,10 @@ export function closeRun(root, progress, result) {
     assert.equal(result.resumed,false)
     assert.match(result.id,/^qualification-[a-zA-Z0-9]{6}$/)
     assert.equal(outcome(result,progress,profile(false)), 'window-complete')
+    const evidence = qualifyingEvidence(root)
+    assert.equal(result.elapsedMs,evidence.elapsedMs,'Elapsed time differs from samples')
+    assert.equal(result.release,evidence.release,'Release differs from start')
+    assert.deepEqual(progress,evidence.progress,'Frontier differs from receipts')
   }
   if (result.resumed) assert.ok(!result.qualified && result.status !== 'smoke-passed')
   if (root.has('closing.json')) {
@@ -124,8 +164,13 @@ async function interval(root, ctx, release, resumed, progress) {
   const start = sample(root,env)
   const observe = monitor(env,start)
   let reading = observe(start)
+  let logged = start.mono
   const tick = () => {
-    try { reading = observe(sample(root,env)) }
+    try {
+      const now = sample(root,env)
+      reading = observe(now)
+      if (now.mono-logged >= sampleEveryMs) { root.log('interval.sampled',now); logged = now.mono }
+    }
     catch { reading = observe({...start, ac:false}) }
   }
   const poll = () => {
@@ -165,6 +210,12 @@ async function interval(root, ctx, release, resumed, progress) {
   } finally {
     clearInterval(timer)
   }
+  // The closing sample is durable, so the elapsed time below can be rebuilt.
+  let last
+  try { last = sample(root,env) } catch { last = {...start, ac:false} }
+  reading = observe(last)
+  root.log('interval.sampled',last)
+  if (reading.fault) status = reading.fault
   return closeRun(root,progress,{id:ctx.id, status, revision:source.commit, release:digest,
     elapsedMs:reading.elapsedMs, at:new Date().toISOString(), rounds:progress.rounds,
     checked:progress.checked, resumed, qualified:!resumed && !smoke && status === 'window-complete'})

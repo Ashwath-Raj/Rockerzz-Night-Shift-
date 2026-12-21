@@ -104,12 +104,13 @@ If missing, provision the pinned model through Ollama using `ollama pull gemma4:
 
 | Live command | Scope and evidence |
 | --- | --- |
-| `node engine/repair.mjs start` | New repair under `.proofshift/refund-*`. Reads remote main as a baseline signal. Tirion writes candidate files in isolation |
+| `node engine/repair.mjs start` | New repair under `.proofshift/repairs/repair-*`, holding the run lock. Reads remote main as a baseline signal. Tirion writes candidate files in isolation |
 | `node engine/repair.mjs drill` | Fresh repair with an intentional worker SIGKILL during verification and automatic resume. Expect two accepted edits, no repeated calls after restart, verification and a new boundary batch |
-| `node engine/repair.mjs resume` | Baseline CLI selects `.proofshift/latest-repair`. Check that it still names the intended interrupted run first. Never run concurrent repairs. Keep ambiguous edits on hold |
+| `node engine/repair.mjs resume repair-XXXXXX` | Explicit ID required. Refused while another supervisor holds the lock, after `stop` or once `result.json` closes the run. Ambiguous edits stay on hold |
+| `node engine/repair.mjs stop repair-XXXXXX` | Persists `stop.json` outside agent control. The worker halts before its next dispatch, Tirion call or verification |
 | `node engine/night.mjs smoke` | Two width-one campaign rounds under a fresh `runs/local/smoke-*`. Main is the reference. No candidate endorsement or duration credit |
 
-These commands describe the frozen revision. The draft’s `resume RUN_ID` repair syntax and stop command are absent here. Check the current CLI after A02. The baseline has no persisted operator stop. If necessary terminate the supervised process group, preserve its directory and confirm all workers have exited. Stopping a qualification forfeits continuity.
+A02 added explicit-ID resume and a persisted operator stop for repairs. Campaign runs still have no stop command: if necessary terminate the supervised process group, preserve its directory and confirm all workers have exited. Stopping a qualification forfeits continuity.
 
 ## Check the exact cloud revision
 

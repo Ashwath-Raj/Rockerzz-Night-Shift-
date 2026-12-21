@@ -252,3 +252,91 @@ details[open] summary svg {
     overflow-wrap: anywhere;
   }
 }
+.fields {
+  padding: 0 var(--space-4);
+}
+.fields > div {
+  display: contents;
+}
+td.detail {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* No focusable cells here, so the log must never become a scroll region. */
+.events.table-scroll {
+  max-height: none;
+  overflow: visible;
+}
+.events table {
+  table-layout: fixed;
+  white-space: normal;
+}
+.events td {
+  overflow-wrap: anywhere;
+}
+.events :is(th, td):first-child {
+  width: 6.5em;
+}
+.panel > h3 {
+  padding: 0 var(--space-4);
+}
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 var(--space-4) var(--space-4);
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.steps li[data-state='next'] {
+  border-style: dashed;
+  color: var(--muted);
+}
+.candidate {
+  padding: 0 var(--space-4) var(--space-4);
+}
+.candidate > h3 {
+  padding: 0;
+}
+.code-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+.code-pair figure {
+  margin: 0;
+  min-width: 0;
+}
+.code-pair figcaption {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: var(--space-2);
+}
+.code-pair pre {
+  margin: 0;
+  padding: var(--space-3);
+  font-size: 12px;
+  background: var(--tint);
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+  .runs :is(td, th):nth-child(5) {
+    display: none;
+  }
+  .runs td button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+}

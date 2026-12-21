@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, readlinkSync, realpathSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { batchSize, families, partitions } from './campaign.mjs'
 import { byCode, fingerprint } from './identity.mjs'
 import { model } from './team.mjs'
-import { digest } from '../sponsors/tirion.mjs'
+import { digest, tirionBin } from '../sponsors/tirion.mjs'
 import { repository } from '../sponsors/sonar.mjs'
 
 // Absolute paths, not a PATH lookup. GIT_BIN overrides for hosts that keep git elsewhere.
 const gitBin = process.env.GIT_BIN || '/usr/bin/git'
-const git = (...args) => execFileSync(gitBin, args, {encoding:'utf8'}).trim()
+export const git = (...args) => execFileSync(gitBin, args, {encoding:'utf8'}).trim()
 const json = file => JSON.parse(readFileSync(file,'utf8'))
 const sha = /^[0-9a-f]{40}$/
 const gib = 1024 ** 3
@@ -86,9 +86,9 @@ function tools() {
     assert.equal(version, packages[path].version)
     omega[name] = version
   }
-  const binary = resolve('.proofshift/bin/tirion')
+  const binary = tirionBin()
   const version = execFileSync(binary, ['--version'], {encoding:'utf8',timeout:10000}).trim()
-  return {omega, tirion:{version, sha256:execFileSync('/usr/bin/sha256sum',[binary],{encoding:'utf8'}).split(' ')[0]}}
+  return {omega, tirion:{version, sha256:digest(binary)}}
 }
 
 async function modelIdentity() {

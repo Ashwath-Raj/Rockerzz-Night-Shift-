@@ -81,9 +81,13 @@ export function checkCandidate(file) {
   throw new Error('Candidate rejected or sandbox failed: ' + result.stderr.slice(-450))
 }
 
-export function invoke({ work, home, model, prompt, log, attempt, filename = target }) {
-  const bin = resolve(process.env.TIRION_BIN || '.proofshift/bin/tirion')
-  const env = {
+// The release pin and every invocation must name the same binary.
+export const tirionBin = () => resolve(process.env.TIRION_BIN || '.proofshift/bin/tirion')
+
+// Tirion sees only this fixed environment: no tokens, no inherited variables
+// beyond PATH.
+export function agentEnv(home, model) {
+  return {
     HOME: home,
     PATH: process.env.PATH,
     LANG: 'C.UTF-8',
@@ -93,6 +97,11 @@ export function invoke({ work, home, model, prompt, log, attempt, filename = tar
     TIRION_BUILD_BASE_MODEL: model,
     OLLAMA_NUM_CTX: '16384',
   }
+}
+
+export function invoke({ work, home, model, prompt, log, attempt, filename = target }) {
+  const bin = tirionBin()
+  const env = agentEnv(home, model)
   const version = spawnSync(bin, ['--version'], { env, encoding: 'utf8' })
   if (version.error) throw version.error
   log('tirion.started', { attempt, version: version.stdout.trim(), model, stdin: 'closed' })
@@ -156,6 +165,7 @@ export function invoke({ work, home, model, prompt, log, attempt, filename = tar
     permissions: report.permissions,
     sandboxDegraded: report.sandbox_degraded,
   })
+  return report.session_id
 }
 
 export function generate(dir, model, log) {

@@ -29,7 +29,8 @@ if (import.meta.main) {
     })
     const ctx = context(id)
     const progress = await advance(root,ctx)
-    closeRun(root,progress,{...ctx,rounds:1,checked:progress.checked,status:'window-complete',qualified:true,
-      resumed:false,revision:'a'.repeat(40),elapsedMs:21660000})
+    // Without durable interval evidence the fixture can only close unqualified.
+    closeRun(root,progress,{...ctx,rounds:1,checked:progress.checked,status:'smoke-passed',qualified:false,
+      resumed:false,revision:'a'.repeat(40),elapsedMs:0})
   })
 }

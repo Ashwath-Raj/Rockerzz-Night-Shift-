@@ -2,8 +2,22 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const require = createRequire(import.meta.url)
+// A closed repair copied from the checked-in drill, so the run detail is tested
+// with real records. Removed again in finally.
+const sample = '.proofshift/repairs/repair-Wbtest'
+mkdirSync('.proofshift/repairs', { recursive: true })
+mkdirSync(sample)
+for (const name of ['events.jsonl', 'checkpoint.json', 'verified.json'])
+  cpSync('runs/milestone/' + name, sample + '/' + name)
+writeFileSync(sample + '/result.json', JSON.stringify({ status: 'local-pass', sonar: 'pending' }))
+writeFileSync(
+  sample + '/key.mjs.receipt',
+  JSON.stringify({ hash: 'a'.repeat(64), attempt: 1, session: 's1', cents: 200, base: 'b'.repeat(64),
+    source: readFileSync('apps/payments/key.mjs', 'utf8') }),
+)
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN })
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const page = await browser.newPage({ viewport: { width: 1440, height: 920 } })
@@ -163,14 +177,21 @@ async function layouts() {
         'recovery',
         'report',
         'evolution',
+        'runs',
+        'runs?run=repair-Wbtest',
       ]) {
         await open(route)
         const overflow = await page.evaluate(() =>
-          [document.body, ...document.querySelectorAll('main,.panel,.table-scroll')].some(
-            (el) => el.scrollWidth > el.clientWidth + 1,
-          ),
+          [document.body, ...document.querySelectorAll('main,.panel,.table-scroll')]
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.tagName + '.' + el.className + ' ' + el.scrollWidth + '/' + el.clientWidth + ' ' + (el.querySelector('tr')?.textContent ?? '')),
         )
-        assert.equal(overflow, false, width + ' ' + route)
+        assert.deepEqual(overflow, [], width + ' ' + route)
+        if (route === 'runs?run=repair-Wbtest') {
+          await visible('.code-pair pre')
+          assert.equal(await locator('.steps li').count(), 7)
+          assert.match(await locator('.code-pair pre').last().textContent(), /entitlementId/)
+        }
         if (route === 'incident') {
           const axes = await locator('.gridline span').evaluateAll((labels) =>
             labels.map((label) => label.getBoundingClientRect().height),
@@ -193,6 +214,7 @@ try {
   await layouts()
   assert.deepEqual(errors, [])
 } finally {
+  rmSync(sample, { recursive: true, force: true })
   await browser.close()
   await server.close()
 }
