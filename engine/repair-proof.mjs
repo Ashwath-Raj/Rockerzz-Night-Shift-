@@ -3,7 +3,7 @@ import { basename } from 'node:path'
 import { createHash } from 'node:crypto'
 import { refundKey as seed } from '../apps/payments/seed.mjs'
 import { digest } from '../sponsors/tirion.mjs'
-import { fingerprint } from './identity.mjs'
+import { byCode, fingerprint } from './identity.mjs'
 import { validateKey, checkSource, keyFile, testFile } from './artifacts.mjs'
 import { discover } from './witness.mjs'
 import { verify } from './verification.mjs'
@@ -122,7 +122,7 @@ export function inspectRepair(state,id,sequence,current,liveMain) {
   assert.equal(new Set(accepted.map(e=>e.session)).size,2)
   if (state.has('verified.json') || nodes.verify) {
     const v=state.read('verified.json')
-    assert.deepEqual(Object.keys(v).sort(),['binding','extra','hashes','result'])
+    assert.deepEqual(Object.keys(v).sort(byCode),['binding','extra','hashes','result'])
     assert.deepEqual(v.binding,binding(state))
     assert.deepEqual(v.hashes,hashes)
     assert.deepEqual(v.result,verify(validateKey(state.text(keyFile)),state.read(testFile),witness))
@@ -145,7 +145,7 @@ export function inspectRepair(state,id,sequence,current,liveMain) {
 export function closedRepair(state,id,sequence) {
   const proof=inspectRepair(state,id,sequence)
   const result=state.read('result.json')
-  assert.deepEqual(Object.keys(result).sort(),['binding','closedAt','sonar','status','verified'])
+  assert.deepEqual(Object.keys(result).sort(byCode),['binding','closedAt','sonar','status','verified'])
   assert.ok(proof.finished && !state.has('stop.json'))
   assert.deepEqual(result.verified,proof.hashes)
   assert.deepEqual(result.binding,binding(state))
