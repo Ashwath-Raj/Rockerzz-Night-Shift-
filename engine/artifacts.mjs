@@ -8,7 +8,7 @@ import { regression } from './verification.mjs'
 // Keep the executable patch within a single, side-effect-free expression.
 // Match tokens, not whitespace-stripped text: a line break after return would
 // make it return undefined, and split words must not join into keywords.
-const keyShape = /^\s*export\s+function\s+refundKey\s*\(\s*(event|e|request|row)\s*\)\s*\{\s*return[ \t]+JSON\s*\.\s*stringify\s*\(\s*\[\s*\1\s*\.\s*(orderId|entitlementId)\s*,\s*\1\s*\.\s*(orderId|entitlementId)\s*\]\s*\)\s*;?\s*\}\s*$/
+const keyShape = /^\s*export\s+function\s+refundKey\s*\(\s*(event|e|request|row)\s*\)\s*\{\s*return[ \t]+JSON\s*\.\s*stringify\s*\(\s*\[\s*\1\s*\.\s*(orderId|entitlementId)\s*,\s*\1\s*\.\s*(orderId|entitlementId)\s*\]\s*\)\s*(?:;\s*)?\}\s*$/
 export function validateKey(source) {
   const match = keyShape.exec(source)
   if (!match || match[2] === match[3]) throw new Error('Unexpected key implementation')
