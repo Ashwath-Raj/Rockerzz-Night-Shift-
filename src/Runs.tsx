@@ -137,17 +137,17 @@ function Detail({ id, version }: { id: string; version: number }) {
           <div className="code-pair">
             <figure>
               <figcaption>Before{d.before ? ' · seed' : ' · new file'}</figcaption>
-              <pre tabIndex={0}>{d.before || '(empty)'}</pre>
+              <pre>{d.before || '(empty)'}</pre>
             </figure>
             <figure>
               <figcaption>After · accepted Tirion bytes</figcaption>
-              <pre tabIndex={0}>{d.after}</pre>
+              <pre>{d.after}</pre>
             </figure>
           </div>
         </section>
       ))}
       <h3>Event log · last {run.timeline?.length ?? 0}</h3>
-      <div className="table-scroll">
+      <div className="table-scroll events">
         <table>
           <thead>
             <tr>
