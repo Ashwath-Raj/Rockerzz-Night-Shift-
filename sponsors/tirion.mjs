@@ -1,3 +1,4 @@
+import { safeErrors, assertPublishable, sanitized, redact } from '../engine/redact.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -78,7 +79,7 @@ export function checkCandidate(file) {
   if (result.status === 0 && result.stdout.trim() === '5 divergence checks passed') return 'pass'
   if (result.stderr.includes("does not provide an export named 'firstDivergence'"))
     return 'missing-export'
-  throw new Error('Candidate rejected or sandbox failed: ' + result.stderr.slice(-450))
+  throw new Error('Candidate rejected or sandbox failed: ' + redact(result.stderr.slice(-450)))
 }
 
 // The release pin and every invocation must name the same binary.
@@ -144,7 +145,7 @@ export function invoke({ work, home, model, prompt, log, attempt, filename = tar
     },
   )
   if (result.error) throw result.error
-  if (result.status !== 0) throw new Error('Tirion failed: ' + result.stderr.slice(-550))
+  if (result.status !== 0) throw new Error('Tirion failed: ' + redact(result.stderr.slice(-550)))
   const report = JSON.parse(result.stdout)
   assert.equal(report.outcome.status, 'completed')
   assert.equal(report.exit_code, 0)
@@ -181,6 +182,7 @@ export function generate(dir, model, log) {
     for (const [index, prompt] of [request, correction].entries()) {
       const attempt = index + 1
       invoke({ work, home, model, prompt, log, attempt })
+      assertPublishable(readFileSync(candidate,'utf8'))
       const status = checkCandidate(candidate)
       const hash = digest(candidate)
       log('candidate.checked', { attempt, status, sha256: hash })
@@ -197,10 +199,11 @@ export function generate(dir, model, log) {
 }
 
 if (import.meta.main) {
+  safeErrors()
   mkdirSync('.proofshift', { recursive: true, mode: 0o700 })
   const dir = mkdtempSync('.proofshift/tirion-')
   const log = (event, fields) =>
-    console.log(JSON.stringify({ at: new Date().toISOString(), event, dir, ...fields }))
+    console.log(JSON.stringify(sanitized({ at: new Date().toISOString(), event, dir, ...fields })))
   const hash = generate(dir, process.env.SPIKE_MODEL || 'gemma4:e2b-it-q4_K_M', log)
   log('pass', { sha256: hash })
 }

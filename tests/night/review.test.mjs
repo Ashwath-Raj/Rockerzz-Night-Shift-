@@ -3,17 +3,23 @@ import assert from 'node:assert/strict'
 import { candidateFiles, review } from '../../engine/review.mjs'
 import { repository } from '../../sponsors/sonar.mjs'
 
-const head = 'a'.repeat(40), base = 'b'.repeat(40)
+import { verdict, head, base, iso } from './evidence-fixtures.mjs'
 const hashes = ['1'.repeat(64), '2'.repeat(64)]
-const good = () => ({
-  repair:{status:'local-pass', hashes},
-  checkout:{head, clean:true, files:Object.fromEntries(candidateFiles.map((f, i) => [f, hashes[i]]))},
-  main:{sha:base, analysis:{key:'main-analysis'}, decision:'passed'},
-  candidate:{repository, project:'Ashwath-Raj_Rockerzz-Night-Shift', head, checkout:head, base,
-    analysis:{key:'pr-analysis'}, decision:'passed'},
-  decision:{head, approved:true, by:'reviewer'},
-  merged:{contains:true},
-})
+function good() {
+  const at=Date.now()-10000
+  const commit='c'.repeat(40)
+  return {
+    repair:{status:'local-pass',hashes,main:base},
+    checkout:{repository,head,base,number:7,startedAt:iso(at-1000),changed:[...candidateFiles],
+      clean:true,files:Object.fromEntries(candidateFiles.map((f,i)=>[f,hashes[i]]))},
+    ...verdict(at,true),
+    decision:{head,approved:true,by:'reviewer',id:3,repository,number:7,state:'APPROVED',submittedAt:iso(at+1),
+      url:'https://github.com/'+repository+'/pull/7#pullrequestreview-3'},
+    merged:{repository,number:7,commit,main:commit,at:iso(at+2),parents:[base,head],
+      url:'https://github.com/'+repository+'/commit/'+commit,
+      comparison:{base_commit:{sha:commit},merge_base_commit:{sha:commit},head:commit,status:'identical'}},
+  }
+}
 
 test('every stage proven in order reaches merged, never activated', () => {
   assert.deepEqual(review(good()), {stage:'merged', holds:[], activated:false})
@@ -34,11 +40,30 @@ for (const [name, change, stage] of [
   ['main without an analysis', e => { delete e.main.analysis }, 'tested'],
   ['failing main gate', e => { e.main.decision = 'failed' }, 'tested'],
   ['unverified main', e => { e.main = {decision:'unverified', error:'timeout'} }, 'tested'],
-  ['reused main analysis', e => { e.candidate.analysis.key = 'main-analysis' }, 'tested'],
+  ['reused main analysis', e => { e.candidate.analysis.key = e.main.analysis.key }, 'tested'],
   ['failed gate', e => { e.candidate.decision = 'failed' }, 'tested'],
   ['unverified check', e => { e.candidate.decision = 'unverified' }, 'tested'],
   ['approval of another head', e => { e.decision.head = 'c'.repeat(40) }, 'quality-approved'],
   ['changes requested', e => { e.decision.approved = false }, 'quality-approved'],
+  ['missing candidate key',e=>{delete e.candidate.analysis.key},'tested'],
+  ['missing main key',e=>{delete e.main.analysis.key},'tested'],
+  ['wrong main revision',e=>{e.main.analysis.revision=head},'tested'],
+  ['wrong candidate revision',e=>{e.candidate.analysis.revision=base},'tested'],
+  ['malformed analysis',e=>{e.candidate.analysis=[]},'tested'],
+  ['missing nested app',e=>{delete e.candidate.check.app},'tested'],
+  ['malformed gate',e=>{e.main.gate.conditions=[null]},'tested'],
+  ['wrong PR',e=>{e.candidate.number=72},'tested'],
+  ['stale observation',e=>{e.candidate.observedAt=iso(0)},'tested'],
+  ['future check',e=>{e.main.check.completed_at=iso(Date.now()+30000)},'tested'],
+  ['extra change',e=>{e.checkout.changed.push('src/main.tsx')},'tested'],
+  ['wrong main project',e=>{e.main.project='other'},'tested'],
+  ['empty digest',e=>{e.repair.hashes=[]},'proposed'],
+  ['anonymous reviewer',e=>{delete e.decision.by},'quality-approved'],
+  ['no decision',e=>{delete e.decision},'quality-approved'],
+  ['unrelated approval',e=>{e.decision.number=6},'quality-approved'],
+  ['boolean merge',e=>{e.merged={contains:true}},'human-approved'],
+  ['missing merge SHA',e=>{delete e.merged.commit},'human-approved'],
+  ['merge outside main',e=>{e.merged.comparison.merge_base_commit.sha=base},'human-approved'],
   ['not merged', e => { e.merged = null }, 'human-approved'],
 ]) test('holds on ' + name, () => {
   const evidence = good()

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync, statSync, statfsSync } from 'node:fs'
+import { safeErrors, redact } from './redact.mjs'
+import { requireVerdict } from './gates.mjs'
+import { validateWindow, sampleEveryMs } from './qualification.mjs'
+export { sampleEveryMs }
 import { families, partitions } from './campaign.mjs'
 import { cycle, reconcile } from './frontier.mjs'
 import { buildRelease, assertRelease, parseCommand, profile, testFile } from './release.mjs'
@@ -14,7 +18,7 @@ import { repository, verifyCandidate, verifyMain } from '../sponsors/sonar.mjs'
 export function acOnline(path, maxAgeMs = 30000) {
   const value = readFileSync(path,'utf8').trim()
   if (value !== '0' && value !== '1') throw new Error('Unreadable AC telemetry at '+path)
-  if (!path.startsWith('/sys/') && Date.now()-statSync(path).mtimeMs > maxAgeMs)
+  if (!path.startsWith('/sys/') && Math.abs(Date.now()-statSync(path).mtimeMs) > maxAgeMs)
     throw new Error('Stale AC telemetry at '+path)
   return value === '1'
 }
@@ -68,40 +72,11 @@ function report(progress, result) {
     '', '[Campaign events](events.jsonl) · [Frontier](progress.json) · [Run metadata](start.json)',''].join('\n')
 }
 
-// Durable clock samples let closure rebuild the interval from the run's own
-// files. Allow one missed sample plus the monitor's gap.
-export const sampleEveryMs = 60000
-
-// A qualifying result is rebuilt from evidence: one fresh interval, regular
-// healthy samples, final gates matching the preflight and a frontier
-// reconciled from receipts. Caller totals and elapsed time must agree.
-// shortcut: work throughout is checked as a completed round after the window,
-// not a per-hour rate; add a rate bound if rounds can stall mid-window.
-export function qualifyingEvidence(root) {
-  const start = root.read('start.json')
-  const {environment:env, campaign} = root.read('release.json').manifest
+export function qualifyingEvidence(root, result = root.read('result.json')) {
+  const evidence = validateWindow(root,result)
   const preflight = root.read('preflight.json')
   checkPreflight(preflight,preflight.ctx,root.read('final-gates.json'),3354)
-  assert.equal(preflight.ctx.release,start.release,'Preflight is for another release')
-  const events = root.events()
-  assert.ok(!events.some(e => e.event.startsWith('recovery.')),'Resumed run')
-  const starts = events.filter(e => e.event === 'interval.started')
-  assert.equal(starts.length,1,'Exactly one fresh interval')
-  const [first] = starts
-  assert.equal(first.release,start.release)
-  const samples = [first,...events.filter(e => e.event === 'interval.sampled')]
-  samples.slice(1).forEach((now,i) => {
-    const before = samples[i]
-    assert.ok(now.mono > before.mono && now.wall >= before.wall &&
-      now.mono-before.mono <= 2*sampleEveryMs+env.maxGapMs,'Interval gap')
-    assert.ok(Math.abs(now.wall-first.wall-(now.mono-first.mono)) <= env.maxGapMs,'Clock disagreement')
-    assert.ok(now.ac === true && now.bytes >= env.minimumBytes,'Fault during interval')
-  })
-  const elapsedMs = samples.at(-1).mono-first.mono
-  assert.ok(elapsedMs >= campaign.requiredMs+campaign.marginMs,'Short interval')
-  const progress = reconcile(root,preflight.ctx)
-  assert.ok(Date.parse(progress.last.finishedAt) >= first.wall+campaign.requiredMs,'Work ended before the window')
-  return {elapsedMs,progress,release:start.release}
+  return evidence
 }
 
 export function closeRun(root, progress, result) {
@@ -113,7 +88,7 @@ export function closeRun(root, progress, result) {
     assert.equal(result.resumed,false)
     assert.match(result.id,/^qualification-[a-zA-Z0-9]{6}$/)
     assert.equal(outcome(result,progress,profile(false)), 'window-complete')
-    const evidence = qualifyingEvidence(root)
+    const evidence = qualifyingEvidence(root,result)
     assert.equal(result.elapsedMs,evidence.elapsedMs,'Elapsed time differs from samples')
     assert.equal(result.release,evidence.release,'Release differs from start')
     assert.deepEqual(progress,evidence.progress,'Frontier differs from receipts')
@@ -206,7 +181,9 @@ async function interval(root, ctx, release, resumed, progress) {
     if (['smoke-passed','window-complete','recovery-complete'].includes(status)) {
       assert.deepEqual(await buildRelease(target),release,'Release changed during run')
       if (status === 'window-complete') {
+        const from=Date.now()
         const verdict = await gates(manifest)
+        requireVerdict(manifest,verdict,{from})
         root.save('final-gates.json',verdict)
         checkPreflight(root.read('preflight.json'),ctx,verdict,3354)
       }
@@ -216,7 +193,7 @@ async function interval(root, ctx, release, resumed, progress) {
     }
   } catch (error) {
     status = reading.fault || 'held'
-    console.error(error.message)
+    console.error(redact(error.message))
     progress = reconcile(root,ctx)
   } finally {
     clearInterval(timer)
@@ -246,7 +223,9 @@ export async function overnight(root, id, resumed, target) {
     root.save('release.json',release)
     root.save('start.json',{id,release:digest,at:new Date().toISOString(),revision:manifest.source.commit})
   }
+  const from=Date.now()
   const verdict = await gates(manifest)
+  requireVerdict(manifest,verdict,{from})
   const test = verify(refundKey,JSON.parse(readFileSync(testFile,'utf8')))
   assert.equal(test.checked,3354)
   const initial = Number(verdict.main.measures.vulnerabilities)>0 ? 'boundary' : 'shared'
@@ -264,6 +243,7 @@ export async function overnight(root, id, resumed, target) {
 }
 
 if (import.meta.main) {
+  safeErrors()
   process.umask(0o077)
   const command = parseCommand(process.argv.slice(2))
   const result = await withRun('runs/local',command,(root,id,resumed) => {

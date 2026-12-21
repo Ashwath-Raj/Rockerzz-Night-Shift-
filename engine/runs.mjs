@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
-import { closeSync, lstatSync, mkdirSync, mkdtempSync, openSync } from 'node:fs'
+import { closeSync, lstatSync, mkdtempSync, openSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { basename, join } from 'node:path'
+import { directory } from './files.mjs'
 import { store } from './store.mjs'
 
 // Linux flock is tied to the shared open file description. The parent retains
-// the descriptor through the entire run. Process death releases it automatically.
+// the descriptor through the entire run. A repair child inherits it too,
+// so supervisor loss cannot free the lock while the worker is still alive.
+export const workerIO = fd => ['ignore','inherit','inherit','ipc',fd]
 export async function withRun(base, command, work) {
-  mkdirSync(base, {recursive:true, mode:0o700})
-  assert.ok(lstatSync(base).isDirectory())
+  base=directory(base,true)
   const fd = openSync(base, 'r')
   try {
     const lock = spawnSync('/usr/bin/flock', ['--exclusive','--nonblock','3'],
@@ -27,7 +29,7 @@ export async function withRun(base, command, work) {
     }
     const root = store(dir)
     if (root.has('result.json')) throw new Error('Run already closed')
-    return await work(root, basename(dir), resume)
+    return await work(root, basename(dir), resume, fd)
   } finally {
     closeSync(fd)
   }

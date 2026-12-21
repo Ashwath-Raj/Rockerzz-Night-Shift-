@@ -1,5 +1,7 @@
 # Submission checklist and demo order
 
+> Historical planning snapshot. For current commands, evidence states and deadlines use the [final submission checklist](FINAL_SUBMISSION_CHECKLIST.md).
+
 Checked against the [official NIGHT SHIFT page](https://www.wemakedevs.org/hackathons/nightshift) on 21 December 2026. Its separate Rules tab was not reviewed for this list. Submissions close **23 December 2026, 23:59 IST**.
 
 ## Past receipts and current results

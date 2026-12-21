@@ -1,4 +1,5 @@
-import { writeFileSync, readFileSync, renameSync, existsSync } from 'node:fs'
+import { safeErrors } from './redact.mjs'
+import { writeFileSync, readFileSync, renameSync } from 'node:fs'
 import { fork } from 'node:child_process'
 import { once } from 'node:events'
 import { basename, join } from 'node:path'
@@ -15,8 +16,13 @@ import { store } from './store.mjs'
 import { decision, model, role, runTeam } from './team.mjs'
 
 const identities=['order+entitlement','delivery','amount']
-import { withRun } from './runs.mjs'
+import { reader, directory, recordPath } from './files.mjs'
+import { assertRelease, buildRelease } from './release.mjs'
+import { requireGate } from './gates.mjs'
+import { withRun, workerIO } from './runs.mjs'
 import { propose } from './proposal.mjs'
+import { binding, closedRepair, inspectRepair, taskFor } from './repair-proof.mjs'
+export const repairProof = (state,id) => closedRepair(state,id,steps(state,false))
 
 const runId=/^repair-[a-zA-Z0-9]{6}$/
 // The operator's stop file is outside every agent's tools. Check it before
@@ -52,11 +58,12 @@ function persistedEdit(state, filename, diagnosis, cents) {
       state.log('edit.rejected',{filename,attempt})
       continue
     }
+    held(state)
     writeFileSync(file+'.tmp',edit.source,{flag:'wx',flush:true})
     renameSync(file+'.tmp',file)
     const hash = digest(file)
     const base = filename === keyFile ? digest('apps/payments/seed.mjs') : null
-    state.save(receipt,{hash,attempt,session:edit.session,cents,base,source:edit.source})
+    state.save(receipt,{hash,attempt,session:edit.session,cents,base,source:edit.source,binding:binding(state)})
     state.log('edit.accepted',{filename,attempt,hash,session:edit.session})
     return hash
   }
@@ -108,6 +115,12 @@ export function steps(state, drill) {
         const witness=state.read('witness.json')
         for(const f of files) checkSource(f,readFileSync(state.path(f),'utf8'),witness.reduced.approved[0].cents)
         assert.equal(replay(witness.reduced,refundKey).violation.reason,'duplicate')
+        if (state.has('verified.json')) {
+          const prior=state.read('verified.json')
+          assert.deepEqual(prior.hashes,JSON.parse(hashes))
+          assert.deepEqual(prior.binding,binding(state))
+          return JSON.stringify({checked:prior.result.checked+prior.extra.checked,status:'local-pass',sonar:'pending'})
+        }
         state.log('verification.started',{hashes:JSON.parse(hashes)})
         if (drill) {
           process.send('verifying')
@@ -116,32 +129,47 @@ export function steps(state, drill) {
         }
         const { refundKey: candidate }=await import(state.path(keyFile))
         const result=verify(candidate,state.read(testFile),witness)
-        state.log('verification.passed',{checked:result.checked,reverted:result.reverted,rejected:result.rejected})
-        const extra=runBatch(candidate,'boundary',0)
+        const extra=runBatch(candidate,'boundary',0,{poll:()=>held(state)})
+        held(state)
         assert.equal(extra.status,'passed')
-        state.save('verified.json',{hashes:JSON.parse(hashes),result,extra})
+        state.save('verified.json',{binding:binding(state),hashes:JSON.parse(hashes),result,extra})
+        state.log('verification.passed',{checked:result.checked,reverted:result.reverted,rejected:result.rejected})
         state.log('batch.completed',extra)
         return JSON.stringify({checked:result.checked+extra.checked,status:'local-pass',sonar:'pending'})
       }},
   ]
 }
 
+async function prepare(state,id,resumed) {
+  const current=await buildRelease({kind:'repair'})
+  const start=resumed ? state.read('start.json') :
+    {id,release:current.digest,at:new Date().toISOString(),revision:current.manifest.source.commit}
+  if (resumed) assertRelease(state.read('release.json'),current,start,id)
+  const main=await verifyMain(current.manifest.expectedMain)
+  requireGate(main,current.manifest.expectedMain)
+  held(state)
+  if (!resumed) {
+    state.save('release.json',current)
+    state.save('start.json',start)
+    state.save('task.json',taskFor(start))
+    state.save('main.json',main)
+    state.log('sonar.main',{run:id,release:start.release,sha:main.sha,analysis:main.analysis.key,
+      gate:main.gate.status,issues:main.measures.vulnerabilities})
+  }
+  inspectRepair(reader(state.dir),id,steps(state,false),current,main)
+  return current
+}
+
 async function work(dir,drill) {
   const state=store(dir)
   held(state)
-  if (!state.has('main.json')) {
-    const main=await verifyMain()
-    state.save('main.json',main)
-    state.log('sonar.main',{sha:main.sha,analysis:main.analysis.key,gate:main.gate.status,issues:main.measures.vulnerabilities})
-  }
-  const main=state.read('main.json')
-  assert.equal(main.decision,'passed')
-  const signals=JSON.stringify({gate:main.gate.status,security:main.measures.vulnerabilities,contract:'exactly once per order and entitlement'})
-  await runTeam(state,'refund-repair',{signals},steps(state,drill))
+  const sequence=steps(state,drill)
+  const {input}=inspectRepair(reader(dir),basename(dir),sequence)
+  await runTeam(state,'refund-repair',input,sequence,()=>held(state))
 }
 
-async function launch(dir,drill) {
-  const child=fork(import.meta.filename,[],{execArgv:[]})
+async function launch(dir,drill,fd) {
+  const child=fork(import.meta.filename,[],{execArgv:[],stdio:workerIO(fd)})
   const ended=once(child,'exit')
   child.on('message',msg=>{ if (drill && msg==='verifying') child.kill('SIGKILL') })
   child.send({dir,drill})
@@ -157,10 +185,12 @@ async function launch(dir,drill) {
   } else assert.equal(code,0)
 }
 
+if (import.meta.main) safeErrors()
 if (import.meta.main && process.send) {
   const [{dir,drill}]=await once(process,'message')
   await work(dir,drill)
 } else if (import.meta.main) {
+  process.umask(0o077)
   const base=join(process.cwd(),'.proofshift','repairs')
   const [command,id]=process.argv.slice(2)
   assert.ok(['start','drill','resume','stop'].includes(command),'Usage: start | drill | resume ID | stop ID')
@@ -168,19 +198,27 @@ if (import.meta.main && process.send) {
     // Written by the operator outside the run lock, so it reaches a live run.
     assert.match(id ?? '',runId,'Give the repair ID to stop')
     const dir=join(base,id)
-    assert.ok(existsSync(dir),'Unknown repair')
-    writeFileSync(join(dir,'stop.json'),JSON.stringify({at:new Date().toISOString(),by:'operator'}),{flag:'wx',flush:true})
+    directory(dir)
+    writeFileSync(recordPath(dir,'stop.json'),JSON.stringify({at:new Date().toISOString(),by:'operator'}),{flag:'wx',flush:true})
     console.log('Stop recorded for',id,'- the worker halts before its next action')
   } else {
     if(command==='resume') assert.match(id ?? '',runId,'Give the repair ID to resume')
-    await withRun(base,command==='resume' ? {mode:'resume',id} : {mode:'repair'},async state=>{
+    await withRun(base,command==='resume' ? {mode:'resume',id} : {mode:'repair'},async (state,run,resumed,fd)=>{
       const dir=state.dir
       held(state)
-      if(!state.has('task.json')) state.save('task.json',{id:basename(dir),owner:'omega:refund-repair',
-        scope:[keyFile,testFile],maxAttempts:2,createdAt:new Date().toISOString()})
-      console.log('Private repair workspace',dir)
-      if(command==='drill') await launch(dir,true)
-      await launch(dir,false)
+      const current=await prepare(state,run,resumed)
+      console.log('Private repair workspace',run)
+      if(command==='drill') {
+        await launch(dir,true,fd)
+        assert.deepEqual(await prepare(state,run,true),current)
+      }
+      held(state)
+      await launch(dir,false,fd)
+      held(state)
+      const final=await buildRelease({kind:'repair'})
+      assert.deepEqual(final,current,'Repair release changed')
+      const proof=inspectRepair(reader(dir),run,steps(state,false),current)
+      assert.ok(proof.finished,'Incomplete repair')
       const events=state.events()
       assert.equal(events.filter(e=>e.event==='edit.accepted').length,2)
       assert.ok(state.has('verified.json'))
@@ -190,8 +228,9 @@ if (import.meta.main && process.send) {
         assert.ok(!after.some(e=>e.event==='tirion.started' || e.event==='agent.request'))
         assert.ok(after.some(e=>e.event==='batch.completed'))
       }
-      state.save('proposal.json',propose(state.path('')))
-      state.save('result.json',{status:'local-pass',sonar:'pending',verified:state.read('verified.json').hashes,closedAt:new Date().toISOString()})
+      held(state)
+      state.save('proposal.json',propose(dir))
+      state.save('result.json',{binding:binding(state),status:'local-pass',sonar:'pending',verified:state.read('verified.json').hashes,closedAt:new Date().toISOString()})
       console.log('Verified locally. A matching SonarQube candidate check is still required.')
     })
   }

@@ -1,3 +1,4 @@
+import { assertPublishable } from './redact.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,6 +13,7 @@ const keyShape = /^\s*export\s+function\s+refundKey\s*\(\s*(event|e|request|row)
 export function validateKey(source) {
   const match = keyShape.exec(source)
   if (!match || match[2] === match[3]) throw new Error('Unexpected key implementation')
+  return event => JSON.stringify([event[match[2]],event[match[3]]])
 }
 
 export const keyFile = 'key.mjs'
@@ -41,6 +43,7 @@ export function editFile({filename, prompt, model, log, attempt, cents}) {
     const info = lstatSync(result)
     assert.ok(info.isFile() && info.nlink === 1 && info.size > 0 && info.size < 2048)
     const source = readFileSync(result, 'utf8')
+    assertPublishable(source)
     checkSource(filename, source, cents)
     return {source, session}
   } finally {

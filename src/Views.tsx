@@ -30,7 +30,7 @@ export function Overview() {
           </>
         }
         action={
-          <a href="#report" className="btn">
+          <a href="#report?example=1" className="btn">
             Moth report <ArrowRight />
           </a>
         }

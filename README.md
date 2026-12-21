@@ -4,7 +4,9 @@
 
 ProofShift is an overnight developer workflow for finding duplicate refunds, reproducing the event sequence that caused them, and preparing a repair for human review. The project is Team Rockerzzz’s entry for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
-**21 December 2026 · Development handoff on main.** The independent oracle catches the duplicate. A short Omega drill recovered after a worker kill and reused both Tirion edits. Final cloud verification and both overnight exercises remain pending.
+**21 December 2026 · Local implementation candidate.** The independent oracle catches the duplicate. A short Omega drill recovered after a worker kill and reused both Tirion edits. Final cloud verification and both overnight exercises remain pending.
+
+For the current workflow use the [Windows and WSL2 guide](docs/WINDOWS_WSL2_REPRODUCTION.md), [teammate validation record](docs/WINDOWS_TEAMMATE_VALIDATION.md), [release checklist](docs/FINAL_SUBMISSION_CHECKLIST.md) and [unsent eligibility question](ORGANIZER_ELIGIBILITY_CLARIFICATION.md). Historical run folders and earlier planning snapshots describe previous revisions.
 
 **Taking over development?** Read [HANDOFF.md](HANDOFF.md) and follow the [first-day instructions](docs/FIRST_DAY_HANDOFF.md). The completed refund baseline is included. Start A01 from the latest `main` and submit one task PR at a time into `main` for Ashwath’s independent review and merge.
 
@@ -29,15 +31,15 @@ Run the following checks offline from the repository root after installing depen
 
 | Command | What it checks |
 | --- | --- |
-| `npm run test:night` | Runs all 109 night checks: the contracts below, Omega checkpoint validation, strict agent decisions, improvement proposals, patch binding, durable closure, service access, staged review, run evidence, receipt integrity, PR decisions, release identity and process-kill reconciliation. Eleven of them take the run lock and need Linux with `/usr/bin/flock`; the rest also pass on Windows. [CI](.github/workflows/ci.yml) runs the full suite on Linux for every PR. |
+| `npm run test:night` | Checks the refund contract, qualification and recovery, gate attribution, journal, evidence states, redaction and handover. Full execution requires Linux. [CI](.github/workflows/ci.yml) runs the full suite on Linux for every PR. |
 | `node --test tests/night/contracts.mjs` | Runs the refund contracts and checks the [repair drill](runs/milestone/README.md). A worker resumed verification without repeating either Tirion edit and then completed a new batch. |
 | `npm run spike:verify` | Checks the [earlier sponsor drill](docs/sponsor-spike.md), which generated a comparison helper and recovered during inspection. |
 
-For a live exercise, see [setup, forced interruption and resume](runs/milestone/README.md#run-a-fresh-drill). This requires local inference and network access. The offline tests use saved records.
+Use the [rehearsal commands](docs/WINDOWS_WSL2_REPRODUCTION.md#6-live-rehearsal-judge-view-and-recovery) after setup. They require a clean checkout, a local model and network reads. Older repairs lack the full origin record and are retained as historical evidence.
 
 ### Repair commands
 
-Each repair runs under the same run lock as campaigns, in `.proofshift/repairs/repair-XXXXXX`. There is no "latest" pointer: resume and stop take the ID printed at start.
+Repairs share an exclusive lock on `.proofshift/repairs/repair-XXXXXX`'s parent directory. Campaigns have their own directory lock under `runs/local`. Each base admits one writer. Avoid concurrent live workloads. Resume and stop take the explicit ID printed at start.
 
 | Command | Effect |
 | --- | --- |
@@ -45,7 +47,7 @@ Each repair runs under the same run lock as campaigns, in `.proofshift/repairs/r
 | `node engine/repair.mjs drill` | New repair with a forced worker SIGKILL during verification, then automatic resume |
 | `node engine/repair.mjs resume repair-XXXXXX` | Continue an interrupted repair. Refused if closed, stopped or already running |
 | `node engine/repair.mjs stop repair-XXXXXX` | Operator stop. Works on a live run; the worker halts before its next dispatch, Tirion call or verification |
-| `node engine/review.mjs repair-XXXXXX [PR]` | Read-only review stage: proposed, tested, quality-approved, human-approved or merged, with the reason it holds |
+| `node engine/review.mjs repair-XXXXXX [PR]` | Read-only diagnostic with holds, exit 2 while unresolved. The CLI has no human or merge observer and never activates code |
 
 ### Cloud checks
 
@@ -64,7 +66,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. **Run evidence** (under Handover) is the live, read-only view of runs on this machine from `runs/local` and `.proofshift/repairs`. It needs `npm run dev` or `npm run preview`. The other pages read a [separate demo fixture](src/data.ts). Its incident opens at the retry. Compare the two totals, select **Reduced witness**, then open **View repair** to see why review is held. Use **Ctrl+K** or **⌘K** to search for `OP-06` and follow recovery. **Demo data** opens the data-state previews. All review choices are local and temporary.
+Open the local address printed by Vite. **Run evidence** (under Handover) is the live, read-only view of runs on this machine from `runs/local` and `.proofshift/repairs`. It needs `npm run dev` or `npm run preview`. Select a run and open Moth for a cited handover or run `node engine/handover.mjs RUN_ID`. Recorded historical status does not establish a verified result. The example pages, including the optional example report, read a [separate demo fixture](src/data.ts). Its incident opens at the retry. Compare the two totals, select **Reduced witness**, then open **View repair** to see why review is held. Use **Ctrl+K** or **⌘K** to search for `OP-06` and follow recovery. **Demo data** opens the data-state previews. All review choices are local and temporary.
 
 Run `npm run build` for type checking and a production bundle. For the browser suite, install Chromium with `npx playwright install chromium` and run `npm test`. To use an existing Chrome installation instead, set `CHROME_BIN` to the executable path. The test starts its own loopback preview.
 
@@ -88,7 +90,7 @@ The [simulator](engine/simulator.mjs) drives the [payment worker](apps/payments/
 2. **Search** enumerates bounded schedules, confirms the failure on a fresh ledger and [reduces the witness](engine/witness.mjs). The **Investigator** proposes a refund identity from the observed effects.
 3. **Repair** tests competing identities. [Tirion](engine/artifacts.mjs) writes the key function and a JSON regression case in isolated workspaces. The supervisor validates both outputs and saves their hashes.
 4. **Independent verification** [replays the full and reduced histories](engine/verification.mjs), rejects an incorrect repair, and checks that removing the fix breaks the regression test. Cloud review is a separate step.
-5. **Handover** currently includes a [Markdown campaign report](engine/night.mjs) and a separate Moth demo in the workbench. Linking Moth to run evidence is planned. Developers control merges and activation.
+5. **Handover** includes the [campaign report](engine/night.mjs) and a [Moth summary](engine/moth.mjs) derived from saved records. Developers control merges and activation.
 
 ## Delivery priorities
 

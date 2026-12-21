@@ -31,6 +31,7 @@ export function parseCommand(args) {
 
 function checkedTarget(input) {
   const {kind, number, base} = input
+  if (kind === 'repair') { assert.deepEqual(input,{kind}); return {kind} }
   const args = kind === 'pr' ? ['qualify','pr',String(number),base] :
     kind === 'main' ? ['qualify','main'] : ['smoke']
   const {target} = parseCommand(args)
@@ -140,7 +141,7 @@ export async function buildRelease(input) {
   const target = checkedTarget(input)
   const smoke = target.kind === 'smoke'
   const revision = source()
-  const expectedMain = smoke ? git('rev-parse','origin/main') :
+  const expectedMain = smoke || target.kind === 'repair' ? git('rev-parse','origin/main') :
     target.kind === 'main' ? revision.commit : target.base
   assert.match(expectedMain, sha)
   const manifest = {
@@ -167,6 +168,7 @@ export function assertRelease(saved, current, start, id) {
   assert.equal(start.release, current.digest)
   assert.equal(current.digest, fingerprint(current.manifest))
   assert.deepEqual(saved, current, 'Release mismatch')
-  const smoke = checkedTarget(current.manifest.target).kind === 'smoke'
-  assert.match(id,smoke ? /^smoke-[a-zA-Z0-9]{6}$/ : /^qualification-[a-zA-Z0-9]{6}$/)
+  const {kind} = checkedTarget(current.manifest.target)
+  if (kind === 'repair') assert.match(id,/^repair-[a-zA-Z0-9]{6}$/)
+  else assert.match(id,kind === 'smoke' ? /^smoke-[a-zA-Z0-9]{6}$/ : /^qualification-[a-zA-Z0-9]{6}$/)
 }

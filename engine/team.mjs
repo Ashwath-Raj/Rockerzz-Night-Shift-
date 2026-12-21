@@ -1,22 +1,27 @@
+import { PrivateJournal } from './journal.mjs'
+import { sanitized } from './redact.mjs'
+import { fingerprint } from './identity.mjs'
 import assert from 'node:assert/strict'
 import {
   AgentWorkflowRunner, OmegaRuntime, OllamaChatProvider, ProviderRegistry, ToolRegistry,
-  FileOmegaDurableTaskJournalStore, tool, agentStep, toolStep, inputStep, outputStep, defineWorkflow,
+  tool, agentStep, toolStep, inputStep, outputStep, defineWorkflow,
 } from '@future-agi/omega-core'
 
+export const agentTimeoutMs = 180000
 export const model = 'gemma4:e2b-it-q4_K_M'
 export function role(id, instructions, field, options) {
   return {id, instructions, field, options}
 }
 
-function register(role, log, providers) {
+function register(role, log, providers, guard) {
   const {id, field, instructions, options} = role
   const provider = new OllamaChatProvider({
     id, model, baseUrl:'http://127.0.0.1:11434', think:false, numCtx:16384,
-    options:{temperature:0, seed:42, num_predict:96}, totalTimeoutMs:180000,
+    options:{temperature:0, seed:42, num_predict:96}, totalTimeoutMs:agentTimeoutMs,
     format:{type:'object', properties:{[field]:{type:'string',enum:options}},
       required:[field], additionalProperties:false},
     fetch: async (url, init) => {
+      guard()
       if (String(url).endsWith('/api/chat')) log('agent.request',{role:id,model})
       return fetch(url,init)
     },
@@ -87,14 +92,14 @@ export function validateCheckpoint(saved, input, sequence) {
   return saved
 }
 
-export async function runTeam(state, name, input, sequence) {
+export async function runTeam(state, name, input, sequence, guard = () => {}) {
   const tools = new ToolRegistry()
   const providers = new ProviderRegistry()
   const agents = []
   const steps = [inputStep()]
   for (const node of sequence) {
     if (node.role) {
-      const agent = register(node.role, state.log, providers)
+      const agent = register(node.role, state.log, providers, guard)
       agents.push(agent)
       steps.push(agentStep(node.id, agent, {input:node.prompt}))
     } else {
@@ -102,7 +107,7 @@ export async function runTeam(state, name, input, sequence) {
         name:node.id, description:node.description,
         inputSchema:Object.fromEntries(Object.keys(node.args).map(k=>[k,'string'])),
         annotations:{readOnly:!node.edit, idempotent:!node.edit},
-        execute:node.execute,
+        execute:(...args)=>{ guard(); return node.execute(...args) },
       }))
       steps.push(toolStep(node.id, node.id, {arguments:node.args}))
     }
@@ -111,12 +116,13 @@ export async function runTeam(state, name, input, sequence) {
   const workflow = defineWorkflow({id:name,name,steps}).workflow
   const runner = new AgentWorkflowRunner({
     runtime:new OmegaRuntime({providers,tools}), agents,
-    journal:{store:new FileOmegaDurableTaskJournalStore(state.path('journal.json')),runId:name},
+    journal:{store:new PrivateJournal(state.path('journal.json')),runId:name},
     onEvent(event) {
       if(event.kind !== 'workflow.checkpointed') return
       const {checkpoint,workflowRunId}=event
       if(checkpoint.phase !== 'failed') state.save('checkpoint.json',checkpoint)
-      state.log('omega.checkpoint',{workflowRunId,phase:checkpoint.phase,done:checkpoint.completedNodeIds,next:checkpoint.nextNodeIds})
+      state.log('omega.checkpoint',{workflowRunId,phase:checkpoint.phase,done:checkpoint.completedNodeIds,next:checkpoint.nextNodeIds,
+        checkpoint:checkpoint.id,digest:fingerprint(sanitized(JSON.parse(JSON.stringify(checkpoint))))})
     },
   })
   const saved = state.has('checkpoint.json') && validateCheckpoint(state.read('checkpoint.json'), input, sequence)

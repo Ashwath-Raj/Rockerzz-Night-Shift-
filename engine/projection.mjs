@@ -1,6 +1,14 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { sanitized } from './redact.mjs'
+import { summarize } from './moth.mjs'
+import { propose } from './proposal.mjs'
+import { checkSource } from './artifacts.mjs'
+import { directory, reader } from './files.mjs'
+import { repairProof } from './repair.mjs'
+import { qualifyingEvidence } from './night.mjs'
+
 // Read-only view of persisted runs for the workbench. The browser names a run
 // by ID only; files are picked from a fixed list, symlinks are refused and
 // only listed fields leave this module. Nothing here writes.
@@ -12,7 +20,8 @@ const sources = {
 function file(dir, name) {
   const path = join(dir, name)
   if (!existsSync(path)) return undefined
-  if (!lstatSync(path).isFile()) throw new Error('Refused non-file evidence')
+  const stat=lstatSync(path)
+  if (!stat.isFile() || stat.nlink !== 1) throw new Error('Refused non-file evidence')
   return readFileSync(path, 'utf8')
 }
 const json = (dir, name) => {
@@ -21,15 +30,20 @@ const json = (dir, name) => {
 }
 const scalar = v => typeof v === 'string' ? v.slice(0, 160) : typeof v === 'number' || typeof v === 'boolean' || v === null ? v : undefined
 
+const publicDetail = new Set(['checked','posts','rounds','elapsedMs','attempt','worker','code','signal',
+  'hash','digest','sha','role','filename','status','family','part','count','histories','explored','priority','name','gate'])
 function events(dir) {
   const raw = file(dir, 'events.jsonl')
   if (!raw) return []
-  return raw.split('\n').filter(Boolean).flatMap(line => {
+  return raw.split('\n').flatMap((line,index) => {
+    if (!line) return []
     try {
       const {at, event, pid, ...rest} = JSON.parse(line)
-      const detail = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, scalar(v)]).filter(([, v]) => v !== undefined))
-      return [{at, event, pid, detail}]
-    } catch { return [{at:null, event:'unreadable-line', detail:{}}] }
+      const detail = Object.fromEntries(Object.entries(rest).filter(([key])=>publicDetail.has(key)).map(([k, v]) => [k, scalar(v)]).filter(([, v]) => v !== undefined))
+      if (typeof event!=='string' || !/^[a-z][a-z.-]{0,60}$/.test(event) || !Number.isFinite(Date.parse(at)))
+        throw new Error('Unknown event')
+      return [{at, event, pid:typeof pid==='number'?pid:undefined, line:index+1, detail}]
+    } catch { return [{at:null, event:'unreadable-line',line:index+1,detail:{}}] }
   })
 }
 
@@ -42,12 +56,38 @@ function state(result, timeline, now) {
   return now - last > 120000 ? 'interrupted' : 'active'
 }
 
+function assess(dir,id,result,kind) {
+  if (!result) return 'pending'
+  if (kind==='repair' && result.status!=='local-pass') return 'failed'
+  if (kind!=='repair' && result.qualified!==true)
+    return ['smoke-passed','recovery-complete'].includes(result.status)?'not qualified':'held'
+  try {
+    const source=reader(dir)
+    if (kind!=='repair' && (result.id!==id || !id.startsWith('qualification-'))) return 'mismatch'
+    if (kind==='repair') repairProof(source,id)
+    else {
+      qualifyingEvidence(source,result)
+      const closing=source.read('closing.json')
+      const entries=source.events()
+      if (entries.filter(e=>e.event==='run.closing').length!==1) return 'mismatch'
+      const last=entries.at(-1)
+      if (JSON.stringify(closing)!==JSON.stringify(result) || last.event!=='run.closing' ||
+          !Object.keys(result).every(k=>last[k]===result[k])) return 'mismatch'
+    }
+    return 'verified'
+  } catch (error) {
+    return error.code==='ENOENT'?'incomplete':'mismatch'
+  }
+}
+
 function campaign(dir, id, now) {
   const timeline = events(dir)
   const result = json(dir, 'result.json')
-  const gates = json(dir, 'final-gates.json') ?? json(dir, 'preflight.json')?.verdict
+  const gates = json(dir,'final-gates.json')
+  const preflight = json(dir,'preflight.json')?.verdict
+  const integrity = assess(dir,id,result,'campaign')
   const gate = g => pick(g, ['sha', 'decision', 'observedAt', 'number', 'head', 'base'])
-  return {id, kind:id.split('-')[0], state:state(result, timeline, now),
+  return {id, integrity, preflight:preflight&&{main:gate(preflight.main),candidate:gate(preflight.candidate)}, kind:id.split('-')[0], state:state(result, timeline, now),
     start:pick(json(dir, 'start.json'), ['at', 'release', 'revision']),
     progress:pick(json(dir, 'progress.json'), ['rounds', 'checked', 'cursor', 'next']),
     result:pick(result, ['status', 'qualified', 'resumed', 'elapsedMs', 'rounds', 'checked', 'revision', 'at']),
@@ -71,12 +111,19 @@ function graph(checkpoint) {
 function diff(dir, name, base) {
   const saved = json(dir, name + '.receipt')
   if (typeof saved?.source !== 'string') return undefined
-  return {file:name, before:base, after:saved.source.slice(0, 4096)}
+  try { checkSource(name,saved.source,saved.cents) }
+  catch { return {file:name,before:base,after:'[invalid source withheld]'} }
+  return {file:name, before:base, after:saved.source.slice(0,4096)}
 }
 
-function proposal(saved) {
-  const p = pick(saved, ['id', 'status', 'activated', 'title', 'from', 'to', 'hypothesis', 'measured', 'benefit', 'costs', 'limitations'])
-  return p && {...p, evidence:(saved.evidence ?? []).map(e => pick(e, ['file', 'line', 'event', 'sha256']))}
+function proposal(dir) {
+  const saved=json(dir,'proposal.json')
+  if (!saved) return undefined
+  try {
+    const computed=propose(dir)
+    if (saved.id!==computed.id || saved.activated!==false) return undefined
+    return computed
+  } catch { return undefined }
 }
 
 function repair(dir, id, now) {
@@ -84,14 +131,16 @@ function repair(dir, id, now) {
   const result = json(dir, 'result.json')
   const receipt = name => pick(json(dir, name + '.receipt'), ['hash', 'attempt', 'session', 'cents', 'base'])
   const seed = readFileSync(new URL('../apps/payments/seed.mjs', import.meta.url), 'utf8')
-  return {id, kind:'repair', state:json(dir, 'stop.json') && !result ? 'stopped' : state(result, timeline, now),
+  return {id, kind:'repair', integrity:assess(dir,id,result,'repair'),
+    start:pick(json(dir,'start.json'),['at','revision','release']),
+    main:pick(json(dir,'main.json'),['sha','decision','observedAt']), state:json(dir, 'stop.json') && !result ? 'stopped' : state(result, timeline, now),
     task:pick(json(dir, 'task.json'), ['owner', 'scope', 'maxAttempts', 'createdAt']),
     result:pick(result, ['status', 'sonar', 'closedAt']),
     edits:{key:receipt('key.mjs'), test:receipt('retry.test.json')},
     verified:pick(json(dir, 'verified.json'), ['hashes']),
     next:json(dir, 'checkpoint.json')?.nextNodeIds ?? null,
     graph:graph(json(dir, 'checkpoint.json')),
-    proposal:proposal(json(dir, 'proposal.json')),
+    proposal:proposal(dir),
     diffs:[diff(dir, 'key.mjs', seed), diff(dir, 'retry.test.json', '')].filter(Boolean),
     timeline:timeline.slice(-80), recovered:timeline.some(e => e.event === 'omega.resume')}
 }
@@ -99,7 +148,7 @@ function repair(dir, id, now) {
 // The fixed bases must be real directories at every level: a linked base could
 // expose any folder on the machine.
 function baseDir(root, base) {
-  let dir = root
+  let dir = directory(root)
   for (const part of base.split('/')) {
     dir = join(dir, part)
     if (!existsSync(dir)) return null
@@ -116,7 +165,7 @@ export function listRuns(root = process.cwd(), now = Date.now()) {
       try {
         const run = (kind === 'repair' ? repair : campaign)(join(dir, n), n, now)
         const {timeline, graph:_g, diffs:_d, proposal:_p, ...summary} = run
-        return {...summary, last:timeline.at(-1)?.at ?? null}
+        return sanitized({...summary, last:timeline.at(-1)?.at ?? null})
       } catch { return {id:n, kind, state:'unreadable'} }
     })
   }).sort((a, b) => String(b.last).localeCompare(String(a.last)))
@@ -129,11 +178,13 @@ export function readRun(runId, root = process.cwd(), now = Date.now()) {
   if (!base) return null
   const dir = join(base, runId)
   if (!existsSync(dir) || !lstatSync(dir).isDirectory()) return null
-  return (kind === 'repair' ? repair : campaign)(dir, runId, now)
+  const run=sanitized((kind === 'repair' ? repair : campaign)(dir,runId,now))
+  const all=sanitized(events(dir))
+  return {...run,moth:summarize(run,all)}
 }
 
 // Vite plugin: GET /api/evidence/runs and /api/evidence/runs/:id only.
-export function evidencePlugin() {
+export function evidencePlugin(root = process.cwd()) {
   const handler = (req, res, next) => {
     const url = new URL(req.url, 'http://local')
     if (!url.pathname.startsWith('/api/evidence/')) return next()
@@ -145,9 +196,9 @@ export function evidencePlugin() {
     }
     if (req.method !== 'GET') return send(405, {error:'read-only'})
     try {
-      if (url.pathname === '/api/evidence/runs') return send(200, {runs:listRuns()})
+      if (url.pathname === '/api/evidence/runs') return send(200, {runs:listRuns(root)})
       const match = /^\/api\/evidence\/runs\/([^/]+)$/.exec(url.pathname)
-      const run = match && readRun(decodeURIComponent(match[1]))
+      const run = match && readRun(decodeURIComponent(match[1]),root)
       return run ? send(200, run) : send(404, {error:'unknown run'})
     } catch {
       return send(500, {error:'unreadable evidence'})

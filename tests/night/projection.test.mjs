@@ -63,7 +63,8 @@ test('repair detail shows Omega steps and accepted bytes beside the seed', () =>
   const [key] = repair.diffs
   assert.equal(key.file,'key.mjs')
   assert.match(key.before,/export function refundKey/)
-  assert.equal(key.after,'x')
+  assert.equal(key.after,'[invalid source withheld]')
+  assert.ok(!JSON.stringify(key).includes('"x"'))
   assert.ok(!JSON.stringify(repair.diffs).includes(secret))
   assert.equal(listRuns(root).find(r => r.id === 'repair-View01').graph, undefined)
 })

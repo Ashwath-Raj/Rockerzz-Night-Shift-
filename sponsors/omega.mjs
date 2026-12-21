@@ -1,3 +1,5 @@
+import { PrivateJournal } from '../engine/journal.mjs'
+import { safeErrors, sanitized } from '../engine/redact.mjs'
 import assert from 'node:assert/strict'
 import { fork } from 'node:child_process'
 import { once } from 'node:events'
@@ -17,7 +19,6 @@ import {
   OllamaChatProvider,
   ProviderRegistry,
   ToolRegistry,
-  FileOmegaDurableTaskJournalStore,
   agentStep,
   defineWorkflow,
   inputStep,
@@ -29,6 +30,8 @@ import { events, shift } from '../src/data.ts'
 import { firstDivergence } from './divergence.mjs'
 import { runDirectory } from './run-directory.mjs'
 import { generate, checkCandidate, digest } from './tirion.mjs'
+
+if (import.meta.main) safeErrors()
 
 // Spike only. These are the workbench's seeded ledger records, not a live payment stream.
 const root = '.proofshift'
@@ -47,13 +50,13 @@ const path = (name) => join(dir, name)
 const read = (name) => JSON.parse(readFileSync(path(name), 'utf8'))
 const log = (event, fields = {}) => {
   const summary = { at: new Date().toISOString(), pid: process.pid, event }
-  const line = JSON.stringify({ ...summary, ...fields })
+  const line = JSON.stringify(sanitized({ ...summary, ...fields }))
   appendFileSync(path('events.jsonl'), line + '\n', { flush: true, mode: 0o600 })
   // Keep checkpoint and model output out of terminal logs.
-  console.log(JSON.stringify({ ...summary, dir }))
+  console.log(JSON.stringify(sanitized({ ...summary, dir })))
 }
 function save(name, record) {
-  writeFileSync(path(name + '.tmp'), JSON.stringify(record), { flush: true })
+  writeFileSync(path(name + '.tmp'), JSON.stringify(sanitized(record)), { flush: true })
   renameSync(path(name + '.tmp'), path(name))
 }
 
@@ -186,7 +189,7 @@ function createRunner() {
   return new AgentWorkflowRunner({
     runtime: new OmegaRuntime({ tools, providers }),
     journal: {
-      store: new FileOmegaDurableTaskJournalStore(path('journal.json')),
+      store: new PrivateJournal(path('journal.json')),
       runId: basename(dir),
     },
     agents: [cartographer.agent, investigator.agent],
