@@ -45,12 +45,11 @@ export function checkCandidate(file) {
       '--symlink',
       'usr/lib',
       '/lib',
-      '--ro-bind',
-      '/usr/lib64',
-      '/usr/lib64',
-      '--symlink',
-      'usr/lib64',
-      '/lib64',
+      // Debian ARM64's loader lives under /lib. Only x86-64 needs /lib64.
+      ...(process.arch === 'arm64' ? [] : [
+        '--ro-bind', '/usr/lib64', '/usr/lib64',
+        '--symlink', 'usr/lib64', '/lib64',
+      ]),
       '--ro-bind',
       process.execPath,
       '/node',

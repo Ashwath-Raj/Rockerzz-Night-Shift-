@@ -5,10 +5,10 @@
 ## Before launch
 
 - [ ] Both team members confirm individual registration, one team each, work ownership, permitted sample data and creation of the code, agents and Sonar project inside the event window starting 17 December 00:01 IST.
-- [ ] Send the [draft clarification](../ORGANIZER_ELIGIBILITY_CLARIFICATION.md) through the official channel. Retain the response. Disclose Codex and Claude Code and separate Tirion build receipts from runtime sessions.
+- [ ] Retain an organizer message if available. The project owner reports approval for Tirion eligibility. Disclose Codex and Claude Code and separate Tirion build receipts from runtime sessions.
 - [ ] Independently review the local commit and its changes. Any publication, PR, approval or merge is a separate human-controlled step. No CLI here performs those actions. Record exact head, base, repository, project, changed paths, current main and distinct PR analysis IDs, checks and timestamps. Retain an actual human review URL, identity, head and decision. Verify actual merge commit and containment on current main separately.
 - [ ] Confirm the [public repository](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-) has its license, current README and no secrets. Check [public SonarQube Cloud main](https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main) on the actual revision. Keep the event gate intact. A local branch cannot inherit an earlier green result.
-- [ ] Use a separate clean checkout. Follow the [setup and smoke procedure](WINDOWS_WSL2_REPRODUCTION.md). On native Ubuntu use the native AC path and omit the Windows bridge. Use the same private environment in every process. Ensure the exact model digest, executable versions, sandbox and dependencies are stable. Check disk on the actual evidence filesystem. Do not mount a different volume below the checkout.
+- [ ] Use a separate clean checkout. Follow the [cross-platform setup and smoke procedure](TEAM_RUN.md). On native Ubuntu use the native AC path and omit the Windows bridge. Use the same private environment in every process. Ensure the exact model digest, executable versions, sandbox and dependencies are stable. Check disk on the actual evidence filesystem. Do not mount a different volume below the checkout.
 - [ ] Rehearse a cold and warm smoke and a separate real repair. Check every log, resource pressure, continuing work and throughput. A disconnected model, clock jumps, thermal throttling or sustained swapping means hold. Keep at least 8 GiB free after rehearsal, power connected, sleep and lid interruptions prevented, network stable, and all automatic restarts or approval prompts out of the interval. No concurrent heavy jobs. Obtain the [physical record](WINDOWS_TEAMMATE_VALIDATION.md) before claiming Windows readiness.
 - [ ] Freeze the exact release and private run location. Do not alter files, dependencies, model, environment or main during the run. Clean audit and personal evidence files stay in the original checkout.
 
@@ -16,7 +16,7 @@
 
 The organizers require at least six consecutive hours of meaningful autonomous work with a log. No answering prompts, supplying decisions or splicing attempts. The additional minute, AC, disk, checks, partition policy and gap limits below are ProofShift controls.
 
-Prefer final published main. Use the reviewed SHA for that checkout. These read-only checks must succeed before considering launch. If main is still the older baseline, hold.
+Use the [operator guide](TEAM_RUN.md) for host setup and collection. Prefer final published main. Use the reviewed SHA for that checkout. These read-only checks must succeed before considering launch. If main is still the older baseline, hold.
 
 ```bash
 read -rp 'Reviewed full main SHA: ' RELEASE
