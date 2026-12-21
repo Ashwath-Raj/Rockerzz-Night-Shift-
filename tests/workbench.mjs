@@ -8,6 +8,9 @@ const require = createRequire(import.meta.url)
 // A closed repair copied from the checked-in drill, so the run detail is tested
 // with real records. Removed again in finally.
 const sample = '.proofshift/repairs/repair-Wbtest'
+const broken = '.proofshift/repairs/repair-Wbbad1'
+// A run that died before finally may have left these behind.
+for (const dir of [sample, broken]) rmSync(dir, { recursive: true, force: true })
 mkdirSync('.proofshift/repairs', { recursive: true })
 mkdirSync(sample)
 for (const name of ['events.jsonl', 'checkpoint.json', 'verified.json'])
@@ -18,6 +21,9 @@ writeFileSync(
   JSON.stringify({ hash: 'a'.repeat(64), attempt: 1, session: 's1', cents: 200, base: 'b'.repeat(64),
     source: readFileSync('apps/payments/key.mjs', 'utf8') }),
 )
+// An unreadable run, so the error state is shown from a real server failure.
+mkdirSync(broken)
+writeFileSync(broken + '/result.json', '{not json')
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN })
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const page = await browser.newPage({ viewport: { width: 1440, height: 920 } })
@@ -209,12 +215,42 @@ async function layouts() {
   }
 }
 
+async function evidence() {
+  await open('runs')
+  const pick = button('repair-Wbtest')
+  await pick.focus()
+  await pick.press('Enter')
+  await page.waitForFunction(() => location.hash.endsWith('run=repair-Wbtest'))
+  await visible('table.checks')
+  const rows = await locator('table.checks tbody tr').allTextContents()
+  assert.deepEqual(rows.map((r) => r.replace(/receipt \w+|\d+ file digests/, '').trim()), [
+    'Tirion key edit boundpass',
+    'Tirion regression edit boundpendingno receipt',
+    'Independent verificationpass',
+    'Local verdictpasslocal-pass',
+    'SonarQubependingpending',
+  ])
+  assert.equal(await locator('tr', { hasText: 'repair-Wbbad1' }).locator('td').nth(1).textContent(), 'Unreadable evidence')
+  await open('runs?run=repair-Wbbad1')
+  await page.getByText('Unable to read this run.').waitFor()
+  await open('runs?run=repair-Nonexx')
+  await page.getByText('This run could not be found.').waitFor()
+  const status = await page.evaluate(async () => [
+    (await fetch('/api/evidence/runs/..%2F..%2Fpackage.json')).status,
+    (await fetch('/api/evidence/runs/repair-Wbtest%2F..%2F..')).status,
+    (await fetch('/api/evidence/runs', { method: 'POST' })).status,
+  ])
+  assert.deepEqual(status, [404, 404, 405])
+}
+
 try {
   await workflows()
+  await evidence()
   await layouts()
   assert.deepEqual(errors, [])
 } finally {
   rmSync(sample, { recursive: true, force: true })
+  rmSync(broken, { recursive: true, force: true })
   await browser.close()
   await server.close()
 }

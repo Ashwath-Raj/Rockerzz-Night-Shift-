@@ -83,6 +83,34 @@ function Fields({ rows }: { rows: [string, Scalar | undefined][] }) {
   )
 }
 
+type Check = [string, 'pass' | 'pending' | 'held', string]
+
+// Every row comes from a saved record; a check with no record yet is pending, never assumed.
+function checks(run: Run): Check[] {
+  const r = run.result ?? {}
+  const gate = (name: string, g?: Record<string, Scalar>): Check => [
+    name,
+    !g ? 'pending' : g.decision === 'passed' ? 'pass' : 'held',
+    g ? String(g.decision) + (g.sha ? ' · ' + short(g.sha) : '') : 'no record',
+  ]
+  if (run.kind !== 'repair')
+    return [
+      gate('Main quality gate', run.gates?.main),
+      gate('Candidate quality gate', run.gates?.candidate),
+      ['Qualified window', r.qualified === true ? 'pass' : r.qualified === false ? 'held' : 'pending', String(r.status ?? 'open')],
+    ]
+  const edit = (name: string, e?: Record<string, Scalar>): Check => [name, e ? 'pass' : 'pending', e ? 'receipt ' + short(e.hash) : 'no receipt']
+  const hashes = run.verified?.hashes?.length
+  return [
+    edit('Tirion key edit bound', run.edits?.key),
+    edit('Tirion regression edit bound', run.edits?.test),
+    ['Independent verification', hashes ? 'pass' : 'pending', hashes ? hashes + ' file digests' : 'not run'],
+    ['Local verdict', r.status === 'local-pass' ? 'pass' : r.status ? 'held' : 'pending', String(r.status ?? 'open')],
+    ['SonarQube', r.sonar === 'passed' ? 'pass' : r.sonar && r.sonar !== 'pending' ? 'held' : 'pending', String(r.sonar ?? 'pending')],
+  ]
+}
+const checkClass = { pass: 'completed', pending: 'running', held: 'held' }
+
 function Detail({ id, version }: { id: string; version: number }) {
   const load = useJson<Run>('/api/evidence/runs/' + encodeURIComponent(id), version)
   if (load.state === 'loading') return <Empty>Loading {id}…</Empty>
@@ -129,6 +157,29 @@ function Detail({ id, version }: { id: string; version: number }) {
           ]}
         />
       )}
+      <h3>Checks</h3>
+      <div className="table-scroll">
+        <table className="checks">
+          <thead>
+            <tr>
+              <th>Check</th>
+              <th>State</th>
+              <th>Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            {checks(run).map(([name, state, evidence]) => (
+              <tr key={name}>
+                <td>{name}</td>
+                <td>
+                  <span className={'status ' + checkClass[state]}>{state}</span>
+                </td>
+                <td>{evidence}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {!!run.graph?.length && (
         <>
           <h3>Omega steps</h3>
