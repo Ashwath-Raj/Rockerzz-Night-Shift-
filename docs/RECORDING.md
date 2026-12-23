@@ -30,21 +30,32 @@ A take uses a tool-only Omega workflow. It makes no inference requests and earns
 
 ## Record fresh agent work with Gemini
 
-Use native Ubuntu, [Windows with WSL2](TEAM_RUN.md#windows-11) or [Mac with Lima](TEAM_RUN.md#mac-including-apple-silicon-or-other-linux-distributions). This path uses Linux file locks. Keep the checkout on the Linux filesystem. Steps 1 and 2 of the [operator guide](TEAM_RUN.md) cover system packages and the pinned Node installation. **Skip the Ollama and power setup** for this short repair.
+Use native Ubuntu, [Windows with WSL2](TEAM_RUN.md#windows-11) or [Mac with Lima](TEAM_RUN.md#mac-including-apple-silicon-or-other-linux-distributions). This path uses Linux file locks. Keep the checkout on the Linux filesystem. Use the Ubuntu system package commands in [step 2 of the operator guide](TEAM_RUN.md#2-install-and-test-inside-ubuntu), then follow the commands below. **Skip the Ollama and power setup** for this short repair.
 
 Choose a **free-tier project with billing disabled** in [Google AI Studio](https://aistudio.google.com/apikey). Google lists [Gemini 3.1 Flash-Lite](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) with free input and output on that tier. Availability and limits depend on the project. A billed project can incur charges. Google can use free-tier content to improve products. Use only the public seed and simulated records. Keep personal files and real payment data out of this workflow.
 
-From a clean clone of current main inside Ubuntu, run the following **before filming**. If Node 24.21.0 is already on PATH, `npm ci --ignore-scripts` suffices in place of `bash scripts/team.sh install`.
+Inside Ubuntu, clone current main and run the following **before filming**. If Node 24.21.0 is already on PATH, `npm ci --ignore-scripts` suffices in place of `bash scripts/team.sh install`. If you already cloned the repo for the keyless rehearsal, use that clean checkout and start at the installation command.
 
 ```bash
+cd "$HOME"
+git clone --branch main --single-branch https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git ProofShift-recording
+cd "$HOME/ProofShift-recording"
+git rev-parse HEAD
 bash scripts/team.sh install
 export PATH="$PWD/.proofshift/tools/node/bin:$PATH"
 bash scripts/team.sh tirion
+```
+
+Use your own Gemini key. The prompt below hides what you type and keeps the key in this terminal for the repair.
+
+```bash
 read -rsp 'Gemini key (hidden) ' GEMINI_API_KEY
 echo
 export GEMINI_API_KEY
 npm run cloud -- check
 ```
+
+For repeat runs you can put `GEMINI_API_KEY=<your key>` in the checkout's Git-ignored `.env.local` with permissions set to `chmod 600 .env.local`. If your key is currently stored as `GOOGLE_AI_API_KEY`, use the same value under the name `GEMINI_API_KEY`. An exported value takes precedence over the file.
 
 The check validates the checkout, release files, Tirion credential binding and live main gate. It sends no model request and cannot confirm your quota. Keep this terminal for the repair. Run `npm run dev` in a separate terminal without the key. Never show the key, shell environment, private run directory or credentials in a video.
 
@@ -58,6 +69,10 @@ npm run cloud -- record
 - When **Omega saved** appears, film the checkpoint fingerprint and **next step verify**. Press **Ctrl+C** within 90 seconds to stop the entire foreground program. Wait for the shell prompt.
 - Run the exact printed `npm run cloud -- resume repair-XXXXXX` command with your ID. Do not change any files, tools or branches between processes. Show the matching checkpoint, verification counts and recovery message. No fresh inference is needed at this checkpoint.
 - Run `unset GEMINI_API_KEY`. Open **Local run evidence**, select your repair and show its two files, verification and pending candidate gate. The main gate covers main. The repair remains private for review. Keep the same clone and `.proofshift/repairs/<repair-id>/` for investigation.
+
+### Send back the result
+
+Send the clip, the Git SHA from `git rev-parse HEAD`, the new repair ID and the counts printed by the verifier. The live rehearsal passed 3,354 schedules and 107,328 boundary histories, with both edits retained. To review a text handover, run `node engine/handover.mjs repair-XXXXXX` with your ID. If the run stops early, send the failed stage and the error with credentials and private paths removed. Keep the original workspace and raw logs on the machine.
 
 For a normal uninterrupted repair use `npm run cloud -- start`. The optional `npm run cloud -- drill` kills only the worker and resumes automatically. Neither replaces the full stop above. The separate six-hour workflow retains its original local profile. No recording command starts it.
 
