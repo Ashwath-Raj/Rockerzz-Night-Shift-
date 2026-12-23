@@ -29,7 +29,8 @@
     "preview": "vite preview",
     "platform:evidence": "node scripts/platform-evidence.mjs",
     "platform:preview": "node --env-file-if-exists=.env.local node_modules/vite/bin/vite.js preview --host 127.0.0.1 --strictPort",
-    "workers": "node scripts/partition-workers.mjs"
+    "workers": "node scripts/partition-workers.mjs",
+    "payments:sandbox": "node --env-file-if-exists=.env.local scripts/stripe-sandbox.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -38,7 +39,8 @@
     "@future-agi/omega-sdk": "1.8.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "stripe": "23.4.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
