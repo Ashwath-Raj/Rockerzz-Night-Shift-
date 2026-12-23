@@ -1,10 +1,10 @@
 # Qualification protocol
 
-A fresh process can qualify only one clean revision. The six-hour run remains on hold until the [machine and cloud checks](../runs/qualification/README.md) pass. See the [plan](history/PLAN.md) for the two separate overnight exercises.
+A fresh process can qualify only one clean revision. The [published six-hour run](../runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. Use this protocol and recheck the current machine and cloud gates before any new qualification. The [original plan](history/PLAN.md) records the separate recovery exercise.
 
 ## Commands and scope
 
-Run from the repository root on the prepared Linux machine. Use Node 24, the locked installation, the local Ollama model, the checked Tirion binary under `.proofshift/bin`, AC telemetry and `/usr/bin/flock`. The public verification path sends no tokens. If a source denies access, keep the run on hold.
+Run from the repository root on the prepared Linux machine. Use Node 24, the locked installation, the local Ollama model, the checked Tirion binary under `.proofshift/bin`, AC telemetry and `/usr/bin/flock`. Public reads need no credentials by default. The [configuration guide](CONFIGURATION.md) describes optional read tokens. If a source denies access, keep the run on hold.
 
 | Command | Meaning |
 | --- | --- |

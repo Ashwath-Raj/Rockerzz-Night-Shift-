@@ -10,7 +10,7 @@ The workbench uses React and TypeScript on Vite. Its [typed demo records](../../
 A developer needs to identify the first incorrect business effect, understand whether a patch addresses it, and audit the work that survived a restart. The important distinction is between delivery identity and refund entitlement. A delayed acknowledgement can lead to two deliveries for one entitlement.
 
 ## Evidence on hand
-The [refund demo](../../README.md#replay-the-refund-regression) and the browser example share a 1,000-cent capture, a 300-cent A and a 200-cent B. The incorrect ledger totals 800 cents and the corrected ledger totals 500. The browser groups the incident into eight records and selects `EV-06`. The engine emits individual events and detects the duplicate at zero-based index 8.
+The [refund demo](../../README.md#refund-replay) and the browser example share a 1,000-cent capture, a 300-cent A and a 200-cent B. The incorrect ledger totals 800 cents and the corrected ledger totals 500. The browser groups the incident into eight records and selects `EV-06`. The engine emits individual events and detects the duplicate at zero-based index 8.
 
 The [recorded recovery drill](../../runs/milestone/README.md) and [verification results](../history/STATE.md) are available separately. The workbench does not load those files or start agents. The [delivery plan](../history/PLAN.md) tracks remaining work on the evidence-backed handover.
 

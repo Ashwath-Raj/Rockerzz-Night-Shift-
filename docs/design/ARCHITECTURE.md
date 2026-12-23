@@ -126,7 +126,7 @@ The implemented refund slice runs in one process with a fresh in-memory ledger p
 2. Each event advances virtual time by one index. A commit calls the existing [worker](../../apps/payments/worker.mjs) and records the appended row, if any. The [oracle](../../engine/oracle.mjs) independently matches each effect to its delivery and approval, recomputes per-order totals and reports safety violations at the offending event. Missing posts are checked at the end of a nonempty, fully acknowledged set of approvals. Pending work without a safety violation is inconclusive.
 3. `replay(history, keyFor)` expands compact campaign steps into these events. Its `trace` retains attempt ticks for existing witnesses. Its `events` expose the full timeline. Compact faults include a restart after loss with a new ID (`lost`), loss with the same ID (`same`), or interruption before commit (`crash`). Explicit schedules can model loss without restart.
 
-`seededHistory(approved, seed, budget)` samples the existing bounded grammar using an unsigned 32-bit seed. It supports one to four entitlements and at most one fault per entitlement. Explicit schedules allow repeated faults. The [regression demo](../../README.md#replay-the-refund-regression) records both the seed and budget. Totals beyond JavaScript's safe integer range appear as exact decimal strings in failure evidence. Recovery is simulated in memory. This slice makes no external calls or disk durability claims.
+`seededHistory(approved, seed, budget)` samples the existing bounded grammar using an unsigned 32-bit seed. It supports one to four entitlements and at most one fault per entitlement. Explicit schedules allow repeated faults. The [regression demo](../../README.md#refund-replay) records both the seed and budget. Totals beyond JavaScript's safe integer range appear as exact decimal strings in failure evidence. Recovery is simulated in memory. This slice makes no external calls or disk durability claims.
 
 ### Local search, repair and recovery
 
@@ -287,7 +287,7 @@ The handover opens with decisions awaiting the developer, followed by review-rea
 
 ## 11. Delivery and evidence plan
 
-The [hackathon priorities](../../README.md#delivery-priorities) define the submission scope. The full operating release process in §9, GraphRAG and the advanced workbench are future work. The crew can propose improvements during the event. Activation stays disabled.
+The [hackathon priorities](../../README.md#how-it-works) define the submission scope. The full operating release process in §9, GraphRAG and the advanced workbench are future work. The crew can propose improvements during the event. Activation stays disabled.
 
 | Stage | Evidence required to proceed |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Workbench interactions
 
-These routes operate on the [browser fixture](../../src/data.ts). Its `EV-06` is the second posting of A. The [command-line demo](../../README.md#replay-the-refund-regression) splits delivery and commit into separate events and reports that posting at index 8. Use the order, entitlement and effect to compare examples across these views.
+These routes operate on the [browser fixture](../../src/data.ts). Its `EV-06` is the second posting of A. The [command-line demo](../../README.md#refund-replay) splits delivery and commit into separate events and reports that posting at index 8. Use the order, entitlement and effect to compare examples across these views.
 
 Open an investigation at the first divergent event. Graph points, timeline controls and rows share a selection. Stepping pauses playback. A reduced witness preserves the selected event where possible. Evidence links lead to the underlying record. The inspector divider accepts pointer and keyboard input.
 
@@ -20,7 +20,9 @@ Verification separates the code comparison, local expectations and missing cloud
 | `#incident?trace=reduced` | Inspect the five retained events. A removed selection falls back to the first divergence. Filtering narrows the log only. Playback continues along the full selected trace. |
 | `#verification?file=1` | Compare the proposed regression test with the handler via the file list. Expand individual results and inspect the missing cloud identity. |
 | `#recovery?checkpoint=4` | Select a checkpoint to compare generation, saved identifiers and outcome. |
-| `#report` | Follow each handover item to its supporting record. |
+| `#report` | Browse the published qualification report. |
+| `#report?run=repair-…` | Follow the selected repair's handover items to their supporting records. |
+| `#runs?run=repair-…` | Open the verified refund ledger to compare the original and repaired totals for the saved witness. The ledger requires a verified repair. |
 | `#evolution` | Select a review preference, then cancel or confirm locally. Leaving the view clears the preference. There is no activation control. |
 
 The palette returns at most 50 matching records. Refine the query to find an exact ID. The event log renders 25 records per page. Replays longer than eight events show a moving eight-event plot and a range control for the full trace. Playback replaces the current history entry. Manual choices add entries. Zoom, speed, panel width, file search text and open disclosures are local view state.

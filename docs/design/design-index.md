@@ -2,7 +2,7 @@
 
 For implemented functionality, start with the [project state](../history/STATE.md) and [local replay architecture](ARCHITECTURE.md#local-refund-replay). The [delivery plan](../history/PLAN.md) identifies the work needed before qualification. Entries here describe the wider design and research backlog.
 
-This guide maps two planning inputs to the proposed architecture. **A** groups general AI concepts. **P** groups production engineering concepts. These labels identify reference sections. For the P0, P1 and P2 delivery priorities, see the [hackathon scope](../../README.md#delivery-priorities).
+This guide maps two planning inputs to the proposed architecture. **A** groups general AI concepts. **P** groups production engineering concepts. These labels identify reference sections. For the P0, P1 and P2 delivery priorities, see the [hackathon scope](../../README.md#how-it-works).
 
 - **Design** covers mechanisms, risks to handle, design patterns and terms for describing them. Synonyms can point to one mechanism.
 - **Experiment** covers alternatives that need a baseline, an evaluation and explicit developer approval before adoption. The entries form a research backlog.

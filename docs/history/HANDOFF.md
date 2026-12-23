@@ -25,7 +25,7 @@ All amounts are synthetic. The worker uses an in-memory ledger. It sends no paym
 
 The [official NIGHT SHIFT challenge and FAQ](https://www.wemakedevs.org/hackathons/nightshift) require an eligible public project built during the event, Tirion as the primary coding tool, a working Omega crew, a passing SonarQube Cloud gate on main, a logged unattended stretch of at least six consecutive hours, a demonstrated interruption and resume, a video up to three minutes and feedback on both tools. Disclose other AI assistance. The submission closes **23 December 2026 at 23:59 IST**. Verify registration for all team members.
 
-The repo is public and has real historical Tirion edits and Omega runs. The fresh baseline audit passed both type checks, the production build, 17 refund tests, 26 night tests, standalone checks, the browser suite and the sponsor archive verifier. Current end-to-end sponsorship and eligibility still need verification. Codex assistance is described in [README](../../README.md#team) and the [contribution report](ASHWATH_CONTRIBUTION_REPORT.md). Do not infer primary-tool compliance from an invocation count.
+The repo is public and has real historical Tirion edits and Omega runs. The fresh baseline audit passed both type checks, the production build, 17 refund tests, 26 night tests, standalone checks, the browser suite and the sponsor archive verifier. Current end-to-end sponsorship and eligibility still need verification. Codex assistance is described in [README](../../README.md#team-and-credits) and the [contribution report](ASHWATH_CONTRIBUTION_REPORT.md). Do not infer primary-tool compliance from an invocation count.
 
 ## Install and run
 

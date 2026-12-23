@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { sanitized } from './redact.mjs'
 import { summarize } from './moth.mjs'
 import { propose } from './proposal.mjs'
-import { checkSource } from './artifacts.mjs'
+import { checkSource, validateKey } from './artifacts.mjs'
+import { refundKey as seededKey } from '../apps/payments/seed.mjs'
+import { replay } from './simulator.mjs'
 import { directory, reader } from './files.mjs'
 import { repairProof } from './repair.mjs'
 import { qualifyingEvidence } from './night.mjs'
@@ -126,12 +128,29 @@ function proposal(dir) {
   } catch { return undefined }
 }
 
-function repair(dir, id, now) {
+function verifiedLedger(dir) {
+  const source = reader(dir)
+  const {original} = source.read('witness.json')
+  const before = replay(original, seededKey)
+  const after = replay(original, validateKey(source.text('key.mjs')))
+  return {
+    approved: original.approved.reduce((total, row) => total + row.cents, 0),
+    steps: before.events.map((row, index) => ({
+      event: row.event.type,
+      before: row.posted,
+      after: after.events[index].posted,
+      duplicate: before.violation.eventIndex === row.eventIndex,
+    })),
+  }
+}
+
+function repair(dir, id, now, detail = false) {
   const timeline = events(dir)
   const result = json(dir, 'result.json')
   const receipt = name => pick(json(dir, name + '.receipt'), ['hash', 'attempt', 'session', 'cents', 'base'])
   const seed = readFileSync(new URL('../apps/payments/seed.mjs', import.meta.url), 'utf8')
-  return {id, kind:'repair', integrity:assess(dir,id,result,'repair'),
+  const integrity = assess(dir,id,result,'repair')
+  return {id, kind:'repair', integrity,
     start:pick(json(dir,'start.json'),['at','revision','release']),
     main:pick(json(dir,'main.json'),['sha','decision','observedAt']), state:json(dir, 'stop.json') && !result ? 'stopped' : state(result, timeline, now),
     task:pick(json(dir, 'task.json'), ['owner', 'scope', 'maxAttempts', 'createdAt']),
@@ -141,6 +160,7 @@ function repair(dir, id, now) {
     next:json(dir, 'checkpoint.json')?.nextNodeIds ?? null,
     graph:graph(json(dir, 'checkpoint.json')),
     proposal:proposal(dir),
+    ...(detail && integrity==='verified' ? {ledger:verifiedLedger(dir)} : {}),
     diffs:[diff(dir, 'key.mjs', seed), diff(dir, 'retry.test.json', '')].filter(Boolean),
     timeline:timeline.slice(-80), recovered:timeline.some(e => e.event === 'omega.resume')}
 }
@@ -178,7 +198,7 @@ export function readRun(runId, root = process.cwd(), now = Date.now()) {
   if (!base) return null
   const dir = join(base, runId)
   if (!existsSync(dir) || !lstatSync(dir).isDirectory()) return null
-  const run=sanitized((kind === 'repair' ? repair : campaign)(dir,runId,now))
+  const run=sanitized(kind === 'repair' ? repair(dir,runId,now,true) : campaign(dir,runId,now))
   const all=sanitized(events(dir))
   return {...run,moth:summarize(run,all)}
 }

@@ -24,7 +24,7 @@ The [last test](../../tests/night/contracts.mjs) checks the kill, resume ID, com
 
 The [tool journal](journal.jsonl) records one completed repair. Its last entry is the interrupted verification start. The resumed completion appears in the event log and final checkpoint. The [build receipts](tirion-build.json) record earlier development sessions, including a cancelled oracle draft. They are separate from the runtime edits.
 
-The archive predates the expanded replay at `7a63291`. Its compact witness duplicates **B** at attempt 1. The [seed 2 demo](../../README.md#replay-the-refund-regression) duplicates **A** at event 8. Each uses its own numbering and inputs.
+The archive predates the expanded replay at `7a63291`. Its compact witness duplicates **B** at attempt 1. The [seed 2 demo](../../README.md#refund-replay) duplicates **A** at event 8. Each uses its own numbering and inputs.
 
 ## Run a fresh drill
 

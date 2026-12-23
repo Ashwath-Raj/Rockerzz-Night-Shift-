@@ -26,6 +26,7 @@ type Run = {
   next?: string[] | null
   graph?: { id: string; owner: string | null; state: string }[]
   diffs?: { file: string; before: string; after: string }[]
+  ledger?: { approved: number; steps: { event: string; before: number | null; after: number | null; duplicate: boolean }[] }
   proposal?: {
     title: string
     activated: boolean
@@ -216,6 +217,27 @@ function Detail({ id, version }: { id: string; version: number }) {
           </div>
         </section>
       ))}
+      {run.ledger && (
+        <details>
+          <summary>Verified refund ledger</summary>
+          <p>Replay of this run’s saved witness. Approved refunds totaled {fmt(run.ledger.approved)} cents.</p>
+          <div className="table-scroll events">
+            <table>
+              <thead><tr><th>Step</th><th>Event</th><th>Seed (cents)</th><th>Repair (cents)</th></tr></thead>
+              <tbody>
+                {run.ledger.steps.map((row, index) => (
+                  <tr key={index}>
+                    <td>{index + 1}</td>
+                    <td>{row.event}{row.duplicate ? ' · Duplicate refund' : ''}</td>
+                    <td>{fmt(row.before)}</td>
+                    <td>{fmt(row.after)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
       {run.proposal && (
         <>
           <h3>Improvement proposal · {run.proposal.activated ? 'Active' : 'Inactive'}</h3>

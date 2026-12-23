@@ -79,3 +79,20 @@ test('a linked evidence base is refused, not followed', () => {
     assert.throws(() => readRun(base === '.proofshift' ? 'repair-View01' : 'smoke-View02', root), /linked evidence base/)
   }
 })
+
+test('the live ledger uses verified repair bytes and disappears if the witness changes', async t => {
+  const { repairFixture } = await import('./repair-fixture.mjs')
+  const { rmSync } = await import('node:fs')
+  const root=mkdtempSync(join(tmpdir(),'proofshift-ledger-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const repair=repairFixture(root)
+  const {ledger,integrity}=readRun(repair.id,root)
+  assert.equal(integrity,'verified')
+  assert.equal(ledger.approved,500)
+  assert.deepEqual(ledger.steps.filter(row=>row.duplicate),[
+    {event:'commit',before:700,after:500,duplicate:true},
+  ])
+  assert.equal(listRuns(root)[0].ledger,undefined)
+  repair.update('witness.json', witness=>{witness.explored++})
+  assert.equal(readRun(repair.id,root).ledger,undefined)
+})

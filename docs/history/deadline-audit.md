@@ -4,7 +4,7 @@
 
 **Original planning verdict.** At the time of this review, 81 hours 37 minutes remained until December 23 at 23:59 IST. The full architecture exceeded the available time. A smaller submission depended on proving an unattended edit, a two-agent handoff and a traceable cloud scan.
 
-**December 20 follow-up.** The [sponsor spike](../sponsor-spike.md), [refund replay](../../README.md#replay-the-refund-regression) and [short recovery drill](../../runs/milestone/README.md) now have evidence. See [STATE.md](STATE.md) for tested revisions and [PLAN.md](PLAN.md) for remaining work. The estimates, schedules and acceptance criteria below preserve the original planning baseline for the [architecture](../design/ARCHITECTURE.md), [release decision](../design/001-developer-controlled-evolution.md) and [design index](../design/design-index.md).
+**December 20 follow-up.** The [sponsor spike](../sponsor-spike.md), [refund replay](../../README.md#refund-replay) and [short recovery drill](../../runs/milestone/README.md) now have evidence. See [STATE.md](STATE.md) for tested revisions and [PLAN.md](PLAN.md) for remaining work. The estimates, schedules and acceptance criteria below preserve the original planning baseline for the [architecture](../design/ARCHITECTURE.md), [release decision](../design/001-developer-controlled-evolution.md) and [design index](../design/design-index.md).
 
 ## 1. The decision that protects the deadline
 

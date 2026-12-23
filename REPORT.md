@@ -36,7 +36,7 @@ Only the completed window above counts. The team reported two earlier power inte
 ## Remaining owner actions
 
 1. Capture actual Tirion work, Omega decisions and a complete stop and restart in the [required video](https://www.wemakedevs.org/hackathons/nightshift). Show the published SHA independently from the current main gate.
-2. Confirm both registrations and complete feedback for Tirion and Omega. Useful feedback includes the timeout rate, which edits survived interruption and where diagnostics were unclear. Keep the [tool attribution](README.md#team) visible.
+2. Confirm both registrations and complete feedback for Tirion and Omega. Useful feedback includes the timeout rate, which edits survived interruption and where diagnostics were unclear. Keep the [tool attribution](README.md#team-and-credits) visible.
 3. Check repository, SonarQube, log and video links while signed out. The owner handles the form and confirmation. The [schedule](https://www.wemakedevs.org/hackathons/nightshift/schedule) lists 23 December at 23:59 IST.
 
 ## Message for the teammate

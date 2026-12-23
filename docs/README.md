@@ -8,6 +8,7 @@
 | Set up an operator machine or run a future qualification | [Operator guide](TEAM_RUN.md), [Windows setup](WINDOWS_WSL2_REPRODUCTION.md) and [qualification protocol](qualification.md) |
 | Understand the implementation | [Architecture](design/ARCHITECTURE.md), [product brief](design/PRODUCT.md) and [design index](design/design-index.md) |
 | Review the submission package | [Final checklist](FINAL_SUBMISSION_CHECKLIST.md) |
+| See what the code supports and what is still proposed | [Implementation audit](IMPLEMENTATION_AUDIT.md) |
 | Read the original implementation plans and handoffs | [Development history](history/HANDOFF.md) and [state snapshot](history/STATE.md) |
 
 Current runbooks live here. Design notes live in [`design/`](design/) and dated plans and handoffs live in [`history/`](history/). Public run records live in [`runs/`](../runs/). Compare the recorded commit before attributing a result to a later revision.

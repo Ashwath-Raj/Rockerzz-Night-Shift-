@@ -277,6 +277,8 @@ async function evidence() {
   await visible('text=Preflight only')
   assert.equal(await locator('table.checks .completed').count(),0)
   await open('runs?run=repair-Wbgood')
+  await page.getByText('Verified refund ledger', { exact: true }).click()
+  await visible('text=commit · Duplicate refund')
   await visible('text=Replayed and matched both edits')
   assert.equal(await locator('table.checks .completed').count(),4)
   const original = good.state.read('key.mjs.receipt')
