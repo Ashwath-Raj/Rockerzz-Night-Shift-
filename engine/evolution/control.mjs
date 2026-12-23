@@ -31,12 +31,21 @@ const schema = `
 export class EvolutionStore {
   #db
   #now
+  #verifyEvidence
 
-  constructor(file, now = Date.now) {
-    this.#db = new DatabaseSync(file)
+  constructor(file, now = Date.now, {readOnly=false,verifyEvidence}={}) {
+    this.#db = new DatabaseSync(file,{readOnly,timeout:5000})
     this.#now = now
-    this.#db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;')
-    this.#db.exec(schema)
+    this.#verifyEvidence = verifyEvidence
+    if (!readOnly) {
+      try {
+        this.#db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;')
+        this.#db.exec(schema)
+      } catch (error) {
+        this.close()
+        throw error
+      }
+    }
   }
 
   close() { this.#db.close() }
@@ -105,6 +114,27 @@ export class EvolutionStore {
       .all().reverse().map(row=>({id:row.id,event:row.event,...JSON.parse(row.body)}))
   }
 
+  dashboard() {
+    this.#db.exec('BEGIN')
+    try {
+      const status=this.status()
+      const reviewers=this.#db.prepare('SELECT id,enabled FROM reviewers ORDER BY id LIMIT 100').all()
+      const releases=this.#db.prepare('SELECT digest FROM releases ORDER BY rowid DESC LIMIT 100').all().map(({digest:id})=>{
+        const {body,version}=this.#release(id)
+        const {proposal,parent,source,evaluation,rollback,config,support}=body
+        return {id,version,proposal,parent,source,evaluation,rollback,config,support}
+      })
+      const decisions=this.#db.prepare('SELECT envelope FROM decisions ORDER BY rowid DESC LIMIT 100')
+        .all().map(({envelope})=>JSON.parse(envelope))
+      const result={status,reviewers,releases,queue:this.reviewQueue(),decisions,audit:this.audit()}
+      this.#db.exec('COMMIT')
+      return result
+    } catch (error) {
+      this.#db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
   evaluateRollback({proposal,target,source},holdout) {
     const {head,repository,environment}=this.#controls()
     const prior=this.#release(target)
@@ -128,7 +158,10 @@ export class EvolutionStore {
   reserve(payload) {
     const rollback=payload.protocol===rollbackProtocol
     const fields=['schema','proposal','family','repository','environment','parent','source','config','holdout','protocol','evaluator']
-    exact(payload,rollback?[...fields,'rollback']:fields)
+    if (rollback) fields.push('rollback')
+    if (Object.hasOwn(payload,'support')) fields.push('support')
+    exact(payload,fields)
+    if (Object.hasOwn(payload,'support')) this.#support(payload)
     for (const field of ['proposal','family','protocol']) assert.match(payload[field], identifier)
     for (const field of ['parent','holdout','evaluator']) assert.match(payload[field], digest)
     assert.equal(payload.schema, 1)
@@ -275,7 +308,7 @@ export class EvolutionStore {
     const common={id,reviewer,repository,environment,candidate,parent:body.parent,evaluation:body.evaluation,
       outcome,issuedAt,expiresAt:issuedAt+900000,generation}
     if (!request) {
-      assert.ok(!body.rollback,'Rollback requires an assigned review request')
+      assert.ok(!body.rollback && !body.support,'Rollback or linked candidate requires an assigned review request')
       assert.equal(rationale,undefined,'Open a review request before attaching rationale')
       return validateDecision({type:'proofshift.local.decision.v1',...common},issuedAt)
     }
@@ -284,9 +317,18 @@ export class EvolutionStore {
       source:body.source,rationale,expiresAt:Math.min(common.expiresAt,request.expires_at)},issuedAt)
   }
 
+  #support({source,support}) {
+    exact(support,['run','snapshot','mode'])
+    assert.match(support.run,/^smoke-[A-Za-z0-9]{6}$/)
+    assert.match(support.snapshot,digest)
+    assert.ok(this.#verifyEvidence,'Worker evidence verifier is not configured')
+    assert.deepEqual(this.#verifyEvidence(support,source),support,'Worker evidence no longer matches')
+  }
+
   #reviewable(candidate) {
     const {body,version}=this.#release(candidate)
     const {evaluation,...sealed}=body
+    if (Object.hasOwn(body,'support')) this.#support(body)
     const record=this.#get("SELECT result FROM evaluations WHERE digest=? AND state='passed'",fingerprint(sealed))
     assert.ok(record && fingerprint(JSON.parse(record.result))===evaluation,'Evaluation evidence is missing or changed')
     return {body,version}
@@ -313,9 +355,10 @@ export class EvolutionStore {
       assert.ok(payload.issuedAt>=request.opened_at && payload.expiresAt<=request.expires_at && now<request.expires_at,
         'Review request expired or outside its validity window')
     } else {
-      assert.ok(!body.rollback,'Rollback requires an assigned review request')
+      assert.ok(!body.rollback && !body.support,'Rollback or linked candidate requires an assigned review request')
       assert.equal(payload.type,'proofshift.local.decision.v1','Review request is missing')
     }
+    if (body.support) assert.equal(payload.type,'proofshift.local.decision.v2','Linked candidates require an assigned review')
     if (body.rollback) this.#rollbackTarget(body,head)
     return payload
   }
@@ -341,7 +384,7 @@ export class EvolutionStore {
     })
   }
 
-  admit(shift, decision = null) {
+  admit(shift, decision = null, {queuedOnly=false}={}) {
     assert.match(shift,identifier)
     return this.#transaction(() => {
       const prior = this.#get('SELECT receipt,decision FROM shifts WHERE id=?',shift)
@@ -358,6 +401,7 @@ export class EvolutionStore {
         const row = this.#get("SELECT envelope FROM decisions WHERE id=? AND outcome='approve'",decision)
         assert.ok(row,'Approval missing')
         const p = this.#validate(JSON.parse(row.envelope))
+        if (queuedOnly) assert.equal(p.type,'proofshift.local.decision.v2','Approval must belong to an assigned review')
         assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome IN ('reject','revise')",p.candidate),
           'Candidate was rejected or needs revision')
         release = p.candidate

@@ -4,6 +4,7 @@ import { reader } from '../files.mjs'
 import { graphFor } from '../evidence-graph.mjs'
 import { readRun } from '../projection.mjs'
 import { audit, initial } from '../frontier.mjs'
+import { omegaWorkerMode, verifyWorkerCampaign } from '../worker-campaign.mjs'
 import { git } from '../release.mjs'
 import { published, reconcileLog } from '../../scripts/evidence.mjs'
 
@@ -25,11 +26,20 @@ export function loadLocalEvidence(root,id) {
 function addOperationalFacts(graph,run) {
   const {id,kind,result,main,gates}=run
   const {revision,nodes,edges}=graph
+  for (const entry of run.timeline??[]) {
+    if (!Number.isSafeInteger(entry.line) || !entry.at) continue
+    const node=nodes.find(node=>node.id==='event-'+entry.line)
+    if (!node) continue
+    if (/failed|lost|rejected|duplicate|interrupt/.test(entry.event)) node.type='failure'
+    else if (/resume|recover|checkpoint/.test(entry.event)) node.type='recovery'
+  }
   function fact(factId,type,text,reference) {
     nodes.push({id:factId,revision,type,text,reference})
     edges.push({from:id,to:factId,relation:'records'})
   }
   if (kind==='repair') {
+    if (run.ledger) fact('refund-investigation','investigation',
+      'Refund investigation reproduced duplicate delivery and independently replayed the saved repair.','witness.json + verified.json')
     fact('repair-outcome','verification','Independent refund replay completed with a local pass. Candidate Sonar verdict pending.','verified.json + result.json')
     for (const [slot,filename] of [['key','key.mjs'],['test','retry.test.json']]) {
       const hash=run.edits[slot]?.hash
@@ -71,14 +81,18 @@ export function loadPublishedEvidence(root) {
 export function loadWorkerEvidence(root,id) {
   assert.match(id,/^smoke-[A-Za-z0-9]{6}$/)
   const archive=reader(join(root,'.proofshift','partition-workers',id))
-  const {source:revision,release,lanes}=archive.read('start.json')
+  const {source:revision,release,lanes,mode}=archive.read('start.json')
   assert.match(revision,/^[a-f0-9]{40}$/)
   assert.match(release,/^[a-f0-9]{64}$/)
   assert.ok([2,3,4].includes(lanes),'Unexpected worker trial width')
   assert.match(git('-C',root,'rev-parse',revision+'^{tree}'),/^[a-f0-9]{40}$/)
-  const summary=audit(archive,{id,release,width:lanes},initial('boundary'),'boundary')
-  assert.deepEqual(archive.read('result.json'),{id,source:revision,release,lanes,...summary})
-  const events=archive.events()
+  assert.ok(mode===undefined || mode===omegaWorkerMode,'Unknown worker workflow')
+  const ctx={id,release,width:lanes}
+  const omega=mode===omegaWorkerMode
+  const summary=omega?verifyWorkerCampaign(archive,ctx):audit(archive,ctx,initial('boundary'),'boundary')
+  assert.deepEqual(archive.read('result.json'),{id,source:revision,release,lanes,...(omega?{mode}:{}),...summary})
+  const events=(omega?archive.child('campaign-0'):archive).events()
+  const prefix=omega?'campaign-0/':''
   const lastCommit=events.findLast(event=>event.event==='partition.committed')
   const observedAt=new Date(lastCommit.at).toISOString()
   const nodes=[
@@ -87,13 +101,25 @@ export function loadWorkerEvidence(root,id) {
     {id:revision,revision,type:'revision',text:'Pinned local worker rehearsal revision',reference:'start.json'},
   ]
   const edges=[{from:id,to:revision,relation:'pinned-to'}]
+  if (omega) {
+    nodes.push({id:'omega-campaign',revision,type:'campaign',
+      text:'Omega completed one refund campaign using the local routing policy',reference:'campaign-0/checkpoint.json'})
+    edges.push({from:id,to:'omega-campaign',relation:'records'})
+  }
+  const assignments=new Map()
   for (const [i,event] of events.entries()) {
-    if (!['worker.assigned','worker.lost','worker.verified','partition.committed'].includes(event.event)) continue
+    if (!['worker.assigned','worker.registered','worker.lost','worker.verified','partition.committed'].includes(event.event)) continue
     assert.ok(Number.isSafeInteger(event.part) && event.part>=0 && event.part<summary.count)
     const key='event-'+(i+1)
-    nodes.push({id:key,revision,type:'event',
-      text:event.event.replaceAll('.',' ')+' for partition '+event.part,reference:'events.jsonl#L'+(i+1)})
+    const pid=Number.isSafeInteger(event.workerPid)?event.workerPid:assignments.get(event.part)?.pid
+    const worker=pid>0?' worker-'+pid:''
+    const type=event.event==='worker.lost'?'failure':event.event==='partition.committed'?'verification':'worker'
+    nodes.push({id:key,revision,type,
+      text:event.event.replaceAll('.',' ')+' for partition '+event.part+worker,reference:prefix+'events.jsonl#L'+(i+1)})
     edges.push({from:id,to:key,relation:'records'})
+    const prior=assignments.get(event.part)
+    if (prior) edges.push({from:prior.key,to:key,relation:'partition-history'})
+    if (event.event==='worker.assigned') assignments.set(event.part,{key,pid})
   }
   return {run:id,revision,scope:'verified worker rehearsal',observedAt,nodes,edges}
 }

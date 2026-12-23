@@ -51,7 +51,7 @@ In another terminal in the same checkout, run `npm run demo:refunds` for the ter
 
 ## Platform handoff
 
-The [team handoff](docs/PLATFORM_HANDOFF.md) covers local review, rollback, worker recovery and the Stripe sandbox adapter. Use the local Moth evidence search to find refunds, repairs and campaign outcomes across indexed runs. Results carry the original revision and source citation. Start with the published qualification, then import a verified local run when your team has one. [Set up evidence search](docs/DEPLOYMENT_GUIDE.md) · [Implementation status](docs/FEATURE_IMPLEMENTATION_TRACEABILITY.md)
+The [submission walkthrough](docs/SUBMISSION_READINESS.md) connects one bounded Omega campaign, worker receipts, Moth search, signed local review and rollback. The [team handoff](docs/PLATFORM_HANDOFF.md) covers setup for teammates. Use the local Moth evidence search to find refunds, repairs and campaign outcomes across indexed runs. Results carry the original revision and source citation. Start with the published qualification, then import a verified local run when your team has one. [Set up evidence search](docs/DEPLOYMENT_GUIDE.md) · [Implementation status](docs/FEATURE_IMPLEMENTATION_TRACEABILITY.md)
 
 ## Run a fresh repair
 

@@ -1,16 +1,8 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { sendJson as send, tokenStatus } from './http.mjs'
 import { allowedClient } from '../loopback.mjs'
 import { EvidenceIndex, evidencePath } from './evidence-index.mjs'
 
-const tokenPattern=/^[A-Za-z0-9_-]{32,128}$/
-const keys=new Set(['q','run','revision'])
-const hash=value=>createHash('sha256').update(value).digest()
-
-function send(res,status,body) {
-  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8',
-    'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
-  res.end(JSON.stringify(body))
-}
+const keys=new Set(['q','run','revision','kind','worker'])
 
 function queryFor(url) {
   const seen=new Set()
@@ -27,12 +19,8 @@ export function platformEvidenceHandler(root,token=()=>process.env.PROOFSHIFT_PL
     if (url.pathname!=='/api/platform/evidence') return next()
     if (!allowedClient(req)) return send(res,403,{error:'Use the local loopback server.'})
     if (req.method!=='GET') return send(res,405,{error:'Evidence search is read-only.'})
-    const expected=token()
-    if (!tokenPattern.test(expected)) return send(res,503,{error:'Local search access is not configured.'})
-    const supplied=req.headers.authorization?.slice(7)
-    if (!req.headers.authorization?.startsWith('Bearer ') || !tokenPattern.test(supplied) ||
-        !timingSafeEqual(hash(expected),hash(supplied)))
-      return send(res,401,{error:'Enter the local operator token.'})
+    const status=tokenStatus(req,token())
+    if (status!==200) return send(res,status,{error:status===503?'Local search access is not configured.':'Enter the local operator token.'})
     const params=queryFor(url)
     if (!params) return send(res,400,{error:'Supply a query and optional run or revision filters.'})
     let index
@@ -40,8 +28,8 @@ export function platformEvidenceHandler(root,token=()=>process.env.PROOFSHIFT_PL
       const path=evidencePath(root)
       if (!path) return send(res,503,{error:'Create the local evidence index first.'})
       index=new EvidenceIndex(path,{readOnly:true})
-      const {q,run,revision}=params
-      return send(res,200,index.search(q,{run,revision}))
+      const {q,...filters}=params
+      return send(res,200,index.search(q,filters))
     } catch (error) {
       if (index && error.code==='ERR_ASSERTION')
         return send(res,400,{error:'Use 1–12 search terms and a valid run ID or full revision.'})

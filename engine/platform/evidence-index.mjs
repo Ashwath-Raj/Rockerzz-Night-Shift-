@@ -150,12 +150,28 @@ export class EvidenceIndex {
     for (const item of data.edges) edge.run(snapshot,item.from,item.to,item.relation)
   }
 
-  search(query,{revision,run}={}) {
+  snapshot(id) {
+    assert.match(id,/^[a-f0-9]{64}$/)
+    const row=this.#db.prepare('SELECT run,revision,scope,observed_at AS observedAt FROM evidence_snapshots WHERE digest=?').get(id)
+    if (!row) return null
+    const nodes=this.#db.prepare('SELECT id,kind AS type,display AS text,citation AS reference FROM evidence_nodes WHERE snapshot=? ORDER BY rowid')
+      .all(id).map(node=>({...node,revision:row.revision}))
+    const edges=this.#db.prepare('SELECT source AS "from",target AS "to",relation FROM evidence_edges WHERE snapshot=? ORDER BY rowid')
+      .all(id).map(({from,to,relation})=>({from,to,relation}))
+    const graph={...row,nodes,edges}
+    assert.equal(fingerprint(graphIdentity(graph)),id,'Evidence graph changed')
+    return {id,graph}
+  }
+
+  search(query,{revision,run,kind,worker}={}) {
     assert.ok(typeof query==='string' && query.length<=240,'Use a query of at most 240 characters')
     const tokens=terms(query)
     assert.ok(tokens.length>=1 && tokens.length<=12,'Use between one and twelve distinct search terms')
     if (revision!==undefined) assert.match(revision,sha)
     if (run!==undefined) assert.match(run,runId)
+    if (kind!==undefined) assert.match(kind,nodeId)
+    if (worker!==undefined) assert.match(worker,/^[1-9][0-9]{0,9}$/)
+    const workerToken=worker?' worker-'+worker+' ':null
     const matches=this.#db.prepare(`
       WITH inputs AS (SELECT value AS token FROM json_each(?)), ranked AS (
         SELECT s.run,s.revision,s.scope,s.digest AS snapshot,s.observed_at AS observedAt,
@@ -164,33 +180,34 @@ export class EvidenceIndex {
         FROM evidence_heads h JOIN evidence_snapshots s ON s.digest=h.digest
         JOIN evidence_nodes n ON n.snapshot=s.digest
         WHERE (? IS NULL OR s.revision=?) AND (? IS NULL OR s.run=?)
+          AND (? IS NULL OR n.kind=?) AND (? IS NULL OR instr(n.search_text,?)>0)
       )
       SELECT * FROM ranked WHERE score>0
       ORDER BY score DESC,weight DESC,observedAt DESC,run,scope,id LIMIT 20
-    `).all(JSON.stringify(tokens.map(token=>' '+token+' ')),revision??null,revision??null,run??null,run??null)
+    `).all(JSON.stringify(tokens.map(token=>' '+token+' ')),revision??null,revision??null,run??null,run??null,kind??null,kind??null,workerToken,workerToken)
     const connections=this.#db.prepare(`
-      SELECT n.id,n.kind,n.display AS text,n.citation
+      SELECT n.id,n.kind,n.display AS text,n.citation,min(neighbors.relation) AS relation
       FROM evidence_nodes n JOIN (
-        SELECT target AS id FROM evidence_edges WHERE snapshot=? AND source=?
+        SELECT target AS id,relation FROM evidence_edges WHERE snapshot=? AND source=?
         UNION
-        SELECT source AS id FROM evidence_edges WHERE snapshot=? AND target=?
+        SELECT source AS id,relation FROM evidence_edges WHERE snapshot=? AND target=?
       ) neighbors ON neighbors.id=n.id
-      WHERE n.snapshot=? ORDER BY n.weight DESC,n.id LIMIT 6
+      WHERE n.snapshot=? GROUP BY n.id ORDER BY n.weight DESC,n.id LIMIT 6
     `)
     function related(row) {
       const seen=new Set([row.id])
       const hits=[]
       const neighbors=id=>connections.all(row.snapshot,id,row.snapshot,id,row.snapshot)
-      const add=(neighbor,distance)=>{
+      const add=(neighbor,distance,via)=>{
         if (seen.has(neighbor.id) || hits.length>=5) return
         seen.add(neighbor.id)
-        hits.push({...neighbor,distance})
+        hits.push({...neighbor,distance,via})
       }
       const direct=neighbors(row.id)
-      for (const item of direct) add(item,1)
+      for (const item of direct) add(item,1,row.id)
       for (const item of direct) {
         if (hits.length>=5) break
-        for (const next of neighbors(item.id)) add(next,2)
+        for (const next of neighbors(item.id)) add(next,2,item.id)
       }
       return hits
     }
@@ -199,9 +216,12 @@ export class EvidenceIndex {
       JOIN evidence_snapshots s ON h.digest=s.digest
       WHERE s.revision=? AND s.run<>? ORDER BY s.run,s.scope LIMIT 5
     `)
-    return {matches:matches.map(row=>({
+    const resolved=matches.map(row=>({
       ...row,related:related(row),
       sameRevision:sameRevision.all(row.revision,row.run),
-    }))}
+    }))
+    const cited=resolved.slice(0,5).map(({id,text,citation,revision,run,scope,observedAt})=>
+      ({id,text,citation,revision,run,scope,observedAt}))
+    return {matches:resolved,handover:{status:cited.length?'cited-records':'no-evidence',records:cited}}
   }
 }

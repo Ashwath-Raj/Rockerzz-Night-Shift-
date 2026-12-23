@@ -36,7 +36,7 @@ async function run([command,value,extra]) {
       assert.ok(stat.size<=65536,'Approval plan is too large')
       const plan=validatePlan(JSON.parse(readFileSync(value,'utf8')))
       const observed=await readSandboxCharge(stripe,plan.charge)
-      const summary=store.save(plan,observed)
+      const summary=store.save(plan,observed,{mode:'stripe-sandbox-api'})
       console.log(JSON.stringify(summary,null,2))
       if (summary.status==='held') process.exitCode=1
       return

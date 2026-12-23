@@ -4,9 +4,11 @@ import react from '@vitejs/plugin-react'
 import { evidencePlugin } from './engine/projection.mjs'
 // @ts-expect-error Node module without type declarations
 import { platformEvidencePlugin } from './engine/platform/evidence-api.mjs'
+// @ts-expect-error Node module without type declarations
+import { runtimePlugin } from './engine/platform/runtime-api.mjs'
 
 export default defineConfig({
-  plugins: [react(), evidencePlugin(), platformEvidencePlugin()],
+  plugins: [react(), evidencePlugin(), platformEvidencePlugin(), runtimePlugin()],
   envDir: false,
   server: {
     fs: {

@@ -81,6 +81,7 @@ export function qualifyingEvidence(root, result = root.read('result.json')) {
 
 export function closeRun(root, progress, result) {
   if (root.has('result.json')) throw new Error('Run already closed')
+  if (root.has('stop.json') && result.qualified) result={...result,status:'operator-stop',qualified:false}
   assert.equal(result.qualified,result.status === 'window-complete')
   assert.equal(result.rounds,progress.rounds)
   assert.equal(result.checked,progress.checked)
@@ -159,8 +160,12 @@ async function interval(root, ctx, release, resumed, progress) {
     }
     catch { reading = observe({...start, ac:false}) }
   }
+  const stopped = () => {
+    if (root.has('stop.json')) reading.fault ||= 'operator-stop'
+  }
   const poll = () => {
     tick()
+    stopped()
     if (reading.fault) throw new Error(reading.fault)
   }
   const timer = setInterval(tick,1000)
@@ -174,6 +179,7 @@ async function interval(root, ctx, release, resumed, progress) {
       if (Object.values(progress.cursor).every(c => c === partitions)) { status='exhausted'; break }
       progress = await cycle(root,ctx,progress,poll)
       tick()
+      stopped()
       status = outcome(reading,progress,{smoke,resumed,campaign})
       if (progress.rounds%10 === 0 && status === 'running')
         root.write('report.md',report(progress,{id:ctx.id,status,revision:source.commit,...reading}))
@@ -189,6 +195,7 @@ async function interval(root, ctx, release, resumed, progress) {
       }
       assert.deepEqual(reconcile(root,ctx),progress)
       tick()
+      stopped()
       status = reading.fault || status
     }
   } catch (error) {
@@ -202,6 +209,7 @@ async function interval(root, ctx, release, resumed, progress) {
   let last
   try { last = sample(root,env) } catch { last = {...start, ac:false} }
   reading = observe(last)
+  stopped()
   root.log('interval.sampled',last)
   if (reading.fault) status = reading.fault
   return closeRun(root,progress,{id:ctx.id, status, revision:source.commit, release:digest,
@@ -211,6 +219,7 @@ async function interval(root, ctx, release, resumed, progress) {
 
 export async function overnight(root, id, resumed, target) {
   if (root.has('result.json')) throw new Error('Run already closed')
+  if (root.has('stop.json')) throw new Error('Operator stop requested')
   const saved = resumed && root.read('release.json')
   const release = await buildRelease(resumed ? saved.manifest.target : target)
   const {manifest,digest} = release

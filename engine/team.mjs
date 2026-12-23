@@ -14,11 +14,22 @@ export function role(id, instructions, field, options) {
   return {id, instructions, field, options}
 }
 
-function register(role, log, providers, guard, cloud) {
+function register(role, log, providers, guard, cloud, policy) {
   const {id, field, instructions, options} = role
   const schema = {type:'object', properties:{[field]:{type:'string',enum:options}},
     required:[field], additionalProperties:false}
-  const provider = cloud ? hostedProvider(role,schema,guard,log) : new OllamaChatProvider({
+  const provider = policy ? {
+    id,supports:['text'],requestModel:'local-rules-v1',
+    async generate({tools,signal}) {
+      assert.equal(tools.length,0)
+      signal?.throwIfAborted()
+      guard()
+      const selected=policy(role)
+      assert.ok(options.includes(selected),'Local policy selected an unavailable option')
+      log('agent.request',{role:id,model:'local-rules-v1',provider:'local-policy'})
+      return {content:JSON.stringify({[field]:selected})}
+    },
+  } : cloud ? hostedProvider(role,schema,guard,log) : new OllamaChatProvider({
     id, model, baseUrl:'http://127.0.0.1:11434', think:false, numCtx:16384,
     options:{temperature:0, seed:42, num_predict:96}, totalTimeoutMs:agentTimeoutMs,
     format:schema,
@@ -94,14 +105,14 @@ export function validateCheckpoint(saved, input, sequence) {
   return saved
 }
 
-export async function runTeam(state, name, input, sequence, guard = () => {}, cloud = false) {
+export async function runTeam(state, name, input, sequence, guard = () => {}, cloud = false, policy) {
   const tools = new ToolRegistry()
   const providers = new ProviderRegistry()
   const agents = []
   const steps = [inputStep()]
   for (const node of sequence) {
     if (node.role) {
-      const agent = register(node.role, state.log, providers, guard, cloud)
+      const agent = register(node.role, state.log, providers, guard, cloud, policy)
       agents.push(agent)
       steps.push(agentStep(node.id, agent, {input:node.prompt}))
     } else {

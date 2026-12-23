@@ -65,9 +65,9 @@ export function reconcile(plan,observed) {
 export class SandboxLedger {
   #db
 
-  constructor(path) {
-    this.#db=new DatabaseSync(path,{timeout:3000})
-    this.#db.exec(`
+  constructor(path,{readOnly=false}={}) {
+    this.#db=new DatabaseSync(path,{readOnly,timeout:3000})
+    if (!readOnly) this.#db.exec(`
       CREATE TABLE IF NOT EXISTS sandbox_events (
         id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, record TEXT NOT NULL, received_at TEXT NOT NULL
       ) STRICT;
@@ -89,7 +89,8 @@ export class SandboxLedger {
     return {accepted:true,duplicate:changes===0,id:record.id}
   }
 
-  save(plan,observed) {
+  save(plan,observed,{mode='synthetic-test'}={}) {
+    assert.ok(['stripe-sandbox-api','synthetic-test'].includes(mode),'Unknown reconciliation source')
     const verification=reconcile(plan,observed)
     const refundIds=new Set(observed.refunds.map(row=>row.refund))
     const webhookRefunds=this.#db.prepare(`
@@ -100,12 +101,25 @@ export class SandboxLedger {
       .map(row=>({...row,reason:'webhook-refund-missing-from-snapshot'}))
     const result={...verification,status:missing.length?'held':verification.status,
       issues:[...verification.issues,...missing]}
-    const summary={plan,observed,result}
+    const summary={plan,observed,result,mode}
     const digest=fingerprint(summary)
     this.#db.prepare('INSERT INTO sandbox_reconciliations VALUES (?,?,?,?) ON CONFLICT(digest) DO NOTHING')
       .run(digest,plan.charge,canonical(summary),new Date().toISOString())
     const {observed_at:observedAt}=this.#db.prepare('SELECT observed_at FROM sandbox_reconciliations WHERE digest=?').get(digest)
     return {digest,observedAt,...result}
+  }
+
+  dashboard() {
+    const events=this.#db.prepare(`SELECT record,received_at AS receivedAt
+      FROM sandbox_events ORDER BY rowid DESC LIMIT 50`).all()
+    const reviews=this.#db.prepare(`SELECT digest,charge,report,observed_at AS observedAt
+      FROM sandbox_reconciliations ORDER BY rowid DESC LIMIT 30`).all()
+    return {counts:this.counts(),events:events.map(({record,receivedAt})=>({...JSON.parse(record),receivedAt})),
+      reconciliations:reviews.map(({digest,charge,report,observedAt})=>{
+        const {result,observed,mode='unrecorded'}=JSON.parse(report)
+        return {digest,charge,observedAt,mode,status:result.status,oracle:result.oracle.status,
+          issues:result.issues,refunds:observed.refunds,capture:observed.capture,currency:observed.currency}
+      })}
   }
 
   counts() {

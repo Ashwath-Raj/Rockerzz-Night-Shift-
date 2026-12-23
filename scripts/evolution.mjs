@@ -4,6 +4,7 @@ import { lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { EvolutionStore } from '../engine/evolution/control.mjs'
 import { checkHoldout, evaluatorIdentity, family, protocol } from '../engine/evolution/evaluate.mjs'
+import { workerEvidenceFor } from '../engine/platform/release-evidence.mjs'
 import { signed } from '../engine/evolution/contracts.mjs'
 import { directory } from '../engine/files.mjs'
 import { fingerprint } from '../engine/identity.mjs'
@@ -38,12 +39,15 @@ function run(store, role, [a,b,c,d,e,f]) {
       config:{priority:'same'},reviewer:c, publicKey:readFileSync(d,'utf8'),holdout:fingerprint(checkHoldout(JSON.parse(privateText(e))))})
     case 'status': return store.status()
     case 'audit': return store.audit()
+    case 'evaluate-linked':
     case 'evaluate': {
       const state=store.status()
       const holdout=checkHoldout(JSON.parse(privateText(c)))
+      const source=sourceRevision()
       const payload={schema:1,proposal:a,family,repository:state.repository,environment:state.environment,
-        parent:state.head,source:sourceRevision(),config:{priority:b},
+        parent:state.head,source,config:{priority:b},
         holdout:fingerprint(holdout),protocol,evaluator:evaluatorIdentity()}
+      if (role==='evaluate-linked') payload.support=workerEvidenceFor(process.cwd(),{run:d,snapshot:e},source)
       return store.evaluate(payload,holdout)
     }
     case 'evaluate-rollback': {
@@ -53,9 +57,11 @@ function run(store, role, [a,b,c,d,e,f]) {
     case 'review-add': return store.addReviewer(a,readFileSync(b,'utf8'))
     case 'review-request': return store.requestReview({id:a,candidate:b,reviewer:c})
     case 'review-queue': return store.reviewQueue({after:a})
+    case 'sign-review':
     case 'decide': {
       const payload=store.decisionInput({candidate:a,outcome:b,reviewer:c,id:d,rationale:f===undefined?undefined:privateText(f).trim()})
-      return store.decide(signed(payload,createPrivateKey(privateText(e))))
+      const envelope=signed(payload,createPrivateKey(privateText(e)))
+      return role==='sign-review'?envelope:store.decide(envelope)
     }
     case 'admit': return store.admit(a,b)
     case 'resume': return store.resume(a)
@@ -73,7 +79,7 @@ function run(store, role, [a,b,c,d,e,f]) {
 try {
   process.umask(0o077)
   const [role,...args] = process.argv.slice(2)
-  const lengths={keygen:[2],init:[5],status:[0],audit:[0],evaluate:[3],'evaluate-rollback':[3],decide:[5,6],'review-add':[2],'review-request':[3],'review-queue':[0,1],admit:[1,2],
+  const lengths={keygen:[2],init:[5],status:[0],audit:[0],evaluate:[3],'evaluate-linked':[5],'evaluate-rollback':[3],decide:[5,6],'sign-review':[6],'review-add':[2],'review-request':[3],'review-queue':[0,1],admit:[1,2],
     resume:[1],search:[1],pause:[0],'clear-pause':[0],revoke:[1]}
   assert.ok(Object.hasOwn(lengths,role) && lengths[role].includes(args.length),
     'See docs/LOCAL_EVOLUTION.md for commands and arguments')
@@ -85,7 +91,7 @@ try {
       const stat=lstatSync(path,{throwIfNoEntry:false})
       assert.ok(!stat || (stat.isFile() && stat.nlink===1), 'Invalid database path')
     }
-    const store=new EvolutionStore(file)
+    const store=new EvolutionStore(file,Date.now,{verifyEvidence:(support,source)=>workerEvidenceFor(process.cwd(),support,source)})
     try { console.log(JSON.stringify(run(store,role,args),null,2)) }
     finally { store.close() }
   }

@@ -8,25 +8,40 @@ import { sealReceipt, validateReceipt } from './campaign.mjs'
 const workerPath=fileURLToPath(new URL('./partition-worker.mjs',import.meta.url))
 const retryLimit=3
 const leaseMs=30000
+const heartbeatMs=10000
 
-function start({lease,family,part},signal,started) {
+function start({lease,family,part},signal,started,observed) {
   return new Promise((resolve,reject)=>{
     const child=fork(workerPath,[],{env:{},execArgv:[],stdio:['ignore','ignore','ignore','ipc']})
     let received
+    let ready=false
+    let lastSeen=Date.now()
     let lost
     const stop=()=>{
       lost??=new Error('Partition worker lost its lease')
       child.kill('SIGKILL')
     }
     const timer=setTimeout(stop,leaseMs)
+    const heartbeat=setInterval(()=>{
+      if (Date.now()-lastSeen>=heartbeatMs) stop()
+    },1000)
     signal.addEventListener('abort',stop,{once:true})
     child.on('message',message=>{
       if (message?.lease!==lease || received) return stop()
-      received=message
+      if (message.type==='ready' && !ready) {
+        ready=true
+        lastSeen=Date.now()
+        observed('worker.registered',child.pid)
+      } else if (message.type==='heartbeat' && ready) {
+        lastSeen=Date.now()
+        observed('worker.heartbeat',child.pid)
+      } else if (message.type==='result' && ready) received=message
+      else stop()
     })
     child.once('error',error=>{lost=error})
     child.once('close',code=>{
       clearTimeout(timer)
+      clearInterval(heartbeat)
       signal.removeEventListener('abort',stop)
       if (lost || code!==0 || !received) reject(lost??new Error('Partition worker exited before producing a result'))
       else resolve(received.batch)
@@ -72,6 +87,9 @@ export async function runPartitionPool(state,identity,family,parts,{concurrency=
           batch=await start({lease,family,part},controller.signal,pid=>{
             state.log('worker.assigned',{family,part,attempt,workerPid:pid,lease})
             started({family,part,attempt,pid,lease})
+          },(event,pid)=>{
+            try { state.log(event,{family,part,attempt,workerPid:pid,lease}) }
+            catch(error) { controller.abort(error) }
           })
         } catch(error) {
           state.log('worker.lost',{family,part,attempt,lease})

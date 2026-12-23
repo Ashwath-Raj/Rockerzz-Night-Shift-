@@ -104,3 +104,32 @@ test('platform evidence API fences cross-origin and unauthenticated requests',as
     assert.throws(()=>evidencePath(root),/must be private/)
   }
 })
+
+test('evidence type filters, cited handover and Neo4j boundary preserve exact graph identity',async t=>{
+  const {mirrorSnapshot}=await import('../../engine/platform/neo4j-adapter.mjs')
+  const {path}=indexFixture(t)
+  const index=new EvidenceIndex(path)
+  try {
+    const saved=index.ingest(archive)
+    const result=index.search('simulated refund histories',{kind:'verification'})
+    assert.equal(result.matches.length,1)
+    assert.equal(result.handover.records[0].citation,'result.json')
+    assert.equal(result.handover.records[0].revision,archive.revision)
+    assert.ok(result.matches[0].related.every(item=>item.relation && item.via))
+    assert.equal(index.search('simulated refund histories',{worker:'3333'}).handover.status,'no-evidence')
+    assert.throws(()=>index.search('refund',{worker:'not-a-pid'}))
+    const calls=[]
+    let transactions=0
+    const session={async executeWrite(work) {
+      transactions++
+      await work({run:async(cypher,params)=>calls.push({cypher,params})})
+    }}
+    const mirrored=await mirrorSnapshot(index,saved.snapshot,session)
+    assert.deepEqual(mirrored,{id:saved.snapshot,run:archive.run,revision:archive.revision,
+      nodes:archive.nodes.length,edges:archive.edges.length})
+    assert.equal(transactions,1)
+    assert.equal(calls.length,3)
+    assert.equal(calls[1].params.nodes.find(item=>item.id==='qualification-result').reference,'result.json')
+    assert.equal(calls[2].params.edges[0].relation,'pinned-to')
+  } finally { index.close() }
+})

@@ -83,3 +83,23 @@ npm run evolution -- admit shift-restored restore-decision
 ```
 
 Replace `ROLLBACK_CANDIDATE` with the digest printed by the first command. Review the paired results before approving. A successful admission creates a higher release version and preserves the configuration pinned to older shifts. `npm run evolution -- pause` can suspend admissions and resumed work while an incident is being investigated.
+
+## Review from the workbench
+
+Initialize and evaluate through the commands above. Configure distinct evidence and control tokens in `.env.local`. Open **Evolution**, load saved records with the evidence token, then use the control token to enroll reviewer public keys, assign a candidate, apply an emergency hold, revoke access, or admit an eligible release.
+
+The reviewer creates a signed envelope on their local machine using their private key and rationale file.
+
+```bash
+npm run -s evolution -- sign-review CANDIDATE_DIGEST approve REVIEWER DECISION_ID PRIVATE_KEY RATIONALE_FILE
+```
+
+Copy the JSON envelope into **Submit a signed review**. The signing key remains with the reviewer. The store verifies the envelope, assignment, expiry, candidate bytes, revision, and authorization generation before recording a decision. The **Admit an approved release** action only accepts assigned signed approvals.
+
+To bind a saved Omega worker campaign to the candidate, use the exact source checkout that produced it and index the worker archive first.
+
+```bash
+npm run evolution -- evaluate-linked investigation-one lost PATH_TO_PRIVATE_HOLDOUT RUN_ID SNAPSHOT_DIGEST
+```
+
+The paired evaluator still supplies the eligibility result. The candidate digest also binds the worker snapshot at the same source revision. The release controller verifies the original archive and its SQLite snapshot again while checking the signed review and on admission. Removing or altering the archive holds a linked candidate.

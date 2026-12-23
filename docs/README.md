@@ -11,7 +11,7 @@
 | Search verified records from several runs | [Local setup](DEPLOYMENT_GUIDE.md) and [evidence integration](INTEGRATION_GUIDE.md) |
 | Audit the platform implementation | [Baseline](IMPLEMENTATION_BASELINE.md), [traceability](FEATURE_IMPLEMENTATION_TRACEABILITY.md), [architecture](ARCHITECTURE_FINAL.md), and [test evidence](TEST_EVIDENCE.md) |
 | Understand the implementation | [Architecture](design/ARCHITECTURE.md), [product brief](design/PRODUCT.md) and [design index](design/design-index.md) |
-| Review the submission package | [Final checklist](FINAL_SUBMISSION_CHECKLIST.md) |
+| Review the submission package | [Submission readiness](SUBMISSION_READINESS.md) and [final checklist](FINAL_SUBMISSION_CHECKLIST.md) |
 | Try signed approvals and release activation on one machine | [Local evolution runbook](LOCAL_EVOLUTION.md) |
 | See what the code supports and what is still proposed | [Implementation audit](IMPLEMENTATION_AUDIT.md) |
 | Read the original implementation plans and handoffs | [Development history](history/HANDOFF.md) and [state snapshot](history/STATE.md) |

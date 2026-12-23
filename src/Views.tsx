@@ -12,7 +12,7 @@ import {
   money,
 } from './data'
 import { DataState, Empty, StatusText, Title } from './ui'
-import { setQuery, useRoute } from './routing'
+import { exampleHref, setQuery, useRoute } from './routing'
 
 export function Overview() {
   const { query } = useRoute()
@@ -30,7 +30,7 @@ export function Overview() {
           </>
         }
         action={
-          <a href="#report?example=1" className="btn">
+          <a href={exampleHref('#report?example=1')} className="btn">
             Moth report <ArrowRight />
           </a>
         }
@@ -107,7 +107,7 @@ export function Overview() {
           <div className="notice">
             {selected.name} ·{' '}
             {selected.status === 'Running' ? (
-              <a href="#incident">
+              <a href={exampleHref('#incident')}>
                 Investigate {shift.incident} <ArrowRight />
               </a>
             ) : (
@@ -124,7 +124,7 @@ export function Overview() {
               (o) => o.role === role && o.status !== 'Skipped' && o.status !== 'Waiting',
             )!
             return (
-              <a className="record" href={'#execution?op=' + op.id} key={role}>
+              <a className="record" href={exampleHref('execution?op=' + op.id)} key={role}>
                 <div>
                   {role}
                   <small>{op.title}</small>
@@ -137,11 +137,11 @@ export function Overview() {
         <section className="panel pad">
           <h2>Shift notes</h2>
           <h3>Latest event · {recovery.at(-1)!.time} UTC</h3>
-          <a href="#recovery?checkpoint=4">Comparison resumed after interruption</a>
+          <a href={exampleHref('#recovery?checkpoint=4')}>Comparison resumed after interruption</a>
           <h3>Needs attention</h3>
-          <a href="#verification">Cloud evidence missing for {shift.candidate}</a>
+          <a href={exampleHref('#verification')}>Cloud evidence missing for {shift.candidate}</a>
           <h3>Proposed change</h3>
-          <a href="#evolution">{proposal.title}</a>
+          <a href={exampleHref('#evolution')}>{proposal.title}</a>
         </section>
       </div>
     </>
@@ -183,7 +183,7 @@ export function Verification() {
           <a
             className="btn"
             href={
-              '#incident' + (query.get('replay') ? '?' + new URLSearchParams(query.get('replay')!) : '')
+              exampleHref('incident' + (query.get('replay') ? '?' + query.get('replay') : ''))
             }
           >
             Open replay <ArrowRight />
@@ -243,9 +243,9 @@ export function Verification() {
             <div className="detail">
               {detail}{' '}
               {i < 2 ? (
-                <a href={'#incident' + (i ? '?trace=reduced' : '')}>Inspect trace</a>
+                <a href={exampleHref('incident' + (i ? '?trace=reduced' : ''))}>Inspect trace</a>
               ) : i === 2 ? (
-                <a href="#execution?op=OP-04">Inspect rejection</a>
+                <a href={exampleHref('#execution?op=OP-04')}>Inspect rejection</a>
               ) : null}
               {i === checks.length - 1 && (
                 <dl>
@@ -311,11 +311,11 @@ export function Recovery() {
             <dd>{step.record}</dd>
             <dt>{index > 1 ? 'Reused candidate' : 'Saved candidate'}</dt>
             <dd>
-              <a href="#verification">{shift.candidate}</a>
+              <a href={exampleHref('#verification')}>{shift.candidate}</a>
             </dd>
             <dt>Witness</dt>
             <dd>
-              <a href="#incident?trace=reduced">W-014</a>
+              <a href={exampleHref('#incident?trace=reduced')}>W-014</a>
             </dd>
             <dt>Outcome</dt>
             <dd>{index === 4 ? 'Awaiting verdict' : 'Incomplete'}</dd>
@@ -327,14 +327,14 @@ export function Recovery() {
         {operations
           .filter((o) => o.status === 'Completed')
           .map((o) => (
-            <a className="record" key={o.id} href={'#execution?op=' + o.id}>
+            <a className="record" key={o.id} href={exampleHref('execution?op=' + o.id)}>
               <code>{o.id}</code>
               {o.title}
               <code>{o.output}</code>
             </a>
           ))}
         <h3>In flight at interruption</h3>
-        <a href="#execution?op=OP-06">OP-06 · Compare ledgers</a>
+        <a href={exampleHref('#execution?op=OP-06')}>OP-06 · Compare ledgers</a>
       </section>
     </>
   )
@@ -393,7 +393,7 @@ export function Report() {
             <h2>{heading}</h2>
             <div>
               <p>{copy}</p>
-              <a href={'#' + path}>
+              <a href={exampleHref(path)}>
                 {label} <ArrowRight />
               </a>
             </div>
@@ -414,7 +414,7 @@ export function Evolution() {
         <section className="panel pad">
           <h2>Proposed policy</h2>
           <p>{proposal.reason}</p>
-          <a href="#incident?event=EV-06">Evidence · {firstDifference.id}</a>
+          <a href={exampleHref('#incident?event=EV-06')}>Evidence · {firstDifference.id}</a>
           <dl>
             <dt>Parent release</dt>
             <dd>{proposal.parent}</dd>

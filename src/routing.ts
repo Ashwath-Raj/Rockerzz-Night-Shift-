@@ -11,11 +11,21 @@ export function useRoute() {
   return { view: view || 'report', query: new URLSearchParams(search) }
 }
 
+export const sampleViews = new Set(['overview', 'execution', 'incident', 'verification', 'recovery', 'report', 'evolution'])
+
+export function exampleHref(path: string) {
+  const [view, search] = path.replace(/^#/, '').split('?')
+  if (!sampleViews.has(view)) return '#' + path.replace(/^#/, '')
+  const params = new URLSearchParams(search)
+  params.set('example', '1')
+  return '#' + view + '?' + params
+}
+
 export function repairLink(query: URLSearchParams, file?: number) {
   const params = new URLSearchParams()
   if (file !== undefined) params.set('file', String(file))
   if (query.size) params.set('replay', query.toString())
-  return '#verification' + (params.size ? '?' + params : '')
+  return exampleHref('verification' + (params.size ? '?' + params : ''))
 }
 
 export function setQuery(changes: Record<string, string | undefined>, replace = false) {

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Maximize, Minus, Plus, RotateCcw } from 'lucide-react'
 import { operations, shift } from './data'
-import { setQuery, useRoute } from './routing'
+import { exampleHref, setQuery, useRoute } from './routing'
 import { DataState, StatusText, Title } from './ui'
 
 const positions = [
@@ -213,14 +213,14 @@ export function Execution() {
             <dd>
               {selected.next.length
                 ? selected.next.map((id) => (
-                    <a className="next-op" key={id} href={'#execution?op=' + id}>
+                    <a className="next-op" key={id} href={exampleHref('execution?op=' + id)}>
                       {id}
                     </a>
                   ))
                 : 'Terminal'}
             </dd>
           </dl>
-          <a href={selected.id === 'OP-06' ? '#recovery' : '#incident'}>
+          <a href={exampleHref(selected.id === 'OP-06' ? 'recovery' : 'incident')}>
             {selected.id === 'OP-06' ? 'Inspect recovery' : 'Open incident'}
           </a>
         </section>
