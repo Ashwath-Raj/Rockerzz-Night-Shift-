@@ -14,6 +14,7 @@
     "test:refunds": "node --test tests/refunds/*.test.mjs",
     "test:night": "node --test tests/night/contracts.mjs tests/night/*.test.mjs",
     "demo:refunds": "node tests/refunds/demo.mjs",
+    "demo:contracts": "node engine/contract-replays.mjs",
     "cloud": "node --env-file-if-exists=.env.local engine/repair.mjs --cloud",
     "night": "node --env-file-if-exists=.env.local engine/night.mjs",
     "repair": "node --env-file-if-exists=.env.local engine/repair.mjs",

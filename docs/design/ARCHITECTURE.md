@@ -138,6 +138,8 @@ The [campaign runner](../../engine/night.mjs) is a separate path. It selects par
 
 ### Target search and repair
 
+Run `npm run demo:contracts` for the bounded [inventory and delivery replays](../../engine/contract-replays.mjs). They compare the defective and repaired traces for cancellation and outbox redelivery. They are local reference cases alongside the refund workflow.
+
 **Illustrative witness.** A payment is captured. Cancellation creates one entitlement. The refund commits. Its acknowledgement disappears. Delivery repeats. An affected service records a second refund. The correct service recognizes the entitlement even if the delivery ID changes. The workbench compares ledger effects after each step. Label seeded failures explicitly.
 
 | Contract | Exploration | Independent oracle |
