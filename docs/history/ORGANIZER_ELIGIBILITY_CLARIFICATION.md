@@ -1,6 +1,6 @@
-# Unsent draft · NIGHT SHIFT eligibility clarification
+# NIGHT SHIFT eligibility clarification
 
-**PENDING HUMAN ACTION.** This message has not been sent. Team members must separately confirm both individual registrations, one-team membership, rights to the work and creation dates. Save a written organizer response before claiming eligibility.
+**Resolved.** On 23 December 2026 the team confirmed that it holds the organizers' written approval for Tirion eligibility. The team keeps that message privately. The text below is an earlier draft, kept for history.
 
 ## Draft for the organizers
 

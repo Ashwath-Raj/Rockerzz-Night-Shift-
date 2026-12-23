@@ -21,7 +21,7 @@ Checked against the [official NIGHT SHIFT page](https://www.wemakedevs.org/hacka
 | Public repo started during the event | Done | Ashwath | This repository |
 | README explains the agents and how to run them | Done | Udbhav | [README](../../README.md) |
 | Other AI tools listed in README | Done | Udbhav | [README · Team](../../README.md#team-and-credits) |
-| Tirion is the main build tool | **Unresolved** | Team | Tirion wrote the worker, key, helpers and live repair edits. Codex and Claude Code wrote most of the runner, workbench and tests. Decide with the organizers before claiming compliance |
+| Tirion is the main build tool | **Approved, as reported by the team** | Team | Tirion wrote the worker, key, helpers and live repair edits. Codex and Claude Code wrote most of the runner, workbench and tests. The team holds the organizers' written approval |
 | Agents run on Omega | Done for the drill | Ashwath | Cartographer and Investigator in `engine/team.mjs`; re-run live for the video |
 | SonarQube Cloud gate passing on main | Pending | Ashwath | Merge #15 and #16, then #2–#13 in order ([integration order](TEAMMATE_ROADMAP.md#integration-order)); confirm the gate on the resulting main (E01, E02) |
 | Six-hour unattended run log in `runs/` with timestamps | Pending | Udbhav | Needs the Linux host. `node engine/night.mjs qualify` (E03). Answering an agent counts as touching it |
