@@ -24,7 +24,7 @@ https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-
 
 https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main
 
-[Passing quality gate on main commit `6851895`](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158572089570)
+[Passing quality gate on main commit `2d91cab`](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158609045407), with 0 open issues
 
 ### 5. Run log
 
@@ -40,9 +40,11 @@ ProofShift investigates duplicate refunds after a lost acknowledgement. Omega’
 
 Select **Better — Omega agents also read SonarQube results and act on them**.
 
+Evidence: the Cartographer receives the SonarQube result for main in its prompt, and a failed gate stops the run before any agent starts. Separately, SonarQube found an issue on main, Tirion fixed it, and SonarQube passed [PR #37](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/37) before it was merged. That fix was a direct Tirion session and was not started by an Omega agent.
+
 ### 8. What did you like about Tirion, and what would you improve?
 
-Tirion was reliable with a hosted model. With Gemini 3.1 Flash-Lite it wrote the refund fix and a regression test on the first try, in about 29 and 4 seconds. Earlier, SonarQube failed our PR #1 with three security issues. Tirion wrote the URL validation helper used in the fix, and the gate then passed with zero new issues.
+Tirion was reliable with a hosted model. With Gemini 3.1 Flash-Lite it wrote the refund fix and a regression test on the first try, in about 29 and 4 seconds. Earlier, SonarQube failed our PR #1 with three security issues. Tirion wrote the URL validation helper used in the fix, and the gate then passed with zero new issues. Today it also fixed a SonarQube finding on main (PR #37) on the first try.
 
 It struggled with a small local model (Gemma 4 on a laptop CPU). On 22 December, 9 of 12 attempts at a one-line fix hit our 210-second limit. In several, Tirion had already changed the file, then a tool call was denied and it kept going until time ran out.
 
