@@ -1,6 +1,6 @@
 # ProofShift submission readiness
 
-The consolidation starts from PR #32 at `4e0b3abfa0f9310e89e80c0ad4f437dfefcaba5e`. The original qualified archive remains tied to `63d040775896c0d03a11699c0ae8b38454aaa537`. It is available through the published Moth report and can be verified with `npm run evidence`. The small local campaign below does not qualify for the six-hour submission window.
+The submission branch started from PR #32 at `4e0b3abfa0f9310e89e80c0ad4f437dfefcaba5e`. The original qualified archive remains tied to `63d040775896c0d03a11699c0ae8b38454aaa537`. It is available through the published Moth report and can be verified with `npm run evidence`. The small local campaign below does not qualify for the six-hour submission window.
 
 ## Run the local submission walkthrough
 

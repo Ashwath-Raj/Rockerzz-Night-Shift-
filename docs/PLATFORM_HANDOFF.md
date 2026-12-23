@@ -1,13 +1,13 @@
 # ProofShift team handoff
 
-The integration branch brings together persistent Moth evidence search, assigned local approvals, reviewed local rollback, worker recovery and a Stripe sandbox reconciliation adapter. The baseline and evidence notes identify which pieces were exercised. [Implementation traceability](FEATURE_IMPLEMENTATION_TRACEABILITY.md) · [Verification](TEST_EVIDENCE.md)
+The consolidated checkout brings together persistent Moth evidence search, assigned local approvals, reviewed local rollback, worker recovery and a Stripe sandbox reconciliation adapter. The baseline and evidence notes identify which pieces were exercised. [Implementation traceability](FEATURE_IMPLEMENTATION_TRACEABILITY.md) · [Verification](TEST_EVIDENCE.md)
 
 ## Try the workbench on Windows, macOS or Linux
 
-Use Git and Node.js 24.21.0. Use the branch under review to try these additions while they are awaiting merge.
+Use Git and Node.js 24.21.0. Use GitHub `main` after the consolidation PR merges. Reviewers can use the PR head before that point.
 
 ```sh
-git clone --branch codex/platform-integration --single-branch https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git ProofShift
+git clone --branch main --single-branch https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git ProofShift
 cd ProofShift
 npm ci --ignore-scripts
 npm run evidence
