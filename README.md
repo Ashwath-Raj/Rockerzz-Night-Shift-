@@ -164,6 +164,9 @@ flowchart TB
     class C,I,K omega;
     class T,V,M,P proof;
     class X stop;
+    style FIND fill:transparent,stroke:#c25526
+    style FIX fill:transparent,stroke:#187560
+    style DAY fill:transparent,stroke:#187560
 ```
 
 | Tool | Its job here | Where |
@@ -197,15 +200,15 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A["A fix is ready"] --> B{"Does every approved refund<br/>post exactly once?"}
+    A["A fix is ready"] --> B["Does every approved refund post exactly once?"]
     B -->|"no"| NO["❌ Rejected"]
-    B -->|"yes"| C{"Does the bug come back<br/>when the fix is removed?"}
+    B -->|"yes"| C["Does the bug come back when the fix is removed?"]
     C -->|"no"| NO
-    C -->|"yes"| D{"Does a deliberately<br/>wrong fix get caught?"}
+    C -->|"yes"| D["Does a deliberately wrong fix get caught?"]
     D -->|"no"| NO
-    D -->|"yes"| E{"Did SonarQube pass<br/>this exact version?"}
+    D -->|"yes"| E["Did SonarQube pass this exact version?"]
     E -->|"no"| NO
-    E -->|"yes"| F{"Did a person<br/>approve it?"}
+    E -->|"yes"| F["Did a person approve it?"]
     F -->|"no"| NO
     F -->|"yes"| OK["✅ Merge"]
 
@@ -224,7 +227,7 @@ The first three checks run inside ProofShift. SonarQube and the final approval h
 We left Omega alone for **6 hours, 2 minutes and 5 seconds** on 22 December 2026. It finished **448 campaigns** and checked **493,265,664 simulated refund histories** against our existing fix. Nobody touched it.
 
 ```mermaid
-%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#187560'}}}}%%
+%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#2a9d7c'}}}}%%
 xychart-beta
     title "Refund histories checked, in millions"
     x-axis "Hours since the start" [0, 1, 2, 3, 4, 5, 6]
