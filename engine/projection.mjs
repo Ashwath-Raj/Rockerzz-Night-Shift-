@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { allowedClient } from './loopback.mjs'
 import { sanitized } from './redact.mjs'
 import { summarize } from './moth.mjs'
 import { propose } from './proposal.mjs'
@@ -206,7 +207,7 @@ export function readRun(runId, root = process.cwd(), now = Date.now()) {
 // Vite plugin: GET /api/evidence/runs and /api/evidence/runs/:id only.
 export function evidencePlugin(root = process.cwd()) {
   const handler = (req, res, next) => {
-    const url = new URL(req.url, 'http://local')
+    const url = new URL('http://local'+(req.url?.startsWith('/')?req.url:'/'))
     if (!url.pathname.startsWith('/api/evidence/')) return next()
     const send = (code, body) => {
       res.statusCode = code
@@ -214,6 +215,7 @@ export function evidencePlugin(root = process.cwd()) {
       res.setHeader('cache-control', 'no-store')
       res.end(JSON.stringify(body))
     }
+    if (!allowedClient(req)) return send(403, {error:'use the local loopback server'})
     if (req.method !== 'GET') return send(405, {error:'read-only'})
     try {
       if (url.pathname === '/api/evidence/runs') return send(200, {runs:listRuns(root)})

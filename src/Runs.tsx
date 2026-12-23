@@ -2,10 +2,10 @@ import { Published } from './Published'
 import { useEffect, useState } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Empty, Title } from './ui'
-import { setQuery, useRoute } from './routing'
+import { exampleHref, setQuery, useRoute } from './routing'
 
 type Scalar = string | number | boolean | null
-type Event = { at: string | null; event: string; pid?: number; detail: Record<string, Scalar> }
+type Event = { at: string | null; line?: number; event: string; pid?: number; detail: Record<string, Scalar> }
 type Run = {
   id: string
   kind: string
@@ -18,6 +18,7 @@ type Run = {
   start?: { at?: string; release?: string; revision?: string }
   progress?: { rounds?: number; checked?: number; cursor?: Record<string, number>; next?: string }
   result?: Record<string, Scalar>
+  main?: Record<string, Scalar>
   gates?: { main?: Record<string, Scalar>; candidate?: Record<string, Scalar> }
   campaigns?: number
   task?: { owner?: string; scope?: string[]; maxAttempts?: number; createdAt?: string }
@@ -43,12 +44,12 @@ type Run = {
 }
 type Load<T> = { state: 'loading' | 'ready' | 'error' | 'missing'; data?: T }
 
-function useJson<T>(url: string | null, version: number): Load<T> {
+export function useJson<T>(url: string | null, version: number): Load<T> {
   const [load, setLoad] = useState<Load<T>>({ state: 'loading' })
   useEffect(() => {
     if (!url) return
     let live = true
-    setLoad({ state: 'loading' })
+    setLoad(previous => ({ state: 'loading', data: previous.data }))
     fetch(url, { cache: 'no-store' })
       .then(async (r) => {
         if (!live) return
@@ -89,6 +90,11 @@ function Fields({ rows }: { rows: [string, Scalar | undefined][] }) {
   )
 }
 
+export type RunSection = 'overview' | 'execution' | 'incident' | 'verification' | 'recovery'
+const sectionLabels: Record<RunSection, string> = {
+  overview: 'Shift overview', execution: 'Execution', incident: 'Investigations',
+  verification: 'Repair and verification', recovery: 'Recovery history',
+}
 type Check = [string, string, string]
 function checks(run: Run): Check[] {
   const ok = run.integrity === 'verified'
@@ -116,18 +122,22 @@ function checks(run: Run): Check[] {
 }
 const checkClass = (state: string) => state === 'verified' ? 'completed' : state === 'failed' ? 'failed' : 'held'
 
-function Detail({ id, version }: { id: string; version: number }) {
+function Detail({ id, version, section }: { id: string; version: number; section?: RunSection }) {
   const load = useJson<Run>('/api/evidence/runs/' + encodeURIComponent(id), version)
   if (load.state === 'loading') return <Empty>Loading {id}…</Empty>
   if (load.state !== 'ready' || !load.data || load.data.id !== id)
     return <Empty>{load.state === 'missing' ? 'This run could not be found.' : 'Unable to read this run.'}</Empty>
   const run = load.data
   const r = run.result ?? {}
+  const timeline = (run.timeline ?? []).filter(event => section !== 'recovery' ||
+    /resume|recovery|checkpoint|interrupt|worker.exit/.test(event.event))
+  const show = (name: RunSection) => !section || section === name
   return (
     <div className="panel">
       <div className="bar">
         <h2>{run.id}</h2>
         <a className="btn" href={'#report?run=' + encodeURIComponent(run.id)}>Open Moth report</a>
+        {section && <a className="btn" href={'#runs?run=' + encodeURIComponent(run.id)}>All run evidence</a>}
         <span className="status held">
           {label[run.state] ?? run.state}
         </span>
@@ -165,7 +175,13 @@ function Detail({ id, version }: { id: string; version: number }) {
           ]}
         />
       )}
+      {show('verification') && <>
       <h3>Checks</h3>
+      {run.main && <Fields rows={[
+        ['Starting main SonarQube decision', run.main.decision],
+        ['Analysed source revision', run.main.sha],
+        ['Observed at (UTC)', run.main.observedAt],
+      ]} />}
       <div className="table-scroll">
         <table className="checks">
           <thead>
@@ -188,7 +204,9 @@ function Detail({ id, version }: { id: string; version: number }) {
           </tbody>
         </table>
       </div>
-      {!!run.graph?.length && (
+      </>}
+      {(show('execution') || show('recovery')) && !run.graph?.length && <p>No Omega checkpoint graph was saved.</p>}
+      {(show('execution') || show('recovery')) && !!run.graph?.length && (
         <>
           <h3>Recorded Omega steps</h3>
           <ol className="steps">
@@ -202,7 +220,7 @@ function Detail({ id, version }: { id: string; version: number }) {
           </ol>
         </>
       )}
-      {run.diffs?.map((d) => (
+      {show('verification') && run.diffs?.map((d) => (
         <section key={d.file} className="candidate">
           <h3>Candidate · {d.file}</h3>
           <div className="code-pair">
@@ -217,7 +235,8 @@ function Detail({ id, version }: { id: string; version: number }) {
           </div>
         </section>
       ))}
-      {run.ledger && (
+      {show('incident') && !run.ledger && <p>No verified incident ledger is available for this run.</p>}
+      {show('incident') && run.ledger && (
         <details>
           <summary>Verified refund ledger</summary>
           <p>Replay of this run’s saved witness. Approved refunds totaled {fmt(run.ledger.approved)} cents.</p>
@@ -238,7 +257,7 @@ function Detail({ id, version }: { id: string; version: number }) {
           </div>
         </details>
       )}
-      {run.proposal && (
+      {show('incident') && run.proposal && (
         <>
           <h3>Improvement proposal · {run.proposal.activated ? 'Active' : 'Inactive'}</h3>
           <Fields
@@ -260,7 +279,9 @@ function Detail({ id, version }: { id: string; version: number }) {
           />
         </>
       )}
-      <h3>Event log · last {run.timeline?.length ?? 0}</h3>
+      {(show('execution') || show('recovery') || show('incident')) && <>
+      <h3>{section === 'recovery' ? 'Recorded checkpoint and recovery events' : 'Event log'} · {timeline.length} records</h3>
+      {!timeline.length && <p>No matching events were saved.</p>}
       <div className="table-scroll events">
         <table>
           <thead>
@@ -271,10 +292,10 @@ function Detail({ id, version }: { id: string; version: number }) {
             </tr>
           </thead>
           <tbody>
-            {[...(run.timeline ?? [])].reverse().map((e, i) => (
+            {[...timeline].reverse().map((e, i) => (
               <tr key={i}>
                 <td>{e.at?.slice(11, 19) ?? '—'}</td>
-                <td>{e.event}</td>
+                <td>{e.event}{e.line ? <small> · events.jsonl#L{e.line}</small> : null}</td>
                 <td className="detail">
                   {Object.entries(e.detail)
                     .map(([k, v]) => k + '=' + short(v))
@@ -285,15 +306,18 @@ function Detail({ id, version }: { id: string; version: number }) {
           </tbody>
         </table>
       </div>
+      </>}
     </div>
   )
 }
 
-export function Runs() {
+export function Runs({ section }: { section?: RunSection } = {}) {
   const { query } = useRoute()
   const [version, setVersion] = useState(0)
   const list = useJson<{ runs: Run[] }>('/api/evidence/runs', version)
   const selected = query.get('run')
+  const rows = list.data?.runs ?? []
+  const visibleRuns = section === 'incident' ? rows.filter(run => run.kind === 'repair') : rows
   return (
     <>
       <Title
@@ -304,9 +328,18 @@ export function Runs() {
           </button>
         }
       >
-        Run evidence
+        {section ? sectionLabels[section] : 'Run evidence'}
       </Title>
       {!selected && <a className="btn" href="#report">Published qualification · 22 Dec · Moth report</a>}
+      {section === 'overview' && <a className="btn" href={exampleHref('overview')}>Open example replay</a>}
+      {section === 'execution' && <a className="btn" href="#workers">Worker rehearsals</a>}
+      {section === 'incident' && <a className="btn" href="#payments">Stripe sandbox ledger</a>}
+      {section === 'overview' && list.state === 'ready' && <Fields rows={[
+        ['Saved campaigns', rows.filter(run => run.kind !== 'repair').length],
+        ['Saved repairs', rows.filter(run => run.kind === 'repair').length],
+        ['Runs with recent activity', rows.filter(run => run.state === 'active').length],
+        ['Verified closed runs', rows.filter(run => run.integrity === 'verified').length],
+      ]} />}
       {list.state === 'loading' && <Empty>Loading runs…</Empty>}
       {(list.state === 'error' || list.state === 'missing') && (
         <Empty>
@@ -315,13 +348,13 @@ export function Runs() {
           <p>Run npm run dev or npm run preview from the repository. The demo pages still work.</p>
         </Empty>
       )}
-      {list.state === 'ready' && !list.data?.runs.length && (
+      {list.state === 'ready' && !visibleRuns.length && (
         <Empty>
-          <h2>No local campaigns or repairs yet.</h2>
+          <h2>{section === 'incident' ? 'No saved repair investigations.' : 'No local campaigns or repairs yet.'}</h2>
           <p>The published report is available above. Recording rehearsals stay in .proofshift/recordings.</p>
         </Empty>
       )}
-      {list.state === 'ready' && !!list.data?.runs.length && (
+      {list.state === 'ready' && !!visibleRuns.length && (
         <>
           <div className="panel">
             <div className="table-scroll">
@@ -336,7 +369,7 @@ export function Runs() {
                   </tr>
                 </thead>
                 <tbody>
-                  {list.data.runs.map((run) => (
+                  {visibleRuns.map((run) => (
                     <tr key={run.id} aria-selected={run.id === selected}>
                       <td>
                         <button onClick={() => setQuery({ run: run.id })}>{run.id}</button>
@@ -351,9 +384,10 @@ export function Runs() {
               </table>
             </div>
           </div>
-          {selected && <Detail key={selected} id={selected} version={version} />}
+          {!selected && section && <p>Select a saved run to inspect its recorded evidence.</p>}
         </>
       )}
+      {list.state === 'ready' && selected && <Detail key={selected} id={selected} version={version} section={section} />}
     </>
   )
 }

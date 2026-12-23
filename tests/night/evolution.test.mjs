@@ -43,7 +43,7 @@ function fixture(t) {
     const input=store.decisionInput({candidate,reviewer:'developer',id,outcome})
     return signed(input,keys.privateKey)
   }
-  return {store,parent,payload,holdout,evaluate,decision,open,file,now,advance:()=>{now+=1000000}}
+  return {store,parent,payload,holdout,evaluate,decision,open,file,now,keys,advance:(ms=1000000)=>{now+=ms}}
 }
 
 test('approval waits for new admission and persists exactly once across connections',t=>{
@@ -131,4 +131,97 @@ test('concurrent admissions with two approvals for one parent advance the releas
   assert.equal(receipt.version,1)
   assert.equal(store.status().head,receipt.release)
   assert.equal(store.resume(receipt.shift).release,receipt.release)
+})
+
+test('queued review persists assignment and binds signed rationale to source and admission',t=>{
+  const {store,parent,evaluate,decision,open,keys}=fixture(t)
+  const {candidate,body}=evaluate('queued')
+  const legacy=decision(candidate)
+  const other=generateKeyPairSync('ed25519')
+  store.addReviewer('other',other.publicKey.export({type:'spki',format:'pem'}))
+  const assignment={id:'review-one',reviewer:'developer',candidate}
+  const request=store.requestReview(assignment)
+  assert.deepEqual(store.requestReview(assignment),request)
+  assert.throws(()=>store.requestReview({...assignment,reviewer:'other'}),/Conflicting review request ID/)
+  assert.throws(()=>store.decide(legacy),/requires signed rationale/)
+
+  const fields={id:'queue-approved',outcome:'approve',reviewer:'developer',candidate,rationale:'Reviewed the exact replay and resource limits.'}
+  assert.throws(()=>store.decisionInput({...fields,reviewer:'other'}),/assigned to another/)
+  const payload=store.decisionInput(fields)
+  assert.equal(payload.source,body.source)
+  assert.equal(payload.evaluation,body.evaluation)
+  assert.throws(()=>store.decide(signed({...payload,source:'f'.repeat(40)},keys.privateKey)),/source changed/)
+  assert.throws(()=>store.decide(signed(payload,other.privateKey)),/Unexpected signing key/)
+  const envelope=signed(payload,keys.privateKey)
+  assert.throws(()=>store.decide({...envelope,payload:{...payload,rationale:'Modified after signing'}}),/Invalid signature/)
+  assert.equal(store.decide(envelope),fields.id)
+  assert.equal(store.decide(envelope),fields.id)
+
+  const reopened=open()
+  assert.equal(reopened.status().head,parent)
+  assert.equal(reopened.reviewQueue()[0].state,'approve')
+  assert.equal(reopened.reviewQueue()[0].decision.rationale,fields.rationale)
+  assert.equal(reopened.reviewQueue()[0].canAdmit,true)
+  assert.equal(reopened.admit('new-shift',fields.id).release,candidate)
+  assert.equal(reopened.reviewQueue()[0].state,'activated')
+  assert.equal(reopened.reviewQueue()[0].canAdmit,false)
+})
+
+test('queued revision request and revoked or expired approval prevent admission',t=>{
+  const {store,evaluate,keys,advance}=fixture(t)
+  function queue(proposal) {
+    const {candidate}=evaluate(proposal)
+    store.requestReview({id:'review-'+proposal,candidate,reviewer:'developer'})
+    return (outcome,id=proposal)=>signed(store.decisionInput({id,candidate,outcome,
+      reviewer:'developer',rationale:'Reviewed the recorded evidence.'}),keys.privateKey)
+  }
+  const one=queue('one')
+  const two=queue('two')
+  const three=queue('three')
+  store.decide(one('approve'))
+  store.decide(one('revise','revise-one'))
+  assert.throws(()=>store.admit('blocked','one'),/needs revision/)
+  assert.throws(()=>store.decide(one('approve','retry-one')),/Submit a new proposal/)
+  assert.equal(store.reviewQueue()[0].state,'revise')
+  store.decide(two('approve'))
+  advance()
+  assert.equal(store.reviewQueue()[1].canAdmit,false)
+  assert.throws(()=>store.admit('expired','two'),/expired/)
+  store.decide(three('approve'))
+  store.restrict('revoke','developer')
+  assert.equal(store.reviewQueue()[2].canAdmit,false)
+  assert.throws(()=>store.admit('revoked','three'),/Stale/)
+})
+
+test('rollback needs paired evidence and signed review and activates a new version',t=>{
+  const {store,parent,holdout,evaluate,decision,open,keys}=fixture(t)
+  const initial=store.admit('old')
+  const forward=evaluate('forward')
+  store.decide(decision(forward.candidate,'forward-decision'))
+  store.admit('forward-shift','forward-decision')
+
+  const args={proposal:'restore',target:parent,source:forward.body.source}
+  assert.throws(()=>store.evaluateRollback({...args,target:forward.candidate},holdout),/prior activated/)
+  assert.throws(()=>store.evaluateRollback({...args,source:'b'.repeat(40)},holdout),/reuse the active source/)
+  const invalid={...holdout,cases:[{family:'bad',left:0,right:250}]}
+  assert.throws(()=>store.evaluateRollback(args,invalid),/Holdout is not pinned/)
+  const rollback=store.evaluateRollback(args,holdout)
+  assert.equal(rollback.status,'passed')
+  assert.equal(rollback.body.rollback,parent)
+  assert.equal(rollback.body.parent,forward.candidate)
+  assert.ok(rollback.cases.every(row=>row.candidate.passed))
+  assert.throws(()=>decision(rollback.candidate),/requires an assigned review/)
+  store.requestReview({id:'restore-review',candidate:rollback.candidate,reviewer:'developer'})
+  const payload=store.decisionInput({candidate:rollback.candidate,reviewer:'developer',outcome:'approve',id:'rollback',
+    rationale:'Restore the exact prior configuration after paired verification.'})
+  store.decide(signed(payload,keys.privateKey))
+  assert.equal(store.status().head,forward.candidate)
+  const reopened=open()
+  const restored=reopened.admit('restored','rollback')
+  assert.equal(restored.release,rollback.candidate)
+  assert.equal(restored.version,2)
+  assert.equal(reopened.resume('restored').config.priority,'same')
+  assert.equal(reopened.resume('forward-shift').config.priority,'lost')
+  assert.equal(reopened.resume('old').release,initial.release)
+  assert.deepEqual(store.admit('restored','rollback'),restored)
 })

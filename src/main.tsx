@@ -22,12 +22,14 @@ import {
 import '@fontsource-variable/geist/index.css'
 import './style.css'
 import { campaigns, events, operations, proposal, shift, files } from './data'
-import { useRoute } from './routing'
+import { exampleHref, sampleViews, useRoute } from './routing'
 import { Modal, DataState, Empty } from './ui'
 import { Incident } from './Incident'
 import { Execution } from './Execution'
 import { Overview, Verification, Recovery, Report, Evolution } from './Views'
-import { Handover, Runs } from './Runs'
+import { Handover, Runs, type RunSection } from './Runs'
+import { EvidenceSearch } from './EvidenceSearch'
+import { Payments, Releases, Workers } from './Runtime'
 
 const pages = [
   { id: 'overview', name: 'Shift overview', icon: LayoutDashboard, component: Overview },
@@ -38,6 +40,9 @@ const pages = [
   { id: 'report', name: 'Moth report', icon: BookOpen, component: Report },
   { id: 'evolution', name: 'Evolution', icon: GitBranch, component: Evolution },
   { id: 'runs', name: 'Run evidence', icon: Activity, component: Runs },
+  { id: 'evidence-search', name: 'Evidence search', icon: Search, component: EvidenceSearch },
+  { id: 'workers', name: 'Workers', icon: Workflow, component: Workers },
+  { id: 'payments', name: 'Payments', icon: Activity, component: Payments },
 ]
 const records = [
   ...pages.map((p) => [p.name, 'Page', p.id]),
@@ -58,15 +63,15 @@ const records = [
   [proposal.id + ' · ' + proposal.title, 'Proposal', 'evolution'],
 ]
 
-function Palette({ close }: { close: () => void }) {
+function Palette({ close, example }: { close: () => void; example: boolean }) {
   const [term, setTerm] = useState('')
   const [index, setIndex] = useState(0)
   const search = term.trim().toLowerCase()
-  const matches = records.filter((row) => row.join(' ').toLowerCase().includes(search)).slice(0, 50)
+  const matches = (example ? records : records.slice(0, pages.length)).filter((row) => row.join(' ').toLowerCase().includes(search)).slice(0, 50)
   function select(i: number) {
     if (matches[i]) {
       close()
-      location.hash = matches[i][2]
+      location.hash = example ? exampleHref(matches[i][2]) : matches[i][2]
     }
   }
   return (
@@ -134,10 +139,12 @@ function Palette({ close }: { close: () => void }) {
 }
 
 function Sidebar({ close }: { close?: () => void }) {
-  const { view } = useRoute()
+  const { view, query } = useRoute()
+  const example = query.get('example') === '1'
+  const link = (id: string) => example && sampleViews.has(id) ? exampleHref(id) : '#' + id
   return (
     <aside>
-      <a className="brand" href="#overview" onClick={close}>
+      <a className="brand" href={link("overview")} onClick={close}>
         <span className="mark" aria-hidden="true">
           <i />
           <i />
@@ -149,16 +156,16 @@ function Sidebar({ close }: { close?: () => void }) {
         {['Workspace', 'Handover'].map((name, i) => (
           <section key={name}>
             <h2>{name}</h2>
-            {pages.slice(i ? 6 : 0, i ? 8 : 5).map((p) => (
+            {pages.slice(i ? 6 : 0, i ? undefined : 5).map((p) => (
               <a
                 key={p.id}
-                href={'#' + p.id}
+                href={link(p.id)}
                 onClick={close}
                 aria-current={p.id === view ? 'page' : undefined}
               >
                 <p.icon />
                 {p.name}
-                {p.id === 'incident' && <span className="count">1</span>}
+                {example && p.id === 'incident' && <span className="count">1</span>}
               </a>
             ))}
           </section>
@@ -223,8 +230,9 @@ function App() {
     document.querySelector('main')?.focus({ preventScroll: true })
   }, [page])
   const state = query.get('state')
-  const handover = view === 'report' && query.get('example') !== '1'
-  const example = !handover && view !== 'runs'
+  const example = sampleViews.has(view) && query.get('example') === '1'
+  const handover = view === 'report' && !example
+  const liveRunView = !example && sampleViews.has(view) && view !== 'report' && view !== 'evolution'
   return (
     <div className={'shell' + (collapsed ? ' collapsed' : '')} data-theme={dark ? 'dark' : 'light'}>
       <a
@@ -252,7 +260,7 @@ function App() {
             <Menu />
           </button>
           <span className="rule" />
-          <a className="repo" href={example ? '#overview' : '#report'}>
+          <a className="repo" href={example ? exampleHref('overview') : '#overview'}>
             <GitBranch />
             {example ? shift.repository : 'ProofShift'}
           </a>
@@ -290,17 +298,21 @@ function App() {
           </div>
         </div>
         <main id="workspace" tabIndex={-1}>
-          {example && <p className="fixture-note">Demo fixture · example records only</p>}
-          {state === 'stale' && (
+          {example && <p className="fixture-note">Demo fixture · example records only · <a href={'#' + view}>Back to live workbench</a></p>}
+          {example && state === 'stale' && (
             <div className="banner">
               <Activity />
-              Stale demo snapshot · Showing the last saved evidence<a href={'#' + view}>Reload</a>
+              Stale demo snapshot · Showing the last saved evidence<a href={exampleHref(view)}>Reload</a>
             </div>
           )}
-          {state && state !== 'stale' ? (
+          {example && state && state !== 'stale' ? (
             <DataState state={state} />
           ) : handover ? (
             <Handover />
+          ) : liveRunView ? (
+            <Runs key={view} section={view as RunSection} />
+          ) : view === 'evolution' && !example ? (
+            <Releases />
           ) : page ? (
             <page.component interrupted={Boolean(dialog)} />
           ) : (
@@ -313,7 +325,7 @@ function App() {
           <Sidebar close={close} />
         </Modal>
       )}
-      {dialog === 'palette' && <Palette close={close} />}
+      {dialog === 'palette' && <Palette close={close} example={example} />}
       {dialog === 'demo' && (
         <Modal label="Demo data" close={close}>
           <div className="pad">
@@ -325,7 +337,7 @@ function App() {
             <h3>Preview data states</h3>
             <div className="choices">
               {['snapshot', 'loading', 'empty', 'error', 'denied', 'stale'].map((s) => (
-                <a key={s} onClick={close} href={'#' + view + (s === 'snapshot' ? '' : '?state=' + s)}>
+                <a key={s} onClick={close} href={exampleHref(view + (s === 'snapshot' ? '' : '?state=' + s))}>
                   {s}
                 </a>
               ))}

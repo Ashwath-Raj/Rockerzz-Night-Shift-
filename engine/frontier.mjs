@@ -69,7 +69,19 @@ export function audit(state, ctx, progress, family, execute) {
   return {family,first,count,histories}
 }
 
-export function campaign(state, ctx, progress, poll) {
+export async function parallelAudit(state,ctx,progress,family,pool) {
+  assert.ok(Number.isSafeInteger(ctx.width) && ctx.width>0)
+  assert.ok(options(progress,ctx.width).includes(family))
+  assert.ok(!state.has('rejected.json'),'Rejected partition held')
+  const identity={run:ctx.id,release:ctx.release,round:progress.rounds}
+  const from=progress.cursor[family]
+  const count=Math.min(ctx.width,partitions-from)
+  const missing=Array.from({length:count},(_,i)=>from+i).filter(part=>!state.has('part-'+part+'.json'))
+  const verified=await pool(state,identity,family,missing)
+  return audit(state,ctx,progress,family,(_family,part)=>verified.get(part))
+}
+
+export function campaign(state, ctx, progress, poll, pool) {
   const open = options(progress,ctx.width)
   assert.ok(open.length)
   return [
@@ -78,6 +90,7 @@ export function campaign(state, ctx, progress, poll) {
     {id:'audit',description:'Verify the next disjoint partition of the payment history space.',
       args:{plan:'{{nodes.choose.content}}'},execute:({plan})=>{
         const family = decision(plan,'family',open)
+        if (pool) return parallelAudit(state,ctx,progress,family,pool).then(summary=>JSON.stringify(summary))
         return JSON.stringify(audit(state,ctx,progress,family,(name,part) =>
           runBatch(refundKey,name,part,{poll})))
       }},
@@ -108,14 +121,14 @@ function completed(state, ctx, progress, inspect) {
     cursor:{...progress.cursor,[family]:first+count}, next, last:{id,...summary,next,finishedAt}}
 }
 
-export async function cycle(root, ctx, progress, poll, team = runTeam) {
+export async function cycle(root, ctx, progress, poll, team = runTeam, pool) {
   const id = progress.rounds
   assert.deepEqual(progress,root.has('progress.json') ? root.read('progress.json') : initial(ctx.initial),
     'Stale frontier')
   const state = root.child('campaign-'+id)
   const input = inputFor(ctx,progress)
   if (state.has('checkpoint.json')) assert.deepEqual(state.read('checkpoint.json').state.input,input)
-  await team(state,'refund-campaign-'+id,input,campaign(state,ctx,progress,poll))
+  await team(state,'refund-campaign-'+id,input,campaign(state,ctx,progress,poll,pool))
   const update = completed(state,ctx,progress)
   root.save('progress.json',update)
   root.log('campaign.completed',update.last)

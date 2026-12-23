@@ -420,3 +420,67 @@ table.checks {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.evidence-search-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  align-items: end;
+  padding: 1rem;
+}
+
+.evidence-search-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.evidence-search-form input {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+
+.evidence-search-form button {
+  justify-self: start;
+}
+
+.evidence-hits {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence-hits > li {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.ops-panel {
+  padding: 1rem;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.ops-panel li,
+.ops-panel details {
+  margin-block: 0.5rem;
+}
+
+.evidence-search-form :is(select, textarea) {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+}
+
+.fixture-note a {
+  text-decoration: underline;
+}

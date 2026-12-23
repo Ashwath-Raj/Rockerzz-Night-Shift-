@@ -20,7 +20,7 @@ import {
   Minimize2,
 } from 'lucide-react'
 import { events, witness, firstDifference, money, shift, order, type LedgerEvent } from './data'
-import { useRoute, setQuery, repairLink } from './routing'
+import { exampleHref, useRoute, setQuery, repairLink } from './routing'
 import { Empty, Title, DataState } from './ui'
 
 const max = events.reduce((high, e) => Math.max(high, e.original, e.candidate), 1)
@@ -228,7 +228,7 @@ function Inspector({ event }: { event: LedgerEvent }) {
         )}
         {tab === 'Evidence' && (
           <div className="links">
-            <a href="#execution?op=OP-02">Replay operation · {shift.trace}</a>
+            <a href={exampleHref('execution?op=OP-02')}>Replay operation · {shift.trace}</a>
             <a href={repairLink(query, 0)}>Handler · src/refunds.ts</a>
             <a href={repairLink(query, 1)}>Regression test · {shift.candidate}</a>
           </div>

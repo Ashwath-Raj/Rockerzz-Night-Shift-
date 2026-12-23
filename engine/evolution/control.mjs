@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { canonical, fingerprint } from '../identity.mjs'
 import { checkedSignature, configuration, digest, exact, identifier, keyId, validateDecision } from './contracts.mjs'
 
-import { compare, family, protocol } from './evaluate.mjs'
+import { compare, evaluatorIdentity, family, protocol, rollbackProtocol } from './evaluate.mjs'
 
 const schema = `
   CREATE TABLE IF NOT EXISTS controls (id INTEGER PRIMARY KEY CHECK(id=1),
@@ -18,6 +18,11 @@ const schema = `
     holdout TEXT NOT NULL, state TEXT NOT NULL, result TEXT);
   CREATE TABLE IF NOT EXISTS decisions (id TEXT PRIMARY KEY, candidate TEXT NOT NULL,
     outcome TEXT NOT NULL, envelope TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS review_requests (
+    id TEXT PRIMARY KEY, candidate TEXT NOT NULL UNIQUE REFERENCES releases(digest),
+    reviewer TEXT NOT NULL REFERENCES reviewers(id), generation INTEGER NOT NULL,
+    opened_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS decisions_by_candidate ON decisions(candidate);
   CREATE TABLE IF NOT EXISTS shifts (id TEXT PRIMARY KEY, release TEXT NOT NULL REFERENCES releases(digest),
     decision TEXT UNIQUE REFERENCES decisions(id), receipt TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, event TEXT NOT NULL, body TEXT NOT NULL);
@@ -26,12 +31,21 @@ const schema = `
 export class EvolutionStore {
   #db
   #now
+  #verifyEvidence
 
-  constructor(file, now = Date.now) {
-    this.#db = new DatabaseSync(file)
+  constructor(file, now = Date.now, {readOnly=false,verifyEvidence}={}) {
+    this.#db = new DatabaseSync(file,{readOnly,timeout:5000})
     this.#now = now
-    this.#db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;')
-    this.#db.exec(schema)
+    this.#verifyEvidence = verifyEvidence
+    if (!readOnly) {
+      try {
+        this.#db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;')
+        this.#db.exec(schema)
+      } catch (error) {
+        this.close()
+        throw error
+      }
+    }
   }
 
   close() { this.#db.close() }
@@ -100,14 +114,59 @@ export class EvolutionStore {
       .all().reverse().map(row=>({id:row.id,event:row.event,...JSON.parse(row.body)}))
   }
 
+  dashboard() {
+    this.#db.exec('BEGIN')
+    try {
+      const status=this.status()
+      const reviewers=this.#db.prepare('SELECT id,enabled FROM reviewers ORDER BY id LIMIT 100').all()
+      const releases=this.#db.prepare('SELECT digest FROM releases ORDER BY rowid DESC LIMIT 100').all().map(({digest:id})=>{
+        const {body,version}=this.#release(id)
+        const {proposal,parent,source,evaluation,rollback,config,support}=body
+        return {id,version,proposal,parent,source,evaluation,rollback,config,support}
+      })
+      const decisions=this.#db.prepare('SELECT envelope FROM decisions ORDER BY rowid DESC LIMIT 100')
+        .all().map(({envelope})=>JSON.parse(envelope))
+      const result={status,reviewers,releases,queue:this.reviewQueue(),decisions,audit:this.audit()}
+      this.#db.exec('COMMIT')
+      return result
+    } catch (error) {
+      this.#db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  evaluateRollback({proposal,target,source},holdout) {
+    const {head,repository,environment}=this.#controls()
+    const prior=this.#release(target)
+    const payload={schema:1,proposal,family,repository,environment,parent:head,source,
+      config:prior.body.config,holdout:fingerprint(holdout),evaluator:evaluatorIdentity(),
+      protocol:rollbackProtocol,rollback:target}
+    return this.evaluate(payload,holdout)
+  }
+
+  #rollbackTarget(payload,head) {
+    const historical=this.#release(payload.rollback)
+    const current=this.#release(head)
+    assert.ok(historical.version!==null && historical.version<current.version,'Rollback requires a prior activated release')
+    assert.deepEqual([historical.body.repository,historical.body.environment,historical.body.source],
+      [payload.repository,payload.environment,payload.source],'Rollback target scope does not match')
+    assert.deepEqual(historical.body.config,payload.config,'Rollback configuration differs from its target')
+    assert.notDeepEqual(current.body.config,payload.config,'Rollback would keep the active configuration')
+  }
+
   // Claim before execution. Three distinct payloads share each family budget.
   reserve(payload) {
-    exact(payload, ['schema','proposal','family','repository','environment','parent','source','config','holdout','protocol','evaluator'])
+    const rollback=payload.protocol===rollbackProtocol
+    const fields=['schema','proposal','family','repository','environment','parent','source','config','holdout','protocol','evaluator']
+    if (rollback) fields.push('rollback')
+    if (Object.hasOwn(payload,'support')) fields.push('support')
+    exact(payload,fields)
+    if (Object.hasOwn(payload,'support')) this.#support(payload)
     for (const field of ['proposal','family','protocol']) assert.match(payload[field], identifier)
     for (const field of ['parent','holdout','evaluator']) assert.match(payload[field], digest)
     assert.equal(payload.schema, 1)
     assert.equal(payload.family, family)
-    assert.equal(payload.protocol, protocol)
+    assert.ok(rollback || payload.protocol===protocol,'Unknown evaluation protocol')
     configuration(payload.config)
     const id = fingerprint(payload)
     return this.#transaction(() => {
@@ -116,6 +175,7 @@ export class EvolutionStore {
       assert.equal(paused, 0, 'Local operations paused')
       assert.deepEqual([payload.parent,payload.repository,payload.environment], [head,repository,environment])
       assert.equal(payload.source, this.#release(head).body.source, 'Configuration proposals must reuse the active source')
+      if (rollback) this.#rollbackTarget(payload,head)
       const prior = this.#get('SELECT state FROM evaluations WHERE digest=?', id)
       if (prior) return {id,state:prior.state}
       const {n} = this.#get('SELECT count(*) AS n FROM evaluations WHERE family=? AND holdout=?', payload.family, payload.holdout)
@@ -173,14 +233,105 @@ export class EvolutionStore {
     return {candidate:fingerprint(body),body,status:evaluation.status}
   }
 
-  decisionInput({candidate,reviewer,id,outcome}) {
-    const {body,version} = this.#release(candidate)
-    assert.equal(version, null, 'Candidate already activated')
-    const {repository,environment,generation} = this.#controls()
-    const issuedAt = this.#now()
-    return validateDecision({type:'proofshift.local.decision.v1', id,reviewer,repository,environment,
-      candidate,parent:body.parent,evaluation:body.evaluation,outcome,issuedAt,
-      expiresAt:issuedAt+900000,generation},issuedAt)
+  addReviewer(id,publicKey) {
+    assert.match(id,identifier)
+    const key=createPublicKey(publicKey)
+    const identity=keyId(key)
+    const pem=key.export({type:'spki',format:'pem'})
+    return this.#transaction(() => {
+      this.#controls()
+      const prior=this.#get('SELECT key,enabled FROM reviewers WHERE id=?',id)
+      if (prior) {
+        assert.ok(prior.enabled && prior.key===pem,'Reviewer is revoked or has a different key')
+        return {id,keyId:identity}
+      }
+      this.#run('INSERT INTO reviewers(id,key) VALUES (?,?)',id,pem)
+      this.#audit('reviewer.enrolled',{id,keyId:identity})
+      return {id,keyId:identity}
+    })
+  }
+
+  requestReview({id,candidate,reviewer}) {
+    assert.match(id,identifier)
+    assert.match(reviewer,identifier)
+    return this.#transaction(() => {
+      const prior=this.#get('SELECT * FROM review_requests WHERE id=?',id)
+      if (prior) {
+        assert.deepEqual([prior.candidate,prior.reviewer],[candidate,reviewer],'Conflicting review request ID')
+        return prior
+      }
+      const {head,generation,paused}=this.#controls()
+      const {body,version}=this.#reviewable(candidate)
+      assert.equal(paused,0,'Local operations paused')
+      assert.equal(version,null,'Candidate already activated')
+      assert.equal(body.parent,head,'Stale candidate parent')
+      assert.ok(this.#get('SELECT id FROM reviewers WHERE id=? AND enabled=1',reviewer),'Reviewer not authorized')
+      assert.ok(!this.#get('SELECT id FROM decisions WHERE candidate=?',candidate),'Candidate already has a decision')
+      const opened=this.#now()
+      const expires=opened+86400000
+      this.#run('INSERT INTO review_requests VALUES (?,?,?,?,?,?)',id,candidate,reviewer,generation,opened,expires)
+      this.#audit('review.requested',{id,candidate,reviewer,source:body.source})
+      return this.#get('SELECT * FROM review_requests WHERE id=?',id)
+    })
+  }
+
+  reviewQueue({after=''}={}) {
+    if (after) assert.match(after,identifier)
+    const {head,generation,paused}=this.#controls()
+    const rows=this.#db.prepare(`
+      SELECT q.*,u.enabled,r.version,d.envelope FROM review_requests q
+      JOIN reviewers u ON u.id=q.reviewer
+      JOIN releases r ON r.digest=q.candidate
+      LEFT JOIN decisions d ON d.rowid=(SELECT last.rowid FROM decisions last
+        WHERE last.candidate=q.candidate ORDER BY last.rowid DESC LIMIT 1)
+      WHERE q.id>? ORDER BY q.id LIMIT 100
+    `).all(after)
+    return rows.map(({enabled,version,envelope,...request})=>{
+      const {body:{parent,source,evaluation,rollback}}=this.#release(request.candidate)
+      const decision=envelope?JSON.parse(envelope).payload:null
+      const now=this.#now()
+      const eligible=version===null && !paused && enabled===1 && generation===request.generation &&
+        head===parent && now<request.expires_at
+      return {...request,source,parent,evaluation,rollback:rollback??null,decision,
+        state:version!==null?'activated':(decision?.outcome??'pending'),
+        canAdmit:eligible && decision?.outcome==='approve' && now<decision.expiresAt,
+        canDecide:eligible && !['revise','reject'].includes(decision?.outcome)}
+    })
+  }
+
+  decisionInput({candidate,reviewer,id,outcome,rationale}) {
+    const {body,version}=this.#release(candidate)
+    assert.equal(version,null,'Candidate already activated')
+    const {repository,environment,generation}=this.#controls()
+    const issuedAt=this.#now()
+    const request=this.#get('SELECT * FROM review_requests WHERE candidate=?',candidate)
+    const common={id,reviewer,repository,environment,candidate,parent:body.parent,evaluation:body.evaluation,
+      outcome,issuedAt,expiresAt:issuedAt+900000,generation}
+    if (!request) {
+      assert.ok(!body.rollback && !body.support,'Rollback or linked candidate requires an assigned review request')
+      assert.equal(rationale,undefined,'Open a review request before attaching rationale')
+      return validateDecision({type:'proofshift.local.decision.v1',...common},issuedAt)
+    }
+    assert.equal(request.reviewer,reviewer,'Request assigned to another reviewer')
+    return validateDecision({type:'proofshift.local.decision.v2',...common,request:request.id,
+      source:body.source,rationale,expiresAt:Math.min(common.expiresAt,request.expires_at)},issuedAt)
+  }
+
+  #support({source,support}) {
+    exact(support,['run','snapshot','mode'])
+    assert.match(support.run,/^smoke-[A-Za-z0-9]{6}$/)
+    assert.match(support.snapshot,digest)
+    assert.ok(this.#verifyEvidence,'Worker evidence verifier is not configured')
+    assert.deepEqual(this.#verifyEvidence(support,source),support,'Worker evidence no longer matches')
+  }
+
+  #reviewable(candidate) {
+    const {body,version}=this.#release(candidate)
+    const {evaluation,...sealed}=body
+    if (Object.hasOwn(body,'support')) this.#support(body)
+    const record=this.#get("SELECT result FROM evaluations WHERE digest=? AND state='passed'",fingerprint(sealed))
+    assert.ok(record && fingerprint(JSON.parse(record.result))===evaluation,'Evaluation evidence is missing or changed')
+    return {body,version}
   }
 
   #validate(envelope) {
@@ -193,12 +344,22 @@ export class EvolutionStore {
     const reviewer = this.#get('SELECT * FROM reviewers WHERE id=? AND enabled=1',payload.reviewer)
     assert.ok(reviewer,'Reviewer not authorized')
     checkedSignature(envelope,createPublicKey(reviewer.key))
-    const {body,version} = this.#release(payload.candidate)
+    const {body,version} = this.#reviewable(payload.candidate)
     assert.equal(version,null,'Candidate already activated')
     assert.deepEqual([body.evaluation,body.parent],[payload.evaluation,payload.parent])
-    const {evaluation,...sealed} = body
-    const record = this.#get("SELECT result FROM evaluations WHERE digest=? AND state='passed'", fingerprint(sealed))
-    assert.ok(record && fingerprint(JSON.parse(record.result))===evaluation, 'Evaluation evidence is missing or changed')
+    const request=this.#get('SELECT * FROM review_requests WHERE candidate=?',payload.candidate)
+    if (request) {
+      assert.equal(payload.type,'proofshift.local.decision.v2','Queued review requires signed rationale')
+      assert.deepEqual([payload.request,payload.reviewer,payload.generation,payload.source],
+        [request.id,request.reviewer,request.generation,body.source],'Review assignment or source changed')
+      assert.ok(payload.issuedAt>=request.opened_at && payload.expiresAt<=request.expires_at && now<request.expires_at,
+        'Review request expired or outside its validity window')
+    } else {
+      assert.ok(!body.rollback && !body.support,'Rollback or linked candidate requires an assigned review request')
+      assert.equal(payload.type,'proofshift.local.decision.v1','Review request is missing')
+    }
+    if (body.support) assert.equal(payload.type,'proofshift.local.decision.v2','Linked candidates require an assigned review')
+    if (body.rollback) this.#rollbackTarget(body,head)
     return payload
   }
 
@@ -210,16 +371,20 @@ export class EvolutionStore {
         return envelope.payload.id
       }
       const p = this.#validate(envelope)
-      assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome='reject'",p.candidate),
-        'Candidate was rejected. Submit a new proposal.')
+      const priorOutcome=this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome IN ('reject','revise')",p.candidate)
+      assert.ok(!priorOutcome,'Candidate was rejected or needs revision. Submit a new proposal.')
+      if (p.request && p.outcome==='approve') {
+        assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome='approve' AND json_extract(envelope,'$.payload.expiresAt')>?",
+          p.candidate,this.#now()),'An active approval already exists')
+      }
       this.#run('INSERT INTO decisions(id,candidate,outcome,envelope) VALUES (?,?,?,?)',
         p.id,p.candidate,p.outcome,canonical(envelope))
-      this.#audit('decision.recorded', {id:p.id,candidate:p.candidate,outcome:p.outcome})
+      this.#audit('decision.recorded', {id:p.id,candidate:p.candidate,outcome:p.outcome,request:p.request??null})
       return p.id
     })
   }
 
-  admit(shift, decision = null) {
+  admit(shift, decision = null, {queuedOnly=false}={}) {
     assert.match(shift,identifier)
     return this.#transaction(() => {
       const prior = this.#get('SELECT receipt,decision FROM shifts WHERE id=?',shift)
@@ -236,8 +401,9 @@ export class EvolutionStore {
         const row = this.#get("SELECT envelope FROM decisions WHERE id=? AND outcome='approve'",decision)
         assert.ok(row,'Approval missing')
         const p = this.#validate(JSON.parse(row.envelope))
-        assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome='reject'",p.candidate),
-          'Candidate was rejected')
+        if (queuedOnly) assert.equal(p.type,'proofshift.local.decision.v2','Approval must belong to an assigned review')
+        assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome IN ('reject','revise')",p.candidate),
+          'Candidate was rejected or needs revision')
         release = p.candidate
         version++
         assert.equal(this.#run('UPDATE releases SET version=? WHERE digest=? AND version IS NULL',version,release).changes,1)
