@@ -1,48 +1,78 @@
+import assert from 'node:assert/strict'
 import { sendJson as send, tokenStatus } from './http.mjs'
 import { allowedClient } from '../loopback.mjs'
-import { EvidenceIndex, evidencePath } from './evidence-index.mjs'
+import { evidenceBackends } from './graph-backend.mjs'
+import { filters, nodeId, page, queryTerms, relatedKinds, snapshotId } from './graph-options.mjs'
 
-const keys=new Set(['q','run','revision','kind','worker'])
+const filterKeys=['run','revision','kind','worker','scope']
+const accepted=new Set(['q','view','backend','snapshot','id','relation','limit','offset','depth',...filterKeys])
+const operations=new Set(['search','snapshot','node','neighbors','graph','cross'])
 
-function queryFor(url) {
-  const seen=new Set()
-  for (const key of url.searchParams.keys()) {
-    if (!keys.has(key) || seen.has(key)) return null
-    seen.add(key)
+function requestFor(url,preferred) {
+  const values=Object.create(null)
+  for (const [key,value] of url.searchParams) {
+    assert.ok(accepted.has(key) && !Object.hasOwn(values,key) && value.length<=240,'Invalid evidence parameter')
+    values[key]=value
   }
-  return seen.has('q')?Object.fromEntries(url.searchParams):null
+  const {view='search',backend=preferred,snapshot,id,relation,q}=values
+  assert.ok(operations.has(view) && ['sqlite','neo4j'].includes(backend))
+  const number=key=>{
+    if (values[key]===undefined) return undefined
+    assert.match(values[key],/^\d{1,4}$/)
+    return Number(values[key])
+  }
+  const paging=page({limit:number('limit'),offset:number('offset')})
+  const depth=number('depth')??2
+  assert.ok(depth>=1 && depth<=3)
+  if (view==='search') {
+    queryTerms(q)
+    filters(values)
+    const where=Object.fromEntries(filterKeys.filter(key=>Object.hasOwn(values,key)).map(key=>[key,values[key]]))
+    return {backend,query:store=>store.search(q,{...paging,...where})}
+  }
+  assert.match(snapshot,snapshotId)
+  if (view==='snapshot') return {backend,query:store=>store.metadata(snapshot)}
+  assert.match(id,nodeId)
+  if (view==='node') return {backend,query:store=>store.findNode(snapshot,id)}
+  if (view==='cross') {
+    filters({scope:values.scope})
+    if (relation!==undefined) assert.ok(relatedKinds.has(relation))
+    return {backend,query:store=>store.cross(snapshot,id,{...paging,relation,scope:values.scope})}
+  }
+  if (relation!==undefined) assert.match(relation,nodeId)
+  return {backend,query:store=>view==='neighbors'?store.neighbors(snapshot,id,{...paging,relation}):
+    store.traverse(snapshot,id,{limit:paging.limit,depth,relation})}
 }
 
-export function platformEvidenceHandler(root,token=()=>process.env.PROOFSHIFT_PLATFORM_TOKEN) {
-  return (req,res,next) => {
+export function platformEvidenceHandler(root,token=()=>process.env.PROOFSHIFT_PLATFORM_TOKEN,backends=evidenceBackends(root)) {
+  return async (req,res,next) => {
     const url=new URL('http://local'+(req.url?.startsWith('/')?req.url:'/'))
     if (url.pathname!=='/api/platform/evidence') return next()
     if (!allowedClient(req)) return send(res,403,{error:'Use the local loopback server.'})
     if (req.method!=='GET') return send(res,405,{error:'Evidence search is read-only.'})
     const status=tokenStatus(req,token())
     if (status!==200) return send(res,status,{error:status===503?'Local search access is not configured.':'Enter the local operator token.'})
-    const params=queryFor(url)
-    if (!params) return send(res,400,{error:'Supply a query and optional run or revision filters.'})
-    let index
+    let request
+    try { request=requestFor(url,backends.preferred()) }
+    catch { return send(res,400,{error:'Check the search terms, evidence identifiers and query limits.'}) }
+    const {backend,query}=request
     try {
-      const path=evidencePath(root)
-      if (!path) return send(res,503,{error:'Create the local evidence index first.'})
-      index=new EvidenceIndex(path,{readOnly:true})
-      const {q,...filters}=params
-      return send(res,200,index.search(q,filters))
-    } catch (error) {
-      if (index && error.code==='ERR_ASSERTION')
-        return send(res,400,{error:'Use 1–12 search terms and a valid run ID or full revision.'})
-      return send(res,500,{error:'Local evidence index is unavailable.'})
-    } finally {
-      index?.close()
+      const result=await backends.use(backend,query)
+      if (result===null) return send(res,404,{backend,error:'Evidence record is absent from this backend.'})
+      return send(res,200,{backend,...result})
+    } catch {
+      return send(res,503,{backend,error:backend==='neo4j'?
+        'Neo4j retrieval is unavailable. Retry or select SQLite explicitly.':
+        'SQLite evidence index is unavailable. Index a verified run first.'})
     }
   }
 }
 
-export function platformEvidencePlugin(root=process.cwd(),token) {
-  const handler=platformEvidenceHandler(root,token)
-  return {name:'proofshift-platform-evidence',
-    configureServer:server=>{server.middlewares.use(handler)},
-    configurePreviewServer:server=>{server.middlewares.use(handler)}}
+export function platformEvidencePlugin(root=process.cwd(),token,backends=evidenceBackends(root)) {
+  const handler=platformEvidenceHandler(root,token,backends)
+  function configure(server) {
+    server.middlewares.use(handler)
+    server.httpServer?.once('close',()=>{ void backends.close() })
+  }
+  return {name:'proofshift-platform-evidence',configureServer:configure,configurePreviewServer:configure}
 }

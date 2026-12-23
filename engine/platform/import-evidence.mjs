@@ -38,12 +38,22 @@ function addOperationalFacts(graph,run) {
     edges.push({from:id,to:factId,relation:'records'})
   }
   if (kind==='repair') {
-    if (run.ledger) fact('refund-investigation','investigation',
-      'Refund investigation reproduced duplicate delivery and independently replayed the saved repair.','witness.json + verified.json')
+    if (run.ledger) {
+      fact('refund-investigation','investigation',
+        'Refund investigation reproduced duplicate delivery and independently replayed the saved repair.','witness.json + verified.json')
+      if (nodes.some(node=>node.id==='refund-ledger')) {
+        fact('family-duplicate-refund','failure-family','Duplicate refund after a lost acknowledgement','witness.json + verified.json')
+        edges.push({from:'refund-ledger',to:'family-duplicate-refund',relation:'observed-failure-family'})
+      }
+    }
     fact('repair-outcome','verification','Independent refund replay completed with a local pass. Candidate Sonar verdict pending.','verified.json + result.json')
     for (const [slot,filename] of [['key','key.mjs'],['test','retry.test.json']]) {
       const hash=run.edits[slot]?.hash
       if (/^[a-f0-9]{64}$/.test(hash)) fact('patch-'+slot,'patch','Accepted Tirion artifact '+filename+' at digest '+hash,filename+'.receipt')
+    }
+    if (nodes.some(node=>node.id==='patch-key') && nodes.some(node=>node.id==='patch-test')) {
+      edges.push({from:'patch-key',to:'patch-test',relation:'tested-by'})
+      edges.push({from:'patch-test',to:'repair-outcome',relation:'verified-by'})
     }
   } else {
     fact('qualified-outcome','verification',result.checked+' simulated histories across '+result.rounds+' qualified campaigns','result.json')

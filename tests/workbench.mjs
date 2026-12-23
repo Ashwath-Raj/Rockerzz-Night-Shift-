@@ -421,7 +421,7 @@ async function evidence() {
   assert.match(await result.textContent(),/result\.json.*63d040775896c0d03a11699c0ae8b38454aaa537/)
   await result.getByText('Related evidence').click()
   await result.getByText('Pinned source revision',{exact:false}).waitFor()
-  await result.getByRole('link',{name:'qualification-GwFlah'}).click()
+  await result.getByRole('link',{name:'qualification-GwFlah'}).first().click()
   await open('report')
   await visible('text=493,265,664')
   const tracks = await locator('.profile-count').evaluateAll(rows => rows.every(row => {
