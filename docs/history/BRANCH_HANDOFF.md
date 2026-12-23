@@ -2,7 +2,7 @@
 
 **Use the [public main branch](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/tree/main) for every task.** The completed implementation ends at `f79f96e0cf8b6fa17c34be9c46cab6423e8a6ec5`. Its direct child `4099acb103a2f807ba5130429f73e30793b13d8e` adds the five handoff documents. A documentation-only follow-up records the decision to work sequentially from main.
 
-[Start here](../HANDOFF.md) · [First day](FIRST_DAY_HANDOFF.md) · [Contribution and tests](ASHWATH_CONTRIBUTION_REPORT.md) · [Roadmap](TEAMMATE_ROADMAP.md)
+[Start here](HANDOFF.md) · [First day](FIRST_DAY_HANDOFF.md) · [Contribution and tests](ASHWATH_CONTRIBUTION_REPORT.md) · [Roadmap](TEAMMATE_ROADMAP.md)
 
 ## History before the main update
 
@@ -43,7 +43,7 @@ The existing main was the exact merge base. `git rev-list --left-right --count m
 | `4099acb` | Add the five handoff documents | No |
 | Documentation follow-up | Align onboarding, ownership, roadmap, README, state and plan with the main-only workflow | No |
 
-The original [launch report](../runs/launch/50c9442.md) refers to a previous proposed publication. Its commands and SHA are historical. The requested publication refspec is `main:main` with no force and no other branches. To inspect the original publication range in a full clone, use the following commands. The first commit after the five-document handoff is the main-workflow update.
+The original [launch report](../../runs/launch/50c9442.md) refers to a previous proposed publication. Its commands and SHA are historical. The requested publication refspec is `main:main` with no force and no other branches. To inspect the original publication range in a full clone, use the following commands. The first commit after the five-document handoff is the main-workflow update.
 
 ```sh
 handoff=$(git rev-list --first-parent --reverse 4099acb..main | head -n 1)
@@ -64,4 +64,4 @@ Expect 15 commits in the first range and only Markdown changes after `f79f96e`. 
 2. Create one task branch, implement and test it, then open a PR into `main`. Include the base and head SHAs, test results, limitations and links to reviewed evidence. See the [first-day commands](FIRST_DAY_HANDOFF.md).
 3. Ashwath independently reviews the diff, reproduces tests and checks the evidence against the exact candidate. Resolve requested changes on that PR. Recheck any new head or changed base.
 4. Ashwath decides whether to approve and merge. The teammate waits for the merge, updates `main` and starts the next task from there. Do not queue an automatic merge or activate a release.
-5. After the final implementation review, verify the new main analysis with `npm run spike:sonar -- "$(git rev-parse origin/main)"` after fetching. Then follow the separate [qualification and recovery protocol](qualification.md). Preserve the tested revision when packaging evidence and recheck the final published main.
+5. After the final implementation review, verify the new main analysis with `npm run spike:sonar -- "$(git rev-parse origin/main)"` after fetching. Then follow the separate [qualification and recovery protocol](../qualification.md). Preserve the tested revision when packaging evidence and recheck the final published main.

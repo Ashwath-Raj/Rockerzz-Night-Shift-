@@ -2,7 +2,7 @@
 
 **Architecture proposal · Rockerzzz · NIGHT SHIFT · December 17–23, 2026**
 
-**Implementation snapshot, December 20.** The [project state](STATE.md) lists measured results and the [delivery plan](PLAN.md) tracks open work. The [technical audit](docs/deadline-audit.md) preserves the original scope and risk assessment. The local replay and repair sections below describe working code. The larger deployment and release protocol remain proposals.
+**Implementation snapshot, December 20.** The [project state](../history/STATE.md) lists measured results and the [delivery plan](../history/PLAN.md) tracks open work. The [technical audit](../history/deadline-audit.md) preserves the original scope and risk assessment. The local replay and repair sections below describe working code. The larger deployment and release protocol remain proposals.
 
 ProofShift spends the night finding event sequences that break an order service, reducing each failure to a reproducible history and preparing a verified repair. Moth is the shift lead developers meet. Its morning handover answers three questions.
 
@@ -10,11 +10,11 @@ ProofShift spends the night finding event sequences that break an order service,
 2. **What can I review?** Inspect the Tirion patch, independent tests and SonarQube verdict for that commit.
 3. **What should change tomorrow?** Compare the active skill with a proposed revision. Inspect the exact diff, cases it helps, cases it hurts and resource cost. Every change requires an explicit developer decision.
 
-The [evolution decision record](docs/001-developer-controlled-evolution.md) proposes approval authority. The [design index](docs/design-index.md) maps both terminology lists to these sections, experiments and background concepts.
+The [evolution decision record](001-developer-controlled-evolution.md) proposes approval authority. The [design index](design-index.md) maps both terminology lists to these sections, experiments and background concepts.
 
 ## 1. System boundaries
 
-The current system runs an owned JavaScript [payment worker](apps/payments/worker.mjs) against an in-memory ledger. [TypeScript events](engine/events.ts) define the delivery grammar. The [file store](engine/store.mjs) writes JSON snapshots and JSONL events for the surrounding workflow. Inventory, an outbox, SQLite, and the review and release services in the diagram are longer-term designs.
+The current system runs an owned JavaScript [payment worker](../../apps/payments/worker.mjs) against an in-memory ledger. [TypeScript events](../../engine/events.ts) define the delivery grammar. The [file store](../../engine/store.mjs) writes JSON snapshots and JSONL events for the surrounding workflow. Inventory, an outbox, SQLite, and the review and release services in the diagram are longer-term designs.
 
 ```mermaid
 flowchart LR
@@ -120,21 +120,21 @@ A shift contains campaigns, campaigns contain cases and cases contain immutable 
 
 ### Local refund replay
 
-The implemented refund slice runs in one process with a fresh in-memory ledger per replay. [Event validation](engine/events.ts) checks the complete schedule before execution. Each order has one capture. Approvals reserve positive integer cents within that capture. An entitlement is unique within its order. A delivery ID belongs to one entitlement and may recur on a retry.
+The implemented refund slice runs in one process with a fresh in-memory ledger per replay. [Event validation](../../engine/events.ts) checks the complete schedule before execution. Each order has one capture. Approvals reserve positive integer cents within that capture. An entitlement is unique within its order. A delivery ID belongs to one entitlement and may recur on a retry.
 
-1. [`simulate(events, keyFor)`](engine/simulator.mjs) accepts `capture`, `approve`, `deliver`, `commit`, `ack`, `lost` and `restart`. Different entitlements may interleave. A delivery must commit before acknowledgement or loss. Loss enables another delivery with the same or a fresh ID. Restart requeues every unacknowledged attempt and restores the committed ledger and keys in a new worker generation.
-2. Each event advances virtual time by one index. A commit calls the existing [worker](apps/payments/worker.mjs) and records the appended row, if any. The [oracle](engine/oracle.mjs) independently matches each effect to its delivery and approval, recomputes per-order totals and reports safety violations at the offending event. Missing posts are checked at the end of a nonempty, fully acknowledged set of approvals. Pending work without a safety violation is inconclusive.
+1. [`simulate(events, keyFor)`](../../engine/simulator.mjs) accepts `capture`, `approve`, `deliver`, `commit`, `ack`, `lost` and `restart`. Different entitlements may interleave. A delivery must commit before acknowledgement or loss. Loss enables another delivery with the same or a fresh ID. Restart requeues every unacknowledged attempt and restores the committed ledger and keys in a new worker generation.
+2. Each event advances virtual time by one index. A commit calls the existing [worker](../../apps/payments/worker.mjs) and records the appended row, if any. The [oracle](../../engine/oracle.mjs) independently matches each effect to its delivery and approval, recomputes per-order totals and reports safety violations at the offending event. Missing posts are checked at the end of a nonempty, fully acknowledged set of approvals. Pending work without a safety violation is inconclusive.
 3. `replay(history, keyFor)` expands compact campaign steps into these events. Its `trace` retains attempt ticks for existing witnesses. Its `events` expose the full timeline. Compact faults include a restart after loss with a new ID (`lost`), loss with the same ID (`same`), or interruption before commit (`crash`). Explicit schedules can model loss without restart.
 
-`seededHistory(approved, seed, budget)` samples the existing bounded grammar using an unsigned 32-bit seed. It supports one to four entitlements and at most one fault per entitlement. Explicit schedules allow repeated faults. The [regression demo](README.md#replay-the-refund-regression) records both the seed and budget. Totals beyond JavaScript's safe integer range appear as exact decimal strings in failure evidence. Recovery is simulated in memory. This slice makes no external calls or disk durability claims.
+`seededHistory(approved, seed, budget)` samples the existing bounded grammar using an unsigned 32-bit seed. It supports one to four entitlements and at most one fault per entitlement. Explicit schedules allow repeated faults. The [regression demo](../../README.md#replay-the-refund-regression) records both the seed and budget. Totals beyond JavaScript's safe integer range appear as exact decimal strings in failure evidence. Recovery is simulated in memory. This slice makes no external calls or disk durability claims.
 
 ### Local search, repair and recovery
 
-The [repair supervisor](engine/repair.mjs) starts an Omega workflow with the sequence `plan → search → diagnose → repair → verify`. The Cartographer prioritizes a fault. [Search](engine/witness.mjs) enumerates compact schedules, confirms a duplicate on a fresh ledger and removes unnecessary approval slots while preserving the reason and business identity. The Investigator proposes a key. A deterministic probe tests that proposal and alternatives before Tirion writes the key and regression case.
+The [repair supervisor](../../engine/repair.mjs) starts an Omega workflow with the sequence `plan → search → diagnose → repair → verify`. The Cartographer prioritizes a fault. [Search](../../engine/witness.mjs) enumerates compact schedules, confirms a duplicate on a fresh ledger and removes unnecessary approval slots while preserving the reason and business identity. The Investigator proposes a key. A deterministic probe tests that proposal and alternatives before Tirion writes the key and regression case.
 
-The supervisor saves edit intents, validated results and hashes in a private run directory. [Verification](engine/verification.mjs) checks the candidate against the original and reduced witnesses, controls, an incorrect key and a reverted repair. The [recorded drill](runs/milestone/README.md) interrupted this step after both edits. A new process resumed verification from the saved checkpoint and completed another batch. A crash during an unresolved edit still requires reconciliation.
+The supervisor saves edit intents, validated results and hashes in a private run directory. [Verification](../../engine/verification.mjs) checks the candidate against the original and reduced witnesses, controls, an incorrect key and a reverted repair. The [recorded drill](../../runs/milestone/README.md) interrupted this step after both edits. A new process resumed verification from the saved checkpoint and completed another batch. A crash during an unresolved edit still requires reconciliation.
 
-The [campaign runner](engine/night.mjs) is a separate path. It selects partitions of [shared, split and boundary fixtures](engine/campaign.mjs) and checks the key already in the checkout. The [frontier](engine/frontier.mjs) checks receipt identity, coordinates, complete schedule coverage and explicit pass status before committing a round, including on checkpoint restore. The [release manifest](engine/release.mjs) and cloud checks bind an isolated attempt to a revision. Smoke ends after two rounds. Only a fresh uninterrupted qualification can earn time credit. The [protocol](docs/qualification.md) details storage and recovery limits.
+The [campaign runner](../../engine/night.mjs) is a separate path. It selects partitions of [shared, split and boundary fixtures](../../engine/campaign.mjs) and checks the key already in the checkout. The [frontier](../../engine/frontier.mjs) checks receipt identity, coordinates, complete schedule coverage and explicit pass status before committing a round, including on checkpoint restore. The [release manifest](../../engine/release.mjs) and cloud checks bind an isolated attempt to a revision. Smoke ends after two rounds. Only a fresh uninterrupted qualification can earn time credit. The [protocol](../qualification.md) details storage and recovery limits.
 
 ### Target search and repair
 
@@ -226,7 +226,7 @@ Derive stable operation keys from repository, source revision, case, attempt, st
 
 ## 8. Evaluation and observability
 
-Define evaluation cases before tuning search or prompts. Include legal late messages, partial refunds, known seeded failures, distinct valid entitlements, broken candidates, blocked actions and stale verdicts. Label synthetic inputs and split by incident family, including all variants. Keep protected cases and labels outside author access, retrieval and feedback. Freeze the trial plan, cap repeated submissions per family and holdout generation, and assign a new evaluation identity when the holdout changes. Compare under equal external ceilings while permitting different internal allocations. Preserve failed runs, regressions, ties, variation and exclusions. See [the evaluation protocol](docs/001-developer-controlled-evolution.md#3-isolated-evaluation).
+Define evaluation cases before tuning search or prompts. Include legal late messages, partial refunds, known seeded failures, distinct valid entitlements, broken candidates, blocked actions and stale verdicts. Label synthetic inputs and split by incident family, including all variants. Keep protected cases and labels outside author access, retrieval and feedback. Freeze the trial plan, cap repeated submissions per family and holdout generation, and assign a new evaluation identity when the holdout changes. Compare under equal external ceilings while permitting different internal allocations. Preserve failed runs, regressions, ties, variation and exclusions. See [the evaluation protocol](001-developer-controlled-evolution.md#3-isolated-evaluation).
 
 | Question | Measurement | Proposed acceptance rule |
 | --- | --- | --- |
@@ -246,10 +246,10 @@ Run component checks for each proposed change, integration checks at candidate t
 
 ## 9. Developer-controlled evolution
 
-Moth can identify an expensive investigation, request a Tirion proposal and explain the shadow comparison. A named developer owns two independent decisions. The [decision record](docs/001-developer-controlled-evolution.md) defines the lifecycle and [acceptance tests](docs/001-developer-controlled-evolution.md#7-acceptance-tests).
+Moth can identify an expensive investigation, request a Tirion proposal and explain the shadow comparison. A named developer owns two independent decisions. The [decision record](001-developer-controlled-evolution.md) defines the lifecycle and [acceptance tests](001-developer-controlled-evolution.md#7-acceptance-tests).
 
 1. **Merge source.** Independently verify Tirion's PR head and require a passing SonarQube gate. A developer merges. Record the actual resulting commit and tree, then verify the merged revision before using it in any operating release. A merge alone leaves the crew on its current version.
-2. **Approve operating behavior.** Seal a [versioned release bundle](docs/001-developer-controlled-evolution.md#candidaterelease) containing merged source, configuration, runtime, tools, skills, graph, models, retrieval, budgets, contracts, evaluation evidence, capability changes and rollback target. The review service signs the authenticated developer's decision over the exact bundle. The publisher has no merge rights.
+2. **Approve operating behavior.** Seal a [versioned release bundle](001-developer-controlled-evolution.md#candidaterelease) containing merged source, configuration, runtime, tools, skills, graph, models, retrieval, budgets, contracts, evaluation evidence, capability changes and rollback target. The review service signs the authenticated developer's decision over the exact bundle. The publisher has no merge rights.
 
 **Example review card · hypothetical**
 
@@ -265,7 +265,7 @@ Moth can identify an expensive investigation, request a Tirion proposal and expl
 
 **Activation.** Stage immutable artifacts before publication. At the next new shift's admission, revalidate authority, restrictions and evidence. Commit the parent comparison and release advancement, unique decision consumption, audit event, receipt and shift pin together. Reconcile a retry using the stored receipt. Existing shifts resume their own versions. Rollback requires a new developer decision.
 
-**Emergency stop.** Authorized developers can immediately pause campaigns, disable workers, revoke credentials, block external writes and invalidate pending approvals. Enforce these controls at dispatch and use, including after restart. Record the actor, reason and scope. See [emergency controls](docs/001-developer-controlled-evolution.md#6-emergency-controls).
+**Emergency stop.** Authorized developers can immediately pause campaigns, disable workers, revoke credentials, block external writes and invalidate pending approvals. Enforce these controls at dispatch and use, including after restart. Record the actor, reason and scope. See [emergency controls](001-developer-controlled-evolution.md#6-emergency-controls).
 
 **Trust boundaries.** Treat repository text, issue descriptions, retrieved documents and tool output as data. Validate arguments, tool authorization and file scope outside the model. Limit egress and filesystem access by role. Keep credentials for publication, scanning, inference and approval separate. Candidate tests execute without controller secrets. Protect verification commands, reference contracts, runner configuration, reviewer identity and evidence from patch writers. Pin dependencies and verify provenance before use. Exercises include a fabricated approval inside a document, a mismatched repository reference, a stale index and an attempted out-of-scope edit.
 
@@ -287,7 +287,7 @@ The handover opens with decisions awaiting the developer, followed by review-rea
 
 ## 11. Delivery and evidence plan
 
-The [hackathon priorities](README.md#delivery-priorities) define the submission scope. The full operating release process in §9, GraphRAG and the advanced workbench are future work. The crew can propose improvements during the event. Activation stays disabled.
+The [hackathon priorities](../../README.md#delivery-priorities) define the submission scope. The full operating release process in §9, GraphRAG and the advanced workbench are future work. The crew can propose improvements during the event. Activation stays disabled.
 
 | Stage | Evidence required to proceed |
 | --- | --- |
@@ -297,7 +297,7 @@ The [hackathon priorities](README.md#delivery-priorities) define the submission 
 | Run 2 · Recovery | Use independent state. Kill the worker during verification, resume with the saved candidate, finish the interrupted task and continue to a new batch. Reconcile receipts, tool counts and the original qualification checksums |
 | P1 handover | Moth links outcomes to evidence and presents a proposed strategy change that remains inactive |
 
-See the [current plan](PLAN.md) for the next run and the [original schedule and recovery protocol](docs/deadline-audit.md#delivery-windows-in-ist) for timing and failure handling.
+See the [current plan](../history/PLAN.md) for the next run and the [original schedule and recovery protocol](../history/deadline-audit.md#delivery-windows-in-ist) for timing and failure handling.
 
 **Demo plan, 2 minutes 50 seconds.** Open on the duplicate ledger effect for 20 seconds. Show Tirion building the system and the Omega handoff for 30 seconds. Spend 45 seconds on run 2's kill, restart and continued progress. Use 35 seconds for the deliberately incorrect repair, the verified fix and cloud verdicts. Close with 40 seconds of run 1's uninterrupted evidence, the handover and a pending proposal.
 

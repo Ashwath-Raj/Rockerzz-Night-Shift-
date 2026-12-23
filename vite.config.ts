@@ -5,9 +5,11 @@ import { evidencePlugin } from './engine/projection.mjs'
 
 export default defineConfig({
   plugins: [react(), evidencePlugin()],
+  envDir: false,
   server: {
     fs: {
-      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.proofshift/**', '**/runs/local/**'],
+      deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml',
+        '**/.git/**', '**/.proofshift/**', '**/runs/local/**'],
     },
   },
 })

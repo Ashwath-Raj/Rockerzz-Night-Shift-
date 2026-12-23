@@ -141,7 +141,7 @@ import {setTimeout as wait} from 'node:timers/promises'
 const path=process.env.PROOFSHIFT_AC_PATH
 const native = /^\/sys\/class\/power_supply\/[^/]+\/online$/.test(path)
 const bridge = /^\/mnt\/[a-z]\/.+\/online$/.test(path) || path===process.cwd()+'/.proofshift/power/online'
-if(!(native||bridge) || process.env.TIRION_BIN!=='.proofshift/bin/tirion') throw Error('Check AC and Tirion paths')
+if(!(native||bridge) || (process.env.TIRION_BIN || '.proofshift/bin/tirion')!=='.proofshift/bin/tirion') throw Error('Check AC and Tirion paths')
 let last=0
 for(let n=0;n<2;n++){
   if(n)await wait(6500)
@@ -184,9 +184,11 @@ case "$1" in
     check_model
     ;;
   power)
-    if [[ ! -e .env.local && ! -L .env.local ]]; then
+    if [[ ! -e .env.local && ! -L .env.local ]] ||
+       [[ -f .env.local && ! -L .env.local && -O .env.local && $(stat -c '%a' .env.local) == 600 &&
+          $(node --env-file=.env.local -p 'Boolean(process.env.PROOFSHIFT_AC_PATH)') == false ]]; then
       marker=$(power_path)
-      (set -C; printf 'TIRION_BIN=.proofshift/bin/tirion\nPROOFSHIFT_AC_PATH="%s"\n' "$marker" >.env.local)
+      flock --exclusive "$base/power-config.lock" node scripts/configure-power.mjs "$marker"
     fi
     check_power
     ;;

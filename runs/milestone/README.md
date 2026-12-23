@@ -2,7 +2,7 @@
 
 **20 December 2026 · 17:11:55–17:12:42 UTC**
 
-This short local exercise tested whether a new worker could finish verification after the original worker died. The [final checkpoint](checkpoint.json) records `local-pass` and `sonar: pending`. The [overnight qualification and recovery runs](../../PLAN.md) require separate evidence.
+This short local exercise tested whether a new worker could finish verification after the original worker died. The [final checkpoint](checkpoint.json) records `local-pass` and `sonar: pending`. The [overnight qualification and recovery runs](../../docs/history/PLAN.md) require separate evidence.
 
 ## Verify the archive offline
 

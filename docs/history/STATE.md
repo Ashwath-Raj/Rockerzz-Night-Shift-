@@ -1,10 +1,10 @@
 # ProofShift project state
 
-> **23 December update.** The [six-hour run](runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](REPORT.md) and [recording guide](docs/RECORDING.md). The earlier plan and holds below are historical.
+> **23 December update.** The [six-hour run](../../runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](../../REPORT.md) and [recording guide](../RECORDING.md). The earlier plan and holds below are historical.
 
 **21 December 2026 · Development handoff on main**
 
-The [completed implementation](docs/ASHWATH_CONTRIBUTION_REPORT.md) through `f79f96e` and the five handoff documents from `4099acb` are in this history. The baseline audit passed the build, 17 refund tests, 26 night tests, standalone and browser checks and archive verification. Start from [HANDOFF.md](HANDOFF.md). The teammate takes the first unfinished task, A01, from current main. Ashwath reviews each PR into main and approves and merges accepted changes before the next task starts.
+The [completed implementation](ASHWATH_CONTRIBUTION_REPORT.md) through `f79f96e` and the five handoff documents from `4099acb` are in this history. The baseline audit passed the build, 17 refund tests, 26 night tests, standalone and browser checks and archive verification. Start from [HANDOFF.md](HANDOFF.md). The teammate takes the first unfinished task, A01, from current main. Ashwath reviews each PR into main and approves and merges accepted changes before the next task starts.
 
 **Qualification remains on hold.** A clean checkout and passing local tests do not establish a cloud verdict, a stable host or an uninterrupted six-hour run. The following observations belong to their original revisions.
 
@@ -12,7 +12,7 @@ The [completed implementation](docs/ASHWATH_CONTRIBUTION_REPORT.md) through `f79
 
 **HOLD.** The clean candidate `50c9442` passed a fresh repair and recovery rehearsal. Bearer authentication worked and 41.16 GiB remained available after testing. The refund candidate still needs its own PR verdict. Two model loads failed during the first sample and swap reached zero free. The six-partition retry passed. That rehearsal did not launch qualification, publish a branch, open a PR or merge one.
 
-[Launch report and publication record](runs/launch/50c9442.md) · [Machine-readable results](runs/launch/50c9442.json) · [Delivery plan](PLAN.md)
+[Launch report and publication record](../../runs/launch/50c9442.md) · [Machine-readable results](../../runs/launch/50c9442.json) · [Delivery plan](PLAN.md)
 
 ## Launch review on 21 December
 
@@ -26,19 +26,19 @@ The [completed implementation](docs/ASHWATH_CONTRIBUTION_REPORT.md) through `f79
 
 | Area | Demonstrated result | Evidence and limits |
 | --- | --- | --- |
-| Refund replay | Seed 2 with a one-fault budget produces a duplicate at event 8. The defective worker posts 800 cents and the corrected worker posts 500. | [Fixture](tests/refunds/fixtures.mjs) and [tests](tests/refunds/replay.test.mjs). Fresh in-memory ledger, synthetic orders only. |
-| Business oracle | Checks posted amounts, identity, authorization and capture limits immediately. Checks missing posts after every entitlement has been acknowledged. | [Independent observations](tests/refunds/oracle.test.mjs) include misleading balances, swapped postings and a wrong partial refund. Pending work can remain inconclusive. |
-| Search and verification | The search reduces a three-attempt history to two. The verifier rejects a key that suppresses valid refunds and detects removal of the fix. | [Witness](engine/witness.mjs), [verifier](engine/verification.mjs) and [night contracts](tests/night/contracts.mjs). Reduction preserves the observed failure within bounded search. |
-| Omega and Tirion | Two model-backed roles participated in a short repair drill. Tirion wrote a key and regression case. After restart both edits were reused, verification finished and another batch completed. | [Refund drill](runs/milestone/README.md). Recorded before the expanded replay at `7a63291`. The current tests check the saved evidence offline. |
-| Campaign integrity | Only explicit passed replays with complete ordered schedules, correct counts, coordinates and receipt identity advance the frontier. Finished Omega checkpoints are checked again. | [Campaign](engine/campaign.mjs) and [frontier](engine/frontier.mjs). Partition zero retained all three original sample counts. |
-| Local smoke | `smoke-5gCVwh` finished boundary 0 and shared 0 in 18.833 seconds, 214,656 histories total. | [Receipts](runs/qualification/verification-bc402cb.json) from `bc402cb`. The main reference grants no candidate or duration credit. |
-| Campaign recovery | `smoke-hppyxE` resumed from audit after SIGKILL immediately after receipt publication. One byte-identical receipt supplied 107,328 histories once. | Both closed runs rejected resume. Reconciliation and file hashes matched. See [durability limits](docs/qualification.md#what-survives-interruption). |
-| SonarQube Cloud | Main passed for `6e2cc82`. The v2 PR lookup and both gate views agreed for spike PR #1 at `cd1c26c`. | [Gate protocol](docs/qualification.md#revision-and-gate-evidence). The spike checked remote metadata only. The exact refund checkout still needs its own analysis and matching GitHub check. |
-| Workbench | Seven demo views, replay controls, local review choices and responsive themes work. | [Browser acceptance](UI_ACCEPTANCE.md). The UI reads [sample records](src/data.ts). The runner writes a separate Markdown report. Live evidence and proposal generation are pending. |
+| Refund replay | Seed 2 with a one-fault budget produces a duplicate at event 8. The defective worker posts 800 cents and the corrected worker posts 500. | [Fixture](../../tests/refunds/fixtures.mjs) and [tests](../../tests/refunds/replay.test.mjs). Fresh in-memory ledger, synthetic orders only. |
+| Business oracle | Checks posted amounts, identity, authorization and capture limits immediately. Checks missing posts after every entitlement has been acknowledged. | [Independent observations](../../tests/refunds/oracle.test.mjs) include misleading balances, swapped postings and a wrong partial refund. Pending work can remain inconclusive. |
+| Search and verification | The search reduces a three-attempt history to two. The verifier rejects a key that suppresses valid refunds and detects removal of the fix. | [Witness](../../engine/witness.mjs), [verifier](../../engine/verification.mjs) and [night contracts](../../tests/night/contracts.mjs). Reduction preserves the observed failure within bounded search. |
+| Omega and Tirion | Two model-backed roles participated in a short repair drill. Tirion wrote a key and regression case. After restart both edits were reused, verification finished and another batch completed. | [Refund drill](../../runs/milestone/README.md). Recorded before the expanded replay at `7a63291`. The current tests check the saved evidence offline. |
+| Campaign integrity | Only explicit passed replays with complete ordered schedules, correct counts, coordinates and receipt identity advance the frontier. Finished Omega checkpoints are checked again. | [Campaign](../../engine/campaign.mjs) and [frontier](../../engine/frontier.mjs). Partition zero retained all three original sample counts. |
+| Local smoke | `smoke-5gCVwh` finished boundary 0 and shared 0 in 18.833 seconds, 214,656 histories total. | [Receipts](../../runs/qualification/verification-bc402cb.json) from `bc402cb`. The main reference grants no candidate or duration credit. |
+| Campaign recovery | `smoke-hppyxE` resumed from audit after SIGKILL immediately after receipt publication. One byte-identical receipt supplied 107,328 histories once. | Both closed runs rejected resume. Reconciliation and file hashes matched. See [durability limits](../qualification.md#what-survives-interruption). |
+| SonarQube Cloud | Main passed for `6e2cc82`. The v2 PR lookup and both gate views agreed for spike PR #1 at `cd1c26c`. | [Gate protocol](../qualification.md#revision-and-gate-evidence). The spike checked remote metadata only. The exact refund checkout still needs its own analysis and matching GitHub check. |
+| Workbench | Seven demo views, replay controls, local review choices and responsive themes work. | [Browser acceptance](../design/UI_ACCEPTANCE.md). The UI reads [sample records](../../src/data.ts). The runner writes a separate Markdown report. Live evidence and proposal generation are pending. |
 
 ## Earlier verification snapshot
 
-The replay implementation dates to `7a63291`. The repair archive predates it. The qualification fixes build on published `cfe7314` and the [earlier local measurements](runs/qualification/evidence.json) at `c0ebbaa`. The checks below ran on the clean implementation commit `bc402cb`. The following evidence commit changes the source tree and needs a fresh release identity before qualification.
+The replay implementation dates to `7a63291`. The repair archive predates it. The qualification fixes build on published `cfe7314` and the [earlier local measurements](../../runs/qualification/evidence.json) at `c0ebbaa`. The checks below ran on the clean implementation commit `bc402cb`. The following evidence commit changes the source tree and needs a fresh release identity before qualification.
 
 | Check | Result on 20 December |
 | --- | --- |
@@ -51,7 +51,7 @@ The replay implementation dates to `7a63291`. The repair archive predates it. Th
 
 ### Campaign sample
 
-Partition zero of each [campaign family](engine/campaign.mjs) passed with the corrected key. Each history pairs one amount coordinate with one delivery schedule. These counts overlap earlier exercises and should be reported separately.
+Partition zero of each [campaign family](../../engine/campaign.mjs) passed with the corrected key. Each history pairs one amount coordinate with one delivery schedule. These counts overlap earlier exercises and should be reported separately.
 
 | Family | Amount pairs | Schedules per pair | Histories checked |
 | --- | ---: | ---: | ---: |
