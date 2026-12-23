@@ -1,37 +1,57 @@
 # ProofShift submission packet
 
-The entry is ready for the team owner to fill in. The team target is **11:40 p.m. IST, 23 December 2026**. The organizer publishes **11:59 p.m. IST** as the closing time. [Open the submission form](https://www.wemakedevs.org/hackathons/nightshift/submit) · [Official schedule](https://www.wemakedevs.org/hackathons/nightshift/schedule) · [Official rules](https://www.wemakedevs.org/hackathons/nightshift/rules)
+Team Rockerzzz · [WeMakeDevs submission form](https://www.wemakedevs.org/hackathons/nightshift/submit) · [Official schedule](https://www.wemakedevs.org/hackathons/nightshift/schedule)
 
-## Copy into the form
+## Nine required answers in form order
 
-| Field | Value |
-| --- | --- |
-| Project name | ProofShift |
-| Team | Rockerzzz. Use the member details shown in the registered account. |
-| Repository | [Ashwath-Raj/Rockerzz-Night-Shift-](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-) |
-| License | MIT |
-| Current main SHA | `68518958ca416ab1d01b180530ff242ffecb8f06` |
-| SonarQube project | [ProofShift on SonarQube Cloud](https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main) |
-| Exact main gate proof | [Passing SonarQube check on the submitted revision](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158572089570) |
-| Six-hour log | [Public timestamped event log](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/blob/main/runs/qualification/qualification-GwFlah/events.jsonl) or [public terminal transcript](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/blob/main/runs/qualification/qualification-GwFlah/terminal.log) if the field asks for console logs. Local copies are bundled in [qualification-GwFlah](qualification-GwFlah/README.md). |
-| Run ID and source SHA | `qualification-GwFlah` · `63d040775896c0d03a11699c0ae8b38454aaa537` · 6 h 2 min 5 s |
-| Morning report | [Published Moth report](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/blob/main/REPORT.md) |
-| Demo video | [ProofShift-submission.mp4](ProofShift-submission.mp4), exactly **2:55**. Use the [direct public MP4](https://raw.githubusercontent.com/Ashwath-Raj/Rockerzz-Night-Shift-/codex/submission-packet/submission/ProofShift-submission.mp4) if the form accepts a file URL. If it requires a video hosting service, upload the same MP4 there. |
-| Feedback | [Copy-ready Tirion and Omega feedback](TIRION_AND_OMEGA_FEEDBACK.md) |
+### 1. Project title
 
-## Short description
+ProofShift
 
-ProofShift helps payments engineers reproduce and repair duplicate refunds after a lost acknowledgement. Omega coordinates bounded refund investigations. Tirion writes an isolated repair and regression test. An independent replay oracle checks that each approved entitlement posts exactly once. Moth links findings to their original evidence and source revisions, with SQLite or Neo4j graph retrieval. The demo shows a real hosted repair, a full stop and restart from the same checkpoint, and the exact-main SonarQube gate.
+### 2. Demo video
 
-## Scope and tool disclosure
+https://youtu.be/L62LmHWf6cY
 
-ProofShift uses Future AGI Omega, Sonar Tirion, SonarQube Cloud, and Google Gemini 3.1 Flash-Lite for the filmed hosted repair. Payments are simulated. The published six-hour qualification verified an existing repair on `63d0407` and checked **493,265,664** simulated histories across **448** campaigns. The hosted video proof ran separately on current main as `repair-Ygab0g`. Its candidate passed independent local verification and still needs separate SonarQube analysis and human review.
+The public YouTube demo runs **2:55**. [Original MP4](ProofShift-submission.mp4) · [Timed captions](ProofShift-captions.srt)
 
-## When you submit
+### 3. GitHub repository
 
-1. Sign in with the registered team's account. Confirm the members and required declarations.
-2. Upload the video or provide a viewer-accessible link. Check it while signed out if the portal uses an external link.
-3. Paste the archived qualification link and keep its original SHA visible. Add the current main SonarQube link in its own field.
-4. Submit the Tirion and Omega feedback the organizer asks for. Keep the portal receipt, ID or confirmation screenshot after you submit.
+https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-
 
-[Verification details](VERIFICATION.md) · [Hosted repair handover](hosted-repair/report.md) · [Video captions](ProofShift-captions.srt) · [File checksums](SHA256SUMS)
+### 4. SonarQube Cloud project
+
+https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main
+
+[Passing quality gate on main commit `6851895`](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158572089570)
+
+### 5. Run log
+
+https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/blob/main/runs/qualification/qualification-GwFlah/events.jsonl
+
+[Qualification summary and terminal transcript](qualification-GwFlah/README.md)
+
+### 6. What chore do your agents take care of, and how do they work?
+
+ProofShift investigates duplicate refunds after a lost acknowledgement. Omega’s Cartographer prioritizes a failure mode and its Investigator reproduces the duplicate. Tirion writes a repair and a regression case in an isolated workspace. An independent replay checks whether each approved refund posts exactly once, and Moth produces a morning report with source revisions and evidence links. The workflow checks the SonarQube Cloud verdict for the exact revision. During the demo we stop the foreground process with Ctrl+C and run the printed resume command. Omega restores the same checkpoint, retains both Tirion edits, and completes verification without repeating agent calls or edits.
+
+### 7. How far did you take Tirion, Omega and SonarQube?
+
+Select **Better — Omega agents also read SonarQube results and act on them**.
+
+### 8. What did you like about Tirion, and what would you improve?
+
+Tirion wrote the refund identity fix and a separate regression case for distinct partial refunds. Both validated edits survived a full stop, and independent replay passed 3,354 schedules and 107,328 additional simulated histories. A machine-readable handoff showing changed files, validation warnings, and the exact checkpoint would make interrupted repairs easier to review.
+
+### 9. What did you like about Omega, and what would you improve?
+
+Omega restored the same checkpoint after we stopped the full foreground process. It completed verification without repeating an agent call or Tirion edit. An operator view showing the restored checkpoint, reused steps, and newly completed work together would make recovery easier to audit.
+
+## Optional morning report
+
+https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/blob/main/REPORT.md
+
+## Evidence and scope
+
+The six-hour qualification ran unattended for **6 h 2 min 5 s** on `63d0407`, completing **448** campaigns over **493,265,664** simulated refund histories. The video shows a separate hosted repair, `repair-Ygab0g`, using Omega with Gemini 3.1 Flash-Lite and Tirion. That repair passed independent local replay and still needs its own SonarQube verdict and human review.
+
+[Verification notes](VERIFICATION.md) · [Hosted repair evidence](hosted-repair/report.md) · [Sponsor feedback evidence](TIRION_AND_OMEGA_FEEDBACK.md) · [File checksums](SHA256SUMS)
