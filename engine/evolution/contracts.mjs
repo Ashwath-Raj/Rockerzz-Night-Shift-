@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createPublicKey, sign, verify } from 'node:crypto'
-import { canonical, fingerprint } from '../identity.mjs'
+import { byCode, canonical, fingerprint } from '../identity.mjs'
 
 export const identifier = /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,95}$/
 export const digest = /^[a-f0-9]{64}$/
@@ -8,7 +8,7 @@ export const priorities = ['lost', 'same', 'crash']
 
 export function exact(value, keys) {
   assert.equal(Object.getPrototypeOf(value), Object.prototype)
-  assert.deepEqual(Object.keys(value).sort(), [...keys].sort(), 'Unexpected fields')
+  assert.deepEqual(Object.keys(value).sort(byCode), [...keys].sort(byCode), 'Unexpected fields')
 }
 
 export function configuration(value) {
