@@ -40,12 +40,20 @@ export function checkedSignature(envelope, publicKey) {
 }
 
 export function validateDecision(payload, now) {
-  exact(payload, ['type','id','reviewer','repository','environment','parent','candidate','evaluation',
-    'outcome','issuedAt','expiresAt','generation'])
-  assert.equal(payload.type, 'proofshift.local.decision.v1')
+  const queued=payload.type==='proofshift.local.decision.v2'
+  const common=['type','id','reviewer','repository','environment','parent','candidate','evaluation',
+    'outcome','issuedAt','expiresAt','generation']
+  exact(payload, queued?[...common,'request','source','rationale']:common)
+  if (queued) {
+    assert.match(payload.request,identifier)
+    assert.match(payload.source,/^[a-f0-9]{40}$/)
+    assert.ok(typeof payload.rationale==='string' && payload.rationale===payload.rationale.trim() &&
+      payload.rationale.length>=4 && payload.rationale.length<=600 &&
+      !/\p{C}/u.test(payload.rationale.replaceAll('\n','')),'Invalid review rationale')
+  } else assert.equal(payload.type,'proofshift.local.decision.v1')
   for (const field of ['id','reviewer','repository','environment']) assert.match(payload[field], identifier)
   for (const field of ['parent','candidate','evaluation']) assert.match(payload[field], digest)
-  assert.ok(['approve','reject'].includes(payload.outcome))
+  assert.ok(['approve','reject'].includes(payload.outcome) || (queued && payload.outcome==='revise'))
   for (const field of ['issuedAt','expiresAt','generation']) assert.ok(Number.isSafeInteger(payload[field]))
   assert.ok(payload.issuedAt<=now && now<payload.expiresAt && payload.expiresAt-payload.issuedAt<=86400000,
     'Approval is expired or outside its validity window')

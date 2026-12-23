@@ -18,6 +18,11 @@ const schema = `
     holdout TEXT NOT NULL, state TEXT NOT NULL, result TEXT);
   CREATE TABLE IF NOT EXISTS decisions (id TEXT PRIMARY KEY, candidate TEXT NOT NULL,
     outcome TEXT NOT NULL, envelope TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS review_requests (
+    id TEXT PRIMARY KEY, candidate TEXT NOT NULL UNIQUE REFERENCES releases(digest),
+    reviewer TEXT NOT NULL REFERENCES reviewers(id), generation INTEGER NOT NULL,
+    opened_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS decisions_by_candidate ON decisions(candidate);
   CREATE TABLE IF NOT EXISTS shifts (id TEXT PRIMARY KEY, release TEXT NOT NULL REFERENCES releases(digest),
     decision TEXT UNIQUE REFERENCES decisions(id), receipt TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, event TEXT NOT NULL, body TEXT NOT NULL);
@@ -173,14 +178,95 @@ export class EvolutionStore {
     return {candidate:fingerprint(body),body,status:evaluation.status}
   }
 
-  decisionInput({candidate,reviewer,id,outcome}) {
-    const {body,version} = this.#release(candidate)
-    assert.equal(version, null, 'Candidate already activated')
-    const {repository,environment,generation} = this.#controls()
-    const issuedAt = this.#now()
-    return validateDecision({type:'proofshift.local.decision.v1', id,reviewer,repository,environment,
-      candidate,parent:body.parent,evaluation:body.evaluation,outcome,issuedAt,
-      expiresAt:issuedAt+900000,generation},issuedAt)
+  addReviewer(id,publicKey) {
+    assert.match(id,identifier)
+    const key=createPublicKey(publicKey)
+    const identity=keyId(key)
+    const pem=key.export({type:'spki',format:'pem'})
+    return this.#transaction(() => {
+      this.#controls()
+      const prior=this.#get('SELECT key,enabled FROM reviewers WHERE id=?',id)
+      if (prior) {
+        assert.ok(prior.enabled && prior.key===pem,'Reviewer is revoked or has a different key')
+        return {id,keyId:identity}
+      }
+      this.#run('INSERT INTO reviewers(id,key) VALUES (?,?)',id,pem)
+      this.#audit('reviewer.enrolled',{id,keyId:identity})
+      return {id,keyId:identity}
+    })
+  }
+
+  requestReview({id,candidate,reviewer}) {
+    assert.match(id,identifier)
+    assert.match(reviewer,identifier)
+    return this.#transaction(() => {
+      const prior=this.#get('SELECT * FROM review_requests WHERE id=?',id)
+      if (prior) {
+        assert.deepEqual([prior.candidate,prior.reviewer],[candidate,reviewer],'Conflicting review request ID')
+        return prior
+      }
+      const {head,generation,paused}=this.#controls()
+      const {body,version}=this.#reviewable(candidate)
+      assert.equal(paused,0,'Local operations paused')
+      assert.equal(version,null,'Candidate already activated')
+      assert.equal(body.parent,head,'Stale candidate parent')
+      assert.ok(this.#get('SELECT id FROM reviewers WHERE id=? AND enabled=1',reviewer),'Reviewer not authorized')
+      assert.ok(!this.#get('SELECT id FROM decisions WHERE candidate=?',candidate),'Candidate already has a decision')
+      const opened=this.#now()
+      const expires=opened+86400000
+      this.#run('INSERT INTO review_requests VALUES (?,?,?,?,?,?)',id,candidate,reviewer,generation,opened,expires)
+      this.#audit('review.requested',{id,candidate,reviewer,source:body.source})
+      return this.#get('SELECT * FROM review_requests WHERE id=?',id)
+    })
+  }
+
+  reviewQueue({after=''}={}) {
+    if (after) assert.match(after,identifier)
+    const {head,generation,paused}=this.#controls()
+    const rows=this.#db.prepare(`
+      SELECT q.*,u.enabled,r.version,d.envelope FROM review_requests q
+      JOIN reviewers u ON u.id=q.reviewer
+      JOIN releases r ON r.digest=q.candidate
+      LEFT JOIN decisions d ON d.rowid=(SELECT last.rowid FROM decisions last
+        WHERE last.candidate=q.candidate ORDER BY last.rowid DESC LIMIT 1)
+      WHERE q.id>? ORDER BY q.id LIMIT 100
+    `).all(after)
+    return rows.map(({enabled,version,envelope,...request})=>{
+      const {body:{parent,source,evaluation}}=this.#release(request.candidate)
+      const decision=envelope?JSON.parse(envelope).payload:null
+      const now=this.#now()
+      const eligible=version===null && !paused && enabled===1 && generation===request.generation &&
+        head===parent && now<request.expires_at
+      return {...request,source,parent,evaluation,decision,
+        state:version!==null?'activated':(decision?.outcome??'pending'),
+        canAdmit:eligible && decision?.outcome==='approve' && now<decision.expiresAt,
+        canDecide:eligible && !['revise','reject'].includes(decision?.outcome)}
+    })
+  }
+
+  decisionInput({candidate,reviewer,id,outcome,rationale}) {
+    const {body,version}=this.#release(candidate)
+    assert.equal(version,null,'Candidate already activated')
+    const {repository,environment,generation}=this.#controls()
+    const issuedAt=this.#now()
+    const request=this.#get('SELECT * FROM review_requests WHERE candidate=?',candidate)
+    const common={id,reviewer,repository,environment,candidate,parent:body.parent,evaluation:body.evaluation,
+      outcome,issuedAt,expiresAt:issuedAt+900000,generation}
+    if (!request) {
+      assert.equal(rationale,undefined,'Open a review request before attaching rationale')
+      return validateDecision({type:'proofshift.local.decision.v1',...common},issuedAt)
+    }
+    assert.equal(request.reviewer,reviewer,'Request assigned to another reviewer')
+    return validateDecision({type:'proofshift.local.decision.v2',...common,request:request.id,
+      source:body.source,rationale,expiresAt:Math.min(common.expiresAt,request.expires_at)},issuedAt)
+  }
+
+  #reviewable(candidate) {
+    const {body,version}=this.#release(candidate)
+    const {evaluation,...sealed}=body
+    const record=this.#get("SELECT result FROM evaluations WHERE digest=? AND state='passed'",fingerprint(sealed))
+    assert.ok(record && fingerprint(JSON.parse(record.result))===evaluation,'Evaluation evidence is missing or changed')
+    return {body,version}
   }
 
   #validate(envelope) {
@@ -193,12 +279,17 @@ export class EvolutionStore {
     const reviewer = this.#get('SELECT * FROM reviewers WHERE id=? AND enabled=1',payload.reviewer)
     assert.ok(reviewer,'Reviewer not authorized')
     checkedSignature(envelope,createPublicKey(reviewer.key))
-    const {body,version} = this.#release(payload.candidate)
+    const {body,version} = this.#reviewable(payload.candidate)
     assert.equal(version,null,'Candidate already activated')
     assert.deepEqual([body.evaluation,body.parent],[payload.evaluation,payload.parent])
-    const {evaluation,...sealed} = body
-    const record = this.#get("SELECT result FROM evaluations WHERE digest=? AND state='passed'", fingerprint(sealed))
-    assert.ok(record && fingerprint(JSON.parse(record.result))===evaluation, 'Evaluation evidence is missing or changed')
+    const request=this.#get('SELECT * FROM review_requests WHERE candidate=?',payload.candidate)
+    if (request) {
+      assert.equal(payload.type,'proofshift.local.decision.v2','Queued review requires signed rationale')
+      assert.deepEqual([payload.request,payload.reviewer,payload.generation,payload.source],
+        [request.id,request.reviewer,request.generation,body.source],'Review assignment or source changed')
+      assert.ok(payload.issuedAt>=request.opened_at && payload.expiresAt<=request.expires_at && now<request.expires_at,
+        'Review request expired or outside its validity window')
+    } else assert.equal(payload.type,'proofshift.local.decision.v1','Review request is missing')
     return payload
   }
 
@@ -210,11 +301,15 @@ export class EvolutionStore {
         return envelope.payload.id
       }
       const p = this.#validate(envelope)
-      assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome='reject'",p.candidate),
-        'Candidate was rejected. Submit a new proposal.')
+      const priorOutcome=this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome IN ('reject','revise')",p.candidate)
+      assert.ok(!priorOutcome,'Candidate was rejected or needs revision. Submit a new proposal.')
+      if (p.request && p.outcome==='approve') {
+        assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome='approve' AND json_extract(envelope,'$.payload.expiresAt')>?",
+          p.candidate,this.#now()),'An active approval already exists')
+      }
       this.#run('INSERT INTO decisions(id,candidate,outcome,envelope) VALUES (?,?,?,?)',
         p.id,p.candidate,p.outcome,canonical(envelope))
-      this.#audit('decision.recorded', {id:p.id,candidate:p.candidate,outcome:p.outcome})
+      this.#audit('decision.recorded', {id:p.id,candidate:p.candidate,outcome:p.outcome,request:p.request??null})
       return p.id
     })
   }
@@ -236,8 +331,8 @@ export class EvolutionStore {
         const row = this.#get("SELECT envelope FROM decisions WHERE id=? AND outcome='approve'",decision)
         assert.ok(row,'Approval missing')
         const p = this.#validate(JSON.parse(row.envelope))
-        assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome='reject'",p.candidate),
-          'Candidate was rejected')
+        assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome IN ('reject','revise')",p.candidate),
+          'Candidate was rejected or needs revision')
         release = p.candidate
         version++
         assert.equal(this.#run('UPDATE releases SET version=? WHERE digest=? AND version IS NULL',version,release).changes,1)

@@ -32,7 +32,7 @@ function sourceRevision() {
   return git('rev-parse','HEAD')
 }
 
-function run(store, role, [a,b,c,d,e]) {
+function run(store, role, [a,b,c,d,e,f]) {
   switch(role){
     case 'init': return store.initialize({repository:a,environment:b,source:sourceRevision(),
       config:{priority:'same'},reviewer:c, publicKey:readFileSync(d,'utf8'),holdout:fingerprint(checkHoldout(JSON.parse(privateText(e))))})
@@ -46,8 +46,11 @@ function run(store, role, [a,b,c,d,e]) {
         holdout:fingerprint(holdout),protocol,evaluator:evaluatorIdentity()}
       return store.evaluate(payload,holdout)
     }
+    case 'review-add': return store.addReviewer(a,readFileSync(b,'utf8'))
+    case 'review-request': return store.requestReview({id:a,candidate:b,reviewer:c})
+    case 'review-queue': return store.reviewQueue({after:a})
     case 'decide': {
-      const payload=store.decisionInput({candidate:a,outcome:b,reviewer:c,id:d})
+      const payload=store.decisionInput({candidate:a,outcome:b,reviewer:c,id:d,rationale:f===undefined?undefined:privateText(f).trim()})
       return store.decide(signed(payload,createPrivateKey(privateText(e))))
     }
     case 'admit': return store.admit(a,b)
@@ -66,7 +69,7 @@ function run(store, role, [a,b,c,d,e]) {
 try {
   process.umask(0o077)
   const [role,...args] = process.argv.slice(2)
-  const lengths={keygen:[2],init:[5],status:[0],audit:[0],evaluate:[3],decide:[5],admit:[1,2],
+  const lengths={keygen:[2],init:[5],status:[0],audit:[0],evaluate:[3],decide:[5,6],'review-add':[2],'review-request':[3],'review-queue':[0,1],admit:[1,2],
     resume:[1],search:[1],pause:[0],'clear-pause':[0],revoke:[1]}
   assert.ok(Object.hasOwn(lengths,role) && lengths[role].includes(args.length),
     'See docs/LOCAL_EVOLUTION.md for commands and arguments')
