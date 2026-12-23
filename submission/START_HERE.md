@@ -12,9 +12,9 @@ ProofShift
 
 ### 2. Demo video
 
-https://youtu.be/L62LmHWf6cY
+https://youtu.be/q-sj-55xFHQ
 
-The public YouTube demo runs **2:55**. [Original MP4](ProofShift-submission.mp4) · [Timed captions](ProofShift-captions.srt)
+The public YouTube demo runs **2:11**. [Original MP4](ProofShift-submission.mp4) · [Timed captions](ProofShift-captions.srt)
 
 ### 3. GitHub repository
 
@@ -24,7 +24,7 @@ https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-
 
 https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main
 
-[Passing quality gate on main commit `2d91cab`](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158609045407), with 0 open issues
+[Passing quality gate on main commit `4e8544b`](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158645631362), with 0 open issues
 
 ### 5. Run log
 

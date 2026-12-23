@@ -1,65 +1,199 @@
 1
-00:00:01,000 --> 00:00:07,625
-ProofShift checks a simple payments rule. Each approved refund should be
-posted exactly once.
+00:00:00,800 --> 00:00:02,275
+Imagine this.
 
 2
-00:00:09,000 --> 00:00:17,596
-A lost acknowledgement caused a retry. The defective worker posted eight
-dollars. The approved and repaired totals were five dollars.
+00:00:02,725 --> 00:00:04,745
+A shop refunds you three dollars.
 
 3
-00:00:21,000 --> 00:00:28,593
-This is the recorded hosted repair. Omega, using Gemini, chooses a fault
-and investigates the duplicate.
+00:00:05,045 --> 00:00:07,655
+The payment goes through, but the confirmation gets lost.
 
 4
-00:00:35,000 --> 00:00:44,254
-Tirion writes two actual artifacts. One changes the refund identity. The
-other checks that separate partial refunds remain distinct.
+00:00:07,955 --> 00:00:09,495
+So the system tries again.
 
 5
-00:00:50,000 --> 00:00:55,471
-Omega has saved the checkpoint. The next step is independent
-verification.
+00:00:09,795 --> 00:00:11,465
+You just got paid twice.
 
 6
-00:01:06,000 --> 00:01:11,607
-We interrupt the entire foreground program with Control C. The shell
-returns.
+00:00:11,815 --> 00:00:12,905
+Once is funny.
 
 7
-00:01:16,000 --> 00:01:23,140
-We run the printed resume command with exactly the same repair ID. Omega
-restores the matching checkpoint.
+00:00:13,355 --> 00:00:15,355
+Thousands of times is real money.
 
 8
-00:01:34,000 --> 00:01:47,786
-The independent replay checks 3,354 schedules and 107,328 additional
-histories. Both edits are retained. No agent or Tirion call repeats.
+00:00:15,955 --> 00:00:19,843
+ProofShift finds this bug while your team sleeps.
 
 9
-00:01:56,000 --> 00:02:05,601
-Moth shows the separate historical qualification. That six hour run
-checked the existing repair on revision six three d zero four zero
-seven.
+00:00:20,143 --> 00:00:22,443
+Every payment here is simulated.
 
 10
-00:02:10,000 --> 00:02:18,336
-The published records show 448 campaigns and more than four hundred
-ninety three million simulated refund histories.
+00:00:23,793 --> 00:00:25,188
+Meet the night shift.
 
 11
-00:02:21,000 --> 00:02:26,360
-The Moth finding preserves the exact source revision and its original
-citation.
+00:00:25,488 --> 00:00:27,313
+Two agents, running on Omega.
 
 12
-00:02:31,000 --> 00:02:37,819
-The current main commit passed its own SonarQube quality gate. The exact
-revision is shown here.
+00:00:27,613 --> 00:00:30,098
+The Cartographer decides where to look first.
 
 13
-00:02:42,000 --> 00:02:49,603
-The new Tirion candidate passed local checks. Its own SonarQube analysis
-and human approval are still pending.
+00:00:30,398 --> 00:00:32,908
+The Investigator works out why it happened.
+
+14
+00:00:33,208 --> 00:00:34,898
+This is a real recorded run.
+
+15
+00:00:36,248 --> 00:00:38,248
+Then Tirion writes the fix.
+
+16
+00:00:38,548 --> 00:00:39,618
+The idea is simple.
+
+17
+00:00:39,918 --> 00:00:42,318
+Same order, same approval, same refund.
+
+18
+00:00:42,618 --> 00:00:46,168
+Then it writes a test, so this bug can't sneak back in.
+
+19
+00:00:46,468 --> 00:00:48,678
+Both files, right on the first try.
+
+20
+00:00:50,028 --> 00:00:51,463
+Now, let's break it.
+
+21
+00:00:51,763 --> 00:00:53,858
+Omega has just saved its progress.
+
+22
+00:00:54,308 --> 00:00:55,133
+Control C.
+
+23
+00:00:55,483 --> 00:00:56,688
+Everything stops.
+
+24
+00:00:59,688 --> 00:01:01,108
+We run the resume command.
+
+25
+00:01:01,408 --> 00:01:02,188
+Same run.
+
+26
+00:01:02,488 --> 00:01:03,358
+Same checkpoint.
+
+27
+00:01:03,658 --> 00:01:05,558
+It carries on from the next step.
+
+28
+00:01:05,858 --> 00:01:07,403
+No agent call repeated.
+
+29
+00:01:07,703 --> 00:01:08,993
+No edit repeated.
+
+30
+00:01:09,293 --> 00:01:12,948
+Then it checks over a hundred thousand more refund histories.
+
+31
+00:01:13,248 --> 00:01:15,303
+And the fix holds.
+
+32
+00:01:16,653 --> 00:01:19,283
+But would you leave it alone all night?
+
+33
+00:01:20,083 --> 00:01:22,568
+We left it alone for six hours and two minutes.
+
+34
+00:01:22,868 --> 00:01:24,058
+Nobody touched it.
+
+35
+00:01:24,358 --> 00:01:29,868
+It checked our existing fix against four hundred and ninety-three million simulated refund histories.
+
+36
+00:01:30,168 --> 00:01:31,978
+And the full log is public.
+
+37
+00:01:33,328 --> 00:01:35,158
+We don't just trust ourselves.
+
+38
+00:01:35,758 --> 00:01:39,863
+SonarQube failed our first pull request, with three security issues.
+
+39
+00:01:40,163 --> 00:01:43,083
+Tirion wrote a helper for the fix, and it passed.
+
+40
+00:01:43,383 --> 00:01:46,248
+Later, SonarQube flagged one more.
+
+41
+00:01:46,548 --> 00:01:48,023
+Tirion fixed that too.
+
+42
+00:01:48,323 --> 00:01:49,693
+Open issues now?
+
+43
+00:01:50,143 --> 00:01:50,863
+Zero.
+
+44
+00:01:51,613 --> 00:01:56,643
+Every new repair still needs a SonarQube check, and a person's approval.
+
+45
+00:01:57,993 --> 00:01:58,443
+Morning.
+
+46
+00:01:58,843 --> 00:01:59,343
+Coffee.
+
+47
+00:01:59,643 --> 00:02:02,048
+One report, with links to the evidence.
+
+48
+00:02:02,848 --> 00:02:03,604
+ProofShift.
+
+49
+00:02:04,204 --> 00:02:06,054
+Find double refunds overnight.
+
+50
+00:02:06,354 --> 00:02:08,079
+Wake up to a tested fix.
