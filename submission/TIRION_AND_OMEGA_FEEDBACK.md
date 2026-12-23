@@ -4,18 +4,28 @@ Final copy for the two required Feedback fields in the [WeMakeDevs submission fo
 
 ## Tirion
 
-Tirion was reliable with a hosted model. With Gemini 3.1 Flash-Lite it wrote the refund fix and a regression test on the first try, in about 29 and 4 seconds. Earlier, SonarQube failed our PR #1 with three security issues. Tirion wrote the URL validation helper used in the fix, and the gate then passed with zero new issues. Today it also fixed a SonarQube finding on main (PR #37) on the first try.
+With a good hosted model, Tirion was great. We used Gemini 3.1 Flash-Lite, and it wrote our refund fix and the test for it on the first try. The fix took about 29 seconds and the test about 4. It also helped when SonarQube failed our first pull request with three security issues: Tirion wrote the URL check we used in the fix, and the next scan came back clean. Later SonarQube found one more issue, and Tirion got that right first time too.
 
-It struggled with a small local model (Gemma 4 on a laptop CPU). On 22 December, 9 of 12 attempts at a one-line fix hit our 210-second limit. In several, Tirion had already changed the file, then a tool call was denied and it kept going until time ran out.
+It was a different story with a small local model. We tried Gemma 4 on a laptop CPU, and 9 out of 12 attempts at a one-line fix ran past our 210-second limit. The frustrating part was that Tirion had sometimes already made the change. Then a tool call got denied, and it kept going until time ran out.
 
-Improvements: (1) finish early or return the partial edit when time runs out; (2) report "timeout" instead of "interrupted by termination signal (SIGTERM)"; (3) make the JSON counters agree, because we saw `tools.denials: 1` with `permissions.denied: 0`; (4) use less context, as one small edit used 36,000 to 46,000 input tokens.
+A few things would have helped us:
+
+- If time is running out, stop early or hand back what's already done.
+- Just say "timeout". We got "interrupted by termination signal (SIGTERM)", which was confusing.
+- The JSON counts didn't match. One place said 1 denial, another said 0.
+- Use less context. One tiny edit used around 36,000 to 46,000 input tokens.
 
 ## Omega
 
-Checkpoints were the best part. We killed the whole program during verification, and Omega resumed at that step without repeating an agent call or a Tirion edit. It also ran 448 campaigns over 6 hours 2 minutes unattended.
+Checkpoints were our favourite part. We killed the whole program in the middle of checking a fix, started it again, and Omega carried on from that same step. It didn't ask the agents again or redo any of Tirion's edits. We also left it alone for 6 hours and 2 minutes, and it finished 448 rounds of work without us touching it.
 
-The hard part was steps that change files. An interrupted step can run again, so we built our own intent and receipt files to avoid repeating an edit, and our own code to validate a checkpoint before resuming. When an edit step failed, the failed checkpoint listed no next step.
+The hard part was any step that changes a file. If a step gets interrupted, it can run again, and we really didn't want the same edit made twice. So we ended up writing our own code to record each edit, and more code to check that a checkpoint was safe to resume from. Also, when an edit step failed, the saved checkpoint didn't list a next step, so we couldn't simply carry on from there.
 
-Improvements: (1) built-in run-once protection for tools with side effects; (2) a retry option from the failed step; (3) a built-in checkpoint validator; (4) a view showing which steps were restored, reused and newly run.
+What we'd love to see:
+
+- A built-in way to say "only ever run this step once".
+- A retry button for the step that failed.
+- A built-in check that a checkpoint is safe to resume.
+- A simple view of what was restored, what was reused and what actually ran again.
 
 The hosted timings come from `repair-Ygab0g` on main `6851895`. The timeout counts and the full stop come from six local repair runs on 22 December, whose raw logs stay private. The unattended run is [`qualification-GwFlah`](qualification-GwFlah/README.md). [Hosted repair evidence](hosted-repair/report.md) · [PR #1](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/1) · [PR #37](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/37)

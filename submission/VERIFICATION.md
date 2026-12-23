@@ -1,6 +1,6 @@
 # ProofShift submission verification
 
-23 December 2026, IST. Current main is `4e8544be871e12155970c2dec354a491cdba859b`, merged through [PR #40](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/40). The [public repository](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-) is MIT-licensed. The exact main revision passed [SonarQube](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158645631362), [Linux x64 and ARM64 CI](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/actions/runs/51350609010), Windows and macOS compatibility checks. The full suite passed 25 refund and 246 night tests plus Chromium.
+23 December 2026, IST. Current main is `530a1070199067d44db5daaa0dced83b2f0ad203`, merged through [PR #42](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/42). The [public repository](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-) is MIT-licensed. The exact main revision passed [SonarQube](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158654778786), [Linux x64 and ARM64 CI](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/actions/runs/51353258559), Windows and macOS compatibility checks. The full suite passed 25 refund and 246 night tests plus Chromium.
 
 ## What is verified
 
