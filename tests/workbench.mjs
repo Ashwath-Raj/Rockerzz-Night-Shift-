@@ -5,8 +5,11 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { evidencePlugin } from '../engine/projection.mjs'
+import { EvidenceIndex } from '../engine/platform/evidence-index.mjs'
+import { platformEvidencePlugin } from '../engine/platform/evidence-api.mjs'
+import { loadPublishedEvidence } from '../engine/platform/import-evidence.mjs'
 import { repairFixture } from './night/repair-fixture.mjs'
-import { appendFileSync, cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const require = createRequire(import.meta.url)
 // Never remove a fixed path from someone's actual evidence directory.
@@ -33,8 +36,16 @@ writeFileSync(join(sample,'proposal.json'),JSON.stringify({title:marker}))
 // An unreadable run, so the error state is shown from a real server failure.
 mkdirSync(broken)
 writeFileSync(broken + '/result.json', '{not json')
+const localToken='local-test-token-for-browser-search'
+const dbPath=join(sandbox,'.proofshift/platform/evidence.sqlite')
+mkdirSync(join(sandbox,'.proofshift/platform'),{mode:0o700})
+if (process.platform!=='win32') chmodSync(join(sandbox,'.proofshift'),0o700)
+writeFileSync(dbPath,'',{mode:0o600})
+const index=new EvidenceIndex(dbPath)
+index.ingest(loadPublishedEvidence(process.cwd()))
+index.close()
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN })
-const server = await preview({ configFile:false, plugins:[evidencePlugin(sandbox)], preview: { host: '127.0.0.1', port: 0 } })
+const server = await preview({ configFile:false, plugins:[evidencePlugin(sandbox),platformEvidencePlugin(sandbox,()=>localToken)], preview: { host: '127.0.0.1', port: 0 } })
 const page = await browser.newPage({ viewport: { width: 1440, height: 920 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -197,11 +208,12 @@ async function layouts() {
         'report?run=repair-Wbtest',
         'evolution',
         'runs',
+        'evidence-search',
         'runs?run=repair-Wbtest',
       ]) {
         await open(route)
         if (route.startsWith('report?run=')) await visible('.handover')
-        if (!route.startsWith('runs') && !['report','report?run=repair-Wbtest'].includes(route)) await visible('.fixture-note')
+        if (!route.startsWith('runs') && !['report','report?run=repair-Wbtest','evidence-search'].includes(route)) await visible('.fixture-note')
         const overflow = await page.evaluate(() =>
           [document.body, ...document.querySelectorAll('main,.panel,.table-scroll')]
             .filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -231,6 +243,26 @@ async function layouts() {
 }
 
 async function evidence() {
+  const blocked=await page.request.get(server.resolvedUrls.local[0]+'api/evidence/runs', {
+    headers:{Origin:'https://foreign.invalid'},
+  })
+  assert.equal(blocked.status(),403)
+  await open('evidence-search')
+  assert.equal(await locator('.fixture-note').count(),0)
+  await page.getByLabel('Search terms').fill('simulated refund histories')
+  await page.getByLabel('Local operator token').fill('bad-token')
+  await button('Search evidence').click()
+  await page.getByRole('alert').filter({hasText:'Enter the local operator token'}).waitFor()
+  assert.equal(await page.getByRole('region',{name:'Search results'}).count(),0)
+  await page.getByLabel('Local operator token').fill(localToken)
+  await page.getByLabel('Run ID').fill('qualification-GwFlah')
+  await button('Search evidence').click()
+  await page.getByRole('heading',{name:'493265664 simulated refund histories across 448 campaigns'}).waitFor()
+  const result=locator('.evidence-hits li').first()
+  assert.match(await result.textContent(),/result\.json.*63d040775896c0d03a11699c0ae8b38454aaa537/)
+  await result.getByText('Related evidence').click()
+  await result.getByText('Pinned source revision',{exact:false}).waitFor()
+  await result.getByRole('link',{name:'qualification-GwFlah'}).click()
   await open('report')
   await visible('text=493,265,664')
   const tracks = await locator('.profile-count').evaluateAll(rows => rows.every(row => {

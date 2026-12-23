@@ -49,6 +49,10 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The **Moth report** opens o
 
 In another terminal in the same checkout, run `npm run demo:refunds` for the terminal replay or `npm run record` to rehearse checkpoint recovery with the archived Tirion edits. At the checkpoint, press **Ctrl+C** and run the resume command it prints.
 
+## Search saved investigations
+
+Use the local Moth evidence search to find refunds, repairs and campaign outcomes across indexed runs. Results carry the original revision and source citation. Start with the published qualification, then import a verified local run when your team has one. [Set up evidence search](docs/DEPLOYMENT_GUIDE.md) · [Implementation status](docs/FEATURE_IMPLEMENTATION_TRACEABILITY.md)
+
 ## Run a fresh repair
 
 Use Ubuntu 24.04 on **Linux**, **Windows via WSL2**, or **macOS via Lima**. The hosted route uses Gemini 3.1 Flash-Lite and Tirion. Complete the platform and installer steps, then put your Gemini key in the checkout's Git-ignored **`.env.local`**. The public template is [`.env.example`](.env.example), and the [configuration reference](docs/CONFIGURATION.md) lists every setting.

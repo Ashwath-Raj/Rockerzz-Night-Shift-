@@ -1,5 +1,6 @@
 // Check the published extract, without opening or replacing private receipts.
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { reader } from '../engine/files.mjs'
 import { expectedBatch } from '../engine/campaign.mjs'
 
@@ -56,8 +57,8 @@ export function reconcileLog(start,events,result,terminal) {
   return {id,revision,elapsedMs,checked,rounds:rounds.length,requests,partitions}
 }
 
-export function published() {
-  const dir = reader('runs/qualification/'+id)
+export function published(root=process.cwd()) {
+  const dir = reader(join(root,'runs','qualification',id))
   return [dir.read('start.json'),dir.events(),dir.read('result.json'),dir.text('terminal.log')]
 }
 

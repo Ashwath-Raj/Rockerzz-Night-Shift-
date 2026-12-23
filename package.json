@@ -26,7 +26,9 @@
     "evolution": "node --env-file-if-exists=.env.local scripts/evolution.mjs",
     "test": "npm run build && npm run test:refunds && npm run test:night && node tests/sonar.mjs && node tests/run-directory.mjs && node tests/divergence.mjs && node tests/workbench.mjs",
     "build": "npm run check && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "platform:evidence": "node scripts/platform-evidence.mjs",
+    "platform:preview": "node --env-file-if-exists=.env.local node_modules/vite/bin/vite.js preview --host 127.0.0.1 --strictPort"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

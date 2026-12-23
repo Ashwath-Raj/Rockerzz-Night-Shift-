@@ -28,6 +28,7 @@ import { Incident } from './Incident'
 import { Execution } from './Execution'
 import { Overview, Verification, Recovery, Report, Evolution } from './Views'
 import { Handover, Runs } from './Runs'
+import { EvidenceSearch } from './EvidenceSearch'
 
 const pages = [
   { id: 'overview', name: 'Shift overview', icon: LayoutDashboard, component: Overview },
@@ -38,6 +39,7 @@ const pages = [
   { id: 'report', name: 'Moth report', icon: BookOpen, component: Report },
   { id: 'evolution', name: 'Evolution', icon: GitBranch, component: Evolution },
   { id: 'runs', name: 'Run evidence', icon: Activity, component: Runs },
+  { id: 'evidence-search', name: 'Evidence search', icon: Activity, component: EvidenceSearch },
 ]
 const records = [
   ...pages.map((p) => [p.name, 'Page', p.id]),
@@ -149,7 +151,7 @@ function Sidebar({ close }: { close?: () => void }) {
         {['Workspace', 'Handover'].map((name, i) => (
           <section key={name}>
             <h2>{name}</h2>
-            {pages.slice(i ? 6 : 0, i ? 8 : 5).map((p) => (
+            {pages.slice(i ? 6 : 0, i ? undefined : 5).map((p) => (
               <a
                 key={p.id}
                 href={'#' + p.id}
@@ -224,7 +226,7 @@ function App() {
   }, [page])
   const state = query.get('state')
   const handover = view === 'report' && query.get('example') !== '1'
-  const example = !handover && view !== 'runs'
+  const example = !handover && view !== 'runs' && view !== 'evidence-search'
   return (
     <div className={'shell' + (collapsed ? ' collapsed' : '')} data-theme={dark ? 'dark' : 'light'}>
       <a
