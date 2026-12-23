@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   portable:
-    name: macOS build, refunds and host bridge checks
+    name: macOS build, refunds, recovery and host bridge checks
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
@@ -18,6 +18,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm run test:refunds
+      - run: node --test tests/night/recording.test.mjs
       - run: npm run --silent demo:refunds > "$RUNNER_TEMP/refunds.json"
       - name: Check the macOS power reader without starting a VM
         run: |

@@ -20,7 +20,8 @@ export function verdict(at,pr=false) {
   return {main,candidate}
 }
 
-export function fixtureRelease(target = {kind:'main'}) {
+export function fixtureRelease(target) {
+  target ??= {kind:'main'}
   const hash = 'd'.repeat(64)
   const manifest = {schema:1,target,source:{repository,commit:target.kind==='pr'?head:base,tree:'b'.repeat(40),files:hash},
     expectedMain:base,lock:hash,installed:hash,key:hash,test:hash,model:{name:model,digest:hash},

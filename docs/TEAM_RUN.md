@@ -1,5 +1,7 @@
 # ProofShift operator guide
 
+> **23 December update.** The [six-hour run](../runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](../REPORT.md) and [recording guide](../docs/RECORDING.md). The original local workflow below is optional for recording. The hosted repair skips Ollama and AC setup.
+
 Start from [GitHub main](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-). This is the current runbook for a teammate or their coding agent. You need no maintainer files, personal access tokens, Git write access or previous run IDs. All payments are simulated. A qualification uses real agents, time, AC, checkpoints and live service reads. **Setup cannot start qualification.**
 
 ## Copy this task to your agent

@@ -99,9 +99,8 @@ export function Execution() {
           <div
             ref={viewport}
             className="viewport"
-            tabIndex={0}
             role="group"
-            aria-label="Workflow. Drag or use arrow keys to pan"
+            aria-label="Workflow. Drag or use arrow keys on an operation to pan"
             onPointerDown={(e) => {
               if ((e.target as HTMLElement).closest('button')) return
               e.currentTarget.setPointerCapture(e.pointerId)

@@ -1,5 +1,7 @@
 # ProofShift project state
 
+> **23 December update.** The [six-hour run](runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](REPORT.md) and [recording guide](docs/RECORDING.md). The earlier plan and holds below are historical.
+
 **21 December 2026 · Development handoff on main**
 
 The [completed implementation](docs/ASHWATH_CONTRIBUTION_REPORT.md) through `f79f96e` and the five handoff documents from `4099acb` are in this history. The baseline audit passed the build, 17 refund tests, 26 night tests, standalone and browser checks and archive verification. Start from [HANDOFF.md](HANDOFF.md). The teammate takes the first unfinished task, A01, from current main. Ashwath reviews each PR into main and approves and merges accepted changes before the next task starts.

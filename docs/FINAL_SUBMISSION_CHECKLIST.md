@@ -1,5 +1,7 @@
 # NIGHT SHIFT release and submission checklist
 
+> **23 December update.** The [six-hour run](../runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](../REPORT.md) and [recording guide](../docs/RECORDING.md). Use the launch sections only for a future qualification. Owner registration, footage, feedback and form checks remain separate.
+
 **Hold submission.** Checked 21 December 2026. The [rules](https://www.wemakedevs.org/hackathons/nightshift/rules) and [schedule](https://www.wemakedevs.org/hackathons/nightshift/schedule) close submissions on **23 December 2026 at 23:59 IST (18:29 UTC)**. The [FAQ and submission instructions](https://www.wemakedevs.org/hackathons/nightshift) explain autonomy, video and feedback. Preserve time for upload and link checks. The dates in PLAN are team targets.
 
 ## Before launch

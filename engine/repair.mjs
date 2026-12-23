@@ -1,3 +1,5 @@
+import { checkpointLabel } from './identity.mjs'
+import { apiKey, hosted } from '../sponsors/hosted.mjs'
 import { safeErrors } from './redact.mjs'
 import { writeFileSync, readFileSync, renameSync } from 'node:fs'
 import { fork } from 'node:child_process'
@@ -6,7 +8,7 @@ import { basename, join } from 'node:path'
 import assert from 'node:assert/strict'
 import { refundKey } from '../apps/payments/seed.mjs'
 import { verifyMain } from '../sponsors/sonar.mjs'
-import { digest } from '../sponsors/tirion.mjs'
+import { checkCloudConfig, digest } from '../sponsors/tirion.mjs'
 import { discover } from './witness.mjs'
 import { replay, faults, approvals } from './simulator.mjs'
 import { runBatch } from './campaign.mjs'
@@ -31,7 +33,7 @@ const held=state=>assert.ok(!state.has('stop.json'),'Operator stop requested. Ho
 
 // The receipt binds the accepted bytes, their starting point and the Tirion
 // session. On restart the file must still be those exact, valid bytes.
-function persistedEdit(state, filename, diagnosis, cents) {
+function persistedEdit(state, filename, diagnosis, cents, cloud) {
   const file = state.path(filename)
   const receipt = filename + '.receipt'
   if (state.has(receipt)) {
@@ -52,10 +54,14 @@ function persistedEdit(state, filename, diagnosis, cents) {
     let edit
     try {
       edit = editFile({filename,prompt:repairPrompt(filename,diagnosis,cents,attempt>1),
-        model, attempt, cents, log:(event,detail)=>state.log(event,{filename,...detail})})
+        model:cloud ? hosted.name : model, cloud, attempt, cents, log:(event,detail)=>state.log(event,{filename,...detail})})
     } catch (err) {
-      state.save(op+'.rejected', {reason:err.message.slice(-400)})
+      state.save(op+'.rejected', {reason:cloud ? 'Hosted edit or validation failed' : err.message.slice(-400)})
       state.log('edit.rejected',{filename,attempt})
+      if (err.code==='HOSTED_EDIT_FAILED') {
+        console.error('Tirion stopped. Check Gemini access, quota and sandbox availability.')
+        throw err
+      }
       continue
     }
     held(state)
@@ -65,12 +71,13 @@ function persistedEdit(state, filename, diagnosis, cents) {
     const base = filename === keyFile ? digest('apps/payments/seed.mjs') : null
     state.save(receipt,{hash,attempt,session:edit.session,cents,base,source:edit.source,binding:binding(state)})
     state.log('edit.accepted',{filename,attempt,hash,session:edit.session})
+    if (cloud) console.log('Tirion wrote',filename,'·',hash.slice(0,12))
     return hash
   }
   throw new Error('No acceptable Tirion output')
 }
 
-export function steps(state, drill) {
+export function steps(state, drill, cloud = false) {
   return [
     {id:'plan',role:role('cartographer','Prioritize one fault for a refund committed before transport confirmation. Return JSON.', 'priority',faults),
       prompt:'Sonar and project snapshot {{input.signals}}. lost = acknowledgement lost with a new transport ID, same = retry retaining ID, crash = before posting. Choose which to explore first.'},
@@ -104,7 +111,7 @@ export function steps(state, drill) {
         assert.ok(identity)
         const cents=state.read('witness.json').reduced.approved[0].cents
         state.log('repair.authorized',{identity,cents})
-        const hashes=[keyFile,testFile].map(f=>persistedEdit(state,f,identity,cents))
+        const hashes=[keyFile,testFile].map(f=>persistedEdit(state,f,identity,cents,cloud))
         return JSON.stringify(hashes)
       }},
     {id:'verify',description:'Independently reject wrong fixes and replay the corrected worker.',
@@ -122,6 +129,13 @@ export function steps(state, drill) {
           return JSON.stringify({checked:prior.result.checked+prior.extra.checked,status:'local-pass',sonar:'pending'})
         }
         state.log('verification.started',{hashes:JSON.parse(hashes)})
+        if (drill==='record') {
+          console.log('Omega saved checkpoint',checkpointLabel(state.read('checkpoint.json')),'· next step verify')
+          console.log('Press Ctrl+C to interrupt the entire repair, then run')
+          console.log('npm run cloud -- resume '+basename(state.dir))
+          await new Promise(resolve=>setTimeout(resolve,90000))
+          throw new Error('Interruption window expired')
+        }
         if (drill) {
           process.send('verifying')
           await new Promise(resolve=>setTimeout(resolve,30000))
@@ -135,13 +149,15 @@ export function steps(state, drill) {
         state.save('verified.json',{binding:binding(state),hashes:JSON.parse(hashes),result,extra})
         state.log('verification.passed',{checked:result.checked,reverted:result.reverted,rejected:result.rejected})
         state.log('batch.completed',extra)
+        if (cloud) console.log('Verified',result.checked,'schedules and',extra.checked,'boundary histories')
         return JSON.stringify({checked:result.checked+extra.checked,status:'local-pass',sonar:'pending'})
       }},
   ]
 }
 
-async function prepare(state,id,resumed) {
-  const current=await buildRelease({kind:'repair'})
+async function prepare(state,id,resumed,cloud) {
+  if (resumed) assert.equal(state.read('release.json').manifest.schema,cloud ? 2 : 1)
+  const current=await buildRelease({kind:'repair'},cloud)
   const start=resumed ? state.read('start.json') :
     {id,release:current.digest,at:new Date().toISOString(),revision:current.manifest.source.commit}
   if (resumed) assertRelease(state.read('release.json'),current,start,id)
@@ -160,24 +176,25 @@ async function prepare(state,id,resumed) {
   return current
 }
 
-async function work(dir,drill) {
+async function work(dir,drill,cloud) {
   const state=store(dir)
   held(state)
-  const sequence=steps(state,drill)
+  assert.equal(state.read('release.json').manifest.schema,cloud ? 2 : 1)
+  const sequence=steps(state,drill,cloud)
   const {input}=inspectRepair(reader(dir),basename(dir),sequence)
-  await runTeam(state,'refund-repair',input,sequence,()=>held(state))
+  await runTeam(state,'refund-repair',input,sequence,()=>held(state),cloud)
 }
 
-async function launch(dir,drill,fd) {
+async function launch(dir,drill,fd,cloud) {
   const child=fork(import.meta.filename,[],{execArgv:[],stdio:workerIO(fd)})
   const ended=once(child,'exit')
   child.on('message',msg=>{ if (drill && msg==='verifying') child.kill('SIGKILL') })
-  child.send({dir,drill})
+  child.send({dir,drill,cloud})
   const [code,signal]=await ended
   const state=store(dir)
   state.log('worker.exit',{worker:child.pid,code,signal})
   held(state)
-  if (drill) {
+  if (drill===true) {
     assert.equal(signal,'SIGKILL')
     const saved=state.read('checkpoint.json')
     assert.deepEqual(saved.nextNodeIds,['verify'])
@@ -187,14 +204,28 @@ async function launch(dir,drill,fd) {
 
 if (import.meta.main) safeErrors()
 if (import.meta.main && process.send) {
-  const [{dir,drill}]=await once(process,'message')
-  await work(dir,drill)
+  const [{dir,drill,cloud}]=await once(process,'message')
+  await work(dir,drill,cloud)
 } else if (import.meta.main) {
   process.umask(0o077)
   const base=join(process.cwd(),'.proofshift','repairs')
-  const [command,id]=process.argv.slice(2)
-  assert.ok(['start','drill','resume','stop'].includes(command),'Usage: start | drill | resume ID | stop ID')
-  if(command==='stop') {
+  const cloud=process.argv[2]==='--cloud'
+  const args=process.argv.slice(cloud ? 3 : 2)
+  const [command,id]=args
+  const modes=cloud ? ['check','start','drill','record','resume'] : ['start','drill','resume','stop']
+  assert.ok(modes.includes(command) && args.length===(['resume','stop'].includes(command) ? 2 : 1),'Invalid repair command')
+  if (cloud) {
+    if (command!=='resume') apiKey()
+    console.log('Hosted Omega decisions and Tirion edits ·',hosted.name)
+  }
+  if (command==='check') {
+    const {manifest}=await buildRelease({kind:'repair'},true)
+    checkCloudConfig()
+    const main=await verifyMain(manifest.expectedMain)
+    requireGate(main,manifest.expectedMain)
+    console.log('Main gate passed',main.sha,'·',manifest.tirion.version)
+    console.log('Gemini key binding found. No model request sent. Access and quota remain untested.')
+  } else if(command==='stop') {
     // Written by the operator outside the run lock, so it reaches a live run.
     assert.match(id ?? '',runId,'Give the repair ID to stop')
     const dir=join(base,id)
@@ -206,27 +237,36 @@ if (import.meta.main && process.send) {
     await withRun(base,command==='resume' ? {mode:'resume',id} : {mode:'repair'},async (state,run,resumed,fd)=>{
       const dir=state.dir
       held(state)
-      const current=await prepare(state,run,resumed)
+      const current=await prepare(state,run,resumed,cloud)
+      const prior=state.events().length
+      const restoring=resumed && state.has('checkpoint.json') &&
+        state.read('checkpoint.json').nextNodeIds[0]==='verify' && !state.has('verified.json')
+      if (cloud && resumed && !restoring) apiKey()
       console.log('Private repair workspace',run)
+      if (cloud && resumed && state.has('checkpoint.json')) {
+        const saved=state.read('checkpoint.json')
+        console.log('Restoring checkpoint',checkpointLabel(saved))
+      }
       if(command==='drill') {
-        await launch(dir,true,fd)
-        assert.deepEqual(await prepare(state,run,true),current)
+        await launch(dir,true,fd,cloud)
+        assert.deepEqual(await prepare(state,run,true,cloud),current)
       }
       held(state)
-      await launch(dir,false,fd)
+      await launch(dir,command==='record' ? 'record' : false,fd,cloud)
       held(state)
-      const final=await buildRelease({kind:'repair'})
+      const final=await buildRelease({kind:'repair'},cloud)
       assert.deepEqual(final,current,'Repair release changed')
       const proof=inspectRepair(reader(dir),run,steps(state,false),current)
       assert.ok(proof.finished,'Incomplete repair')
       const events=state.events()
       assert.equal(events.filter(e=>e.event==='edit.accepted').length,2)
       assert.ok(state.has('verified.json'))
-      if(command==='drill') {
-        const after=events.slice(events.findIndex(e=>e.signal==='SIGKILL')+1)
+      if(command==='drill' || restoring) {
+        const after=events.slice(restoring ? prior : events.findIndex(e=>e.signal==='SIGKILL')+1)
         assert.ok(after.some(e=>e.event==='omega.resume'))
         assert.ok(!after.some(e=>e.event==='tirion.started' || e.event==='agent.request'))
         assert.ok(after.some(e=>e.event==='batch.completed'))
+        if (cloud) console.log('Recovery verified · two edits retained · no repeated agent or Tirion calls')
       }
       held(state)
       state.save('proposal.json',propose(dir))

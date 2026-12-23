@@ -8,7 +8,7 @@ const subscribe = (notify: () => void) => {
 export function useRoute() {
   const hash = useSyncExternalStore(subscribe, () => location.hash)
   const [view, search] = hash.slice(1).split('?')
-  return { view: view || 'runs', query: new URLSearchParams(search) }
+  return { view: view || 'report', query: new URLSearchParams(search) }
 }
 
 export function repairLink(query: URLSearchParams, file?: number) {
@@ -25,7 +25,7 @@ export function setQuery(changes: Record<string, string | undefined>, replace = 
     if (value) params.set(key, value)
     else params.delete(key)
   }
-  const target = '#' + (view || 'runs') + (params.size ? '?' + params : '')
+  const target = '#' + (view || 'report') + (params.size ? '?' + params : '')
   if (replace) location.replace(target)
   else location.hash = target
 }

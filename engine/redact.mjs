@@ -54,7 +54,7 @@ export function assertPublishable(text) {
 export function safeErrors() {
   process.once('uncaughtException',error=>{
     const line=error?.message?.split('\n')[0]??''
-    const known=/^(Operator stop requested\. Holding\.|Run already closed|Another run is active|Clean checkout required|Repair release changed|Release mismatch|Main gate held|Missing or ambiguous local model)$/
+    const known=/^(Operator stop requested\. Holding\.|Run already closed|Another run is active|Clean checkout required|Repair release changed|Release mismatch|Main gate held|Missing or ambiguous local model|Cloud repair requires GEMINI_API_KEY|Invalid repair command)$/
     console.error(known.test(line)?redact(line):'Held. Check input, run records, release identity and service availability.')
     process.exit(1)
   })

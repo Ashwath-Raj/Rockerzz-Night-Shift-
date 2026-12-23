@@ -1,3 +1,4 @@
+import { hostedProvider } from '../sponsors/hosted.mjs'
 import { PrivateJournal } from './journal.mjs'
 import { sanitized } from './redact.mjs'
 import { fingerprint } from './identity.mjs'
@@ -13,13 +14,14 @@ export function role(id, instructions, field, options) {
   return {id, instructions, field, options}
 }
 
-function register(role, log, providers, guard) {
+function register(role, log, providers, guard, cloud) {
   const {id, field, instructions, options} = role
-  const provider = new OllamaChatProvider({
+  const schema = {type:'object', properties:{[field]:{type:'string',enum:options}},
+    required:[field], additionalProperties:false}
+  const provider = cloud ? hostedProvider(role,schema,guard,log) : new OllamaChatProvider({
     id, model, baseUrl:'http://127.0.0.1:11434', think:false, numCtx:16384,
     options:{temperature:0, seed:42, num_predict:96}, totalTimeoutMs:agentTimeoutMs,
-    format:{type:'object', properties:{[field]:{type:'string',enum:options}},
-      required:[field], additionalProperties:false},
+    format:schema,
     fetch: async (url, init) => {
       guard()
       if (String(url).endsWith('/api/chat')) log('agent.request',{role:id,model})
@@ -92,14 +94,14 @@ export function validateCheckpoint(saved, input, sequence) {
   return saved
 }
 
-export async function runTeam(state, name, input, sequence, guard = () => {}) {
+export async function runTeam(state, name, input, sequence, guard = () => {}, cloud = false) {
   const tools = new ToolRegistry()
   const providers = new ProviderRegistry()
   const agents = []
   const steps = [inputStep()]
   for (const node of sequence) {
     if (node.role) {
-      const agent = register(node.role, state.log, providers, guard)
+      const agent = register(node.role, state.log, providers, guard, cloud)
       agents.push(agent)
       steps.push(agentStep(node.id, agent, {input:node.prompt}))
     } else {

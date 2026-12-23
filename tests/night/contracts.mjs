@@ -33,7 +33,7 @@ test('lost acknowledgement duplicates only the logical refund and restart change
 })
 
 test('reject invalid requests and causally impossible schedules',()=>{
-  for(const cents of [0, -1, 4.5, 1001, NaN]) {
+  for(const cents of [0, -1, 4.5, 1001, Number.NaN]) {
     assert.throws(()=>replay({approved:[{...a,cents}],steps:[]},refundKey), /approved amount/)
   }
   assert.throws(()=>replay({approved:[a,a],steps:[]},refundKey), /Repeated/)

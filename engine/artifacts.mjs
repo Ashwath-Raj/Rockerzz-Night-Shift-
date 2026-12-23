@@ -31,14 +31,14 @@ export function checkSource(filename, source, cents) {
   regression(data, () => 1)
 }
 
-export function editFile({filename, prompt, model, log, attempt, cents}) {
+export function editFile({filename, prompt, model, log, attempt, cents, cloud}) {
   const dir = mkdtempSync(join(tmpdir(), 'proofshift-edit-'))
   const home = join(dir, 'home')
   const work = join(dir, 'work')
   try {
     for (const path of [home, work]) mkdirSync(path, {mode:0o700})
     if (filename === keyFile) writeFileSync(join(work, filename),readFileSync('apps/payments/seed.mjs'))
-    const session = invoke({home, work, prompt, filename, model, log, attempt})
+    const session = invoke({home, work, prompt, filename, model, log, attempt, cloud})
     const result = join(work, filename)
     const info = lstatSync(result)
     assert.ok(info.isFile() && info.nlink === 1 && info.size > 0 && info.size < 2048)

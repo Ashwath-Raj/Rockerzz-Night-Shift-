@@ -13,3 +13,6 @@ export function canonical(value) {
 }
 
 export const fingerprint = value => createHash('sha256').update(canonical(value)).digest('hex')
+
+// Keep the complete checkpoint private. Show a stable, fixed-width digest on camera.
+export const checkpointLabel = saved => fingerprint(saved).slice(0,16)

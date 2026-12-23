@@ -1,5 +1,7 @@
 # ProofShift delivery plan
 
+> **23 December update.** The [six-hour run](runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](REPORT.md) and [recording guide](docs/RECORDING.md). The earlier plan and holds below are historical.
+
 **21 December 2026 · All times IST**
 
 **Sequential development from main.** The [handoff](HANDOFF.md) and [roadmap](docs/TEAMMATE_ROADMAP.md) define remaining work. The teammate starts with A01 on a task branch from up-to-date main, implements and tests it, and submits a PR into main. Ashwath independently checks the diff, tests and evidence before approving and merging. Pull the new main before starting another task. Finish implementation and final review before qualification.
