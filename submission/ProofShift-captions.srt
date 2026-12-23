@@ -1,0 +1,65 @@
+1
+00:00:01,000 --> 00:00:07,625
+ProofShift checks a simple payments rule. Each approved refund should be
+posted exactly once.
+
+2
+00:00:09,000 --> 00:00:17,596
+A lost acknowledgement caused a retry. The defective worker posted eight
+dollars. The approved and repaired totals were five dollars.
+
+3
+00:00:21,000 --> 00:00:28,593
+This is the recorded hosted repair. Omega, using Gemini, chooses a fault
+and investigates the duplicate.
+
+4
+00:00:35,000 --> 00:00:44,254
+Tirion writes two actual artifacts. One changes the refund identity. The
+other checks that separate partial refunds remain distinct.
+
+5
+00:00:50,000 --> 00:00:55,471
+Omega has saved the checkpoint. The next step is independent
+verification.
+
+6
+00:01:06,000 --> 00:01:11,607
+We interrupt the entire foreground program with Control C. The shell
+returns.
+
+7
+00:01:16,000 --> 00:01:23,140
+We run the printed resume command with exactly the same repair ID. Omega
+restores the matching checkpoint.
+
+8
+00:01:34,000 --> 00:01:47,786
+The independent replay checks 3,354 schedules and 107,328 additional
+histories. Both edits are retained. No agent or Tirion call repeats.
+
+9
+00:01:56,000 --> 00:02:05,601
+Moth shows the separate historical qualification. That six hour run
+checked the existing repair on revision six three d zero four zero
+seven.
+
+10
+00:02:10,000 --> 00:02:18,336
+The published records show 448 campaigns and more than four hundred
+ninety three million simulated refund histories.
+
+11
+00:02:21,000 --> 00:02:26,360
+The Moth finding preserves the exact source revision and its original
+citation.
+
+12
+00:02:31,000 --> 00:02:37,819
+The current main commit passed its own SonarQube quality gate. The exact
+revision is shown here.
+
+13
+00:02:42,000 --> 00:02:49,603
+The new Tirion candidate passed local checks. Its own SonarQube analysis
+and human approval are still pending.

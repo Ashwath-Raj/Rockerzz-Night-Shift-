@@ -1,0 +1,97 @@
+[
+  {
+    "label": "Run",
+    "value": "repair-Ygab0g",
+    "reference": "directory"
+  },
+  {
+    "label": "Source revision",
+    "value": "68518958ca416ab1d01b180530ff242ffecb8f06",
+    "reference": "start.json"
+  },
+  {
+    "label": "Release",
+    "value": "7db2240c9edb2f045a3e6f146d48ccbb431521998ad7e01ca822a99062ed4cee",
+    "reference": "start.json"
+  },
+  {
+    "label": "Started",
+    "value": "2026-12-23T12:13:51.191Z",
+    "reference": "start.json"
+  },
+  {
+    "label": "Closed",
+    "value": "2026-12-23T12:14:43.189Z",
+    "reference": "result.json"
+  },
+  {
+    "label": "Evidence",
+    "value": "Verified at recorded revision",
+    "reference": "result.json and supporting records"
+  },
+  {
+    "label": "Recorded outcome",
+    "value": "local-pass",
+    "reference": "result.json"
+  },
+  {
+    "label": "key.mjs",
+    "value": "Recorded acceptance · 5fc08a3544b3bdf2b0e8294516dbdec92d9b7c5a10336b9cfd212e075fbcb232 · attempt 1",
+    "reference": "events.jsonl#L13 · key.mjs.receipt"
+  },
+  {
+    "label": "retry.test.json",
+    "value": "Recorded acceptance · 9936af74280ddb5c77d8bfe3ca7775bc344ce22f2f470d827fffb644d0535b05 · attempt 1",
+    "reference": "events.jsonl#L16 · retry.test.json.receipt"
+  },
+  {
+    "label": "2026-12-23T12:13:54.455Z",
+    "value": "Duplicate reproduced after 3 schedules",
+    "reference": "events.jsonl#L5"
+  },
+  {
+    "label": "2026-12-23T12:13:55.281Z",
+    "value": "order+entitlement · passed",
+    "reference": "events.jsonl#L9"
+  },
+  {
+    "label": "2026-12-23T12:14:38.922Z",
+    "value": "Omega resumed",
+    "reference": "events.jsonl#L19"
+  },
+  {
+    "label": "2026-12-23T12:14:41.537Z",
+    "value": "Recorded verifier count · 3354",
+    "reference": "events.jsonl#L21"
+  },
+  {
+    "label": "2026-12-23T12:14:41.539Z",
+    "value": "Recorded batch count · 107328",
+    "reference": "events.jsonl#L22"
+  },
+  {
+    "label": "2026-12-23T12:14:41.605Z",
+    "value": "Worker exited · code 0",
+    "reference": "events.jsonl#L26"
+  },
+  {
+    "label": "Main Sonar",
+    "value": "starting snapshot · recorded passed · 68518958ca416ab1d01b180530ff242ffecb8f06",
+    "reference": "main.json"
+  },
+  {
+    "label": "Candidate Sonar",
+    "value": "No linked analysis",
+    "reference": "unavailable"
+  },
+  {
+    "label": "Human review",
+    "value": "No attributable decision available",
+    "reference": "unavailable"
+  },
+  {
+    "label": "Next action",
+    "value": "Keep the repair local pending candidate analysis and human review.",
+    "reference": "operator review"
+  }
+]

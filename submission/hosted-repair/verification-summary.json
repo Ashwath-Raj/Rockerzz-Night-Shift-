@@ -1,0 +1,17 @@
+{
+  "repair": "repair-Ygab0g",
+  "revision": "68518958ca416ab1d01b180530ff242ffecb8f06",
+  "checkpoint": "4c3eeefa94e26c17",
+  "schedules": 3354,
+  "histories": 107328,
+  "candidateSonar": "pending",
+  "marks": {
+    "record": 0.011546916000952478,
+    "checkpoint": 40.39439079800104,
+    "interrupt": 42.594873723001,
+    "prompt": 42.62599026100179,
+    "resume": 45.12616892300139,
+    "restored": 49.28150616400126,
+    "completed": 55.00690594900152
+  }
+}
