@@ -1,6 +1,6 @@
 # ADR 001 • Developer-controlled evolution
 
-**Status** Proposed for ProofShift. The [implementation audit](../IMPLEMENTATION_AUDIT.md#adr-001) tracks which controls are present and what an activation release still needs.
+**Status** Local implementation available for configuration changes. The [local runbook](../LOCAL_EVOLUTION.md) covers signed decisions and transactional admission. The [implementation audit](../IMPLEMENTATION_AUDIT.md#adr-001) tracks the remaining production controls.
 
 **Current implementation.** The [workbench review](INTERACTION_SPEC.md#routes-and-control-behavior) stores a temporary local preference. The [refund drill](../../runs/milestone/README.md) saved a candidate and local verification results. Neither action merges code, signs an approval or activates a release. The revision checks in the [delivery plan](../history/PLAN.md) concern reproducible execution.
 

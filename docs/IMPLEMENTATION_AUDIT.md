@@ -1,6 +1,6 @@
 # ProofShift implementation audit
 
-The current release provides bounded refund simulation, a checkpointed Omega workflow, isolated Tirion edits, independent replay, revision-bound SonarQube checks and a read-only workbench. A developer can review an inactive improvement proposal. Review evidence and activation authority are separate.
+The current release provides bounded refund simulation, a checkpointed Omega workflow, isolated Tirion edits, independent replay, revision-bound SonarQube checks and a read-only workbench. A developer can review an inactive improvement proposal. Review evidence and activation authority are separate. The [local evolution runbook](LOCAL_EVOLUTION.md) covers the isolated configuration release store.
 
 ## Current release
 
@@ -17,15 +17,15 @@ The current release provides bounded refund simulation, a checkpointed Omega wor
 
 | Section | Present | Required before production activation |
 | --- | --- | --- |
-| Integration and activation | Exact revision and candidate byte checks, separate review stages and inactive proposals. | Trusted live merge and review records, enforced protected source policy and an admission service. |
-| Frozen release and artifact identity | Run manifests pin repo, commit, tree, dependencies, tools, model and execution settings. Recovery checks the same manifest. | A release bundle covering all enabled capability and policy components, a durable artifact store and a trusted builder. |
-| Isolated evaluation | Bounded independent verification of the local repair, including negative controls. | A protected holdout corpus, authenticated evaluator, paired comparison budgets and durable reservation records. |
-| Human decision and signed receipt | The workbench has local review controls. | The designated human identity issuer, environment reviewer allowlist, protected signing key and revocation policy. |
-| Atomic activation and recovery | Local locks, checkpoint and receipt reconciliation. | A release database with transactional pointer advancement, decision consumption, audit events and shift admission. Test concurrency and crash recovery against the chosen store. |
-| Emergency controls | Persistent operator stop for individual repairs and qualification holds for power or integrity failures. | A protected administration interface, live restrictions across workers, credential revocation and external-effect reconciliation. |
+| Integration and activation | Exact revision and candidate byte checks, separate review stages and inactive proposals. The local store activates a signed configuration change at the next admission. | Trusted live merge and review records, enforced protected source policy and integration with deployed workers. |
+| Frozen release and artifact identity | Run manifests pin repo, commit, tree, dependencies, tools, model and execution settings. The local store hashes canonical configuration releases, including the evaluator and its result, and checks the bytes when reading them. | Artifact storage and a trusted builder for a deployed multi-component release. |
+| Isolated evaluation | Local paired refund-search evaluation uses a pinned owner-only holdout file, fixed mandatory checks, a shared exploration budget and durable reservations. | Independently curated holdout families and a separately authenticated evaluator service. |
+| Human decision and signed receipt | Local Ed25519 decision receipts bind the reviewer, parent, candidate and evaluation. The store enforces the local allowlist, expiry, rejection and revocation. | A shared human identity issuer and protected service-managed signing keys. |
+| Atomic activation and recovery | SQLite commits release advancement, decision consumption, admission and audit together. Tests cover concurrent admissions, duplicate requests and recovery of the original shift pin. | Deploy-grade disaster recovery, separately staged artifact storage and integration with the normal runner. |
+| Emergency controls | Individual repair stops and qualification holds. Local release admission and search honor administrator pause and reviewer revocation. | Centralized live restrictions across workers, provider credential revocation and external-effect reconciliation. |
 | Acceptance tests | Current suite covers local checkpoint, provenance, review and gate behavior. | End-to-end tests for the production components above, including forged approvals, stale candidates, races and restart. |
 
-GraphRAG, multi-host persistence, a deployed production control plane and autonomous release publication are separate capabilities. Implementing them requires a deployment target and real authority and data sources. The existing local verifier and its fixtures cannot supply those inputs.
+Run `npm run evidence:search -- RUN_ID duplicate refund` to query the local evidence graph. Results cite exact event lines or verified evidence files, and every match is scoped to the run's revision. A missing match returns an empty list. Corpus indexing, embedding search, natural-language retrieval across runs and a multi-host GraphRAG service remain proposed. The local release store does not deploy a shared authority plane or publish externally.
 
 ## Document map
 

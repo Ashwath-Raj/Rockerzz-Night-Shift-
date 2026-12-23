@@ -1,0 +1,275 @@
+import assert from 'node:assert/strict'
+import { createPublicKey } from 'node:crypto'
+import { DatabaseSync } from 'node:sqlite'
+import { canonical, fingerprint } from '../identity.mjs'
+import { checkedSignature, configuration, digest, exact, identifier, keyId, validateDecision } from './contracts.mjs'
+
+import { compare, family, protocol } from './evaluate.mjs'
+
+const schema = `
+  CREATE TABLE IF NOT EXISTS controls (id INTEGER PRIMARY KEY CHECK(id=1),
+    repository TEXT NOT NULL, environment TEXT NOT NULL, head TEXT NOT NULL, holdout TEXT NOT NULL,
+    paused INTEGER NOT NULL DEFAULT 0, generation INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS releases (digest TEXT PRIMARY KEY, body TEXT NOT NULL,
+    version INTEGER UNIQUE);
+  CREATE TABLE IF NOT EXISTS reviewers (id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE,
+    enabled INTEGER NOT NULL DEFAULT 1);
+  CREATE TABLE IF NOT EXISTS evaluations (digest TEXT PRIMARY KEY, family TEXT NOT NULL,
+    holdout TEXT NOT NULL, state TEXT NOT NULL, result TEXT);
+  CREATE TABLE IF NOT EXISTS decisions (id TEXT PRIMARY KEY, candidate TEXT NOT NULL,
+    outcome TEXT NOT NULL, envelope TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS shifts (id TEXT PRIMARY KEY, release TEXT NOT NULL REFERENCES releases(digest),
+    decision TEXT UNIQUE REFERENCES decisions(id), receipt TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, event TEXT NOT NULL, body TEXT NOT NULL);
+`
+
+export class EvolutionStore {
+  #db
+  #now
+
+  constructor(file, now = Date.now) {
+    this.#db = new DatabaseSync(file)
+    this.#now = now
+    this.#db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;')
+    this.#db.exec(schema)
+  }
+
+  close() { this.#db.close() }
+  #get(sql, ...params) { return this.#db.prepare(sql).get(...params) }
+  #run(sql, ...params) { return this.#db.prepare(sql).run(...params) }
+
+  #transaction(work) {
+    this.#db.exec('BEGIN IMMEDIATE')
+    try {
+      const value = work()
+      this.#db.exec('COMMIT')
+      return value
+    } catch (error) {
+      this.#db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  #audit(event, body) {
+    this.#run('INSERT INTO audit(event,body) VALUES (?,?)', event, canonical({at:this.#now(), ...body}))
+  }
+
+  #controls() {
+    const controls = this.#get('SELECT * FROM controls WHERE id=1')
+    assert.ok(controls, 'Local release store is uninitialized')
+    return controls
+  }
+
+  #release(id) {
+    assert.match(id, digest)
+    const record = this.#get('SELECT * FROM releases WHERE digest=?', id)
+    assert.ok(record, 'Release missing')
+    const body = JSON.parse(record.body)
+    assert.equal(fingerprint(body), id, 'Release bytes changed')
+    return {body, version:record.version}
+  }
+
+  initialize({repository, environment, source, config, reviewer, publicKey, holdout}) {
+    return this.#transaction(() => {
+      for (const id of [repository,environment,reviewer]) assert.match(id, identifier)
+      assert.match(source, /^[a-f0-9]{40}$/)
+      assert.match(holdout,digest)
+      assert.match(environment, /^local(?:-[\w-]+)?$/, 'Only local environments are supported')
+      assert.ok(!this.#get('SELECT id FROM controls'), 'Local store already initialized')
+      const body = {schema:1, repository, environment, source, config:configuration(config)}
+      const head = fingerprint(body)
+      const key = createPublicKey(publicKey)
+      keyId(key)
+      this.#run('INSERT INTO releases(digest,body,version) VALUES (?,?,0)', head, canonical(body))
+      this.#run('INSERT INTO controls(id,repository,environment,head,holdout) VALUES (1,?,?,?,?)', repository, environment, head, holdout)
+      this.#run('INSERT INTO reviewers(id,key) VALUES (?,?)', reviewer, key.export({type:'spki',format:'pem'}))
+      this.#audit('initialized', {head, reviewer})
+      return head
+    })
+  }
+
+  status() {
+    const {repository,environment,head,paused,generation} = this.#controls()
+    const {body,version} = this.#release(head)
+    return {repository,environment,head,paused:!!paused,generation,version,config:body.config}
+  }
+
+  audit() {
+    this.#controls()
+    return this.#db.prepare('SELECT id,event,body FROM audit ORDER BY id DESC LIMIT 100')
+      .all().reverse().map(row=>({id:row.id,event:row.event,...JSON.parse(row.body)}))
+  }
+
+  // Claim before execution. Three distinct payloads share each family budget.
+  reserve(payload) {
+    exact(payload, ['schema','proposal','family','repository','environment','parent','source','config','holdout','protocol','evaluator'])
+    for (const field of ['proposal','family','protocol']) assert.match(payload[field], identifier)
+    for (const field of ['parent','holdout','evaluator']) assert.match(payload[field], digest)
+    assert.equal(payload.schema, 1)
+    assert.equal(payload.family, family)
+    assert.equal(payload.protocol, protocol)
+    configuration(payload.config)
+    const id = fingerprint(payload)
+    return this.#transaction(() => {
+      const {head,repository,environment,paused,holdout} = this.#controls()
+      assert.equal(payload.holdout,holdout,'Holdout is not pinned by local administration')
+      assert.equal(paused, 0, 'Local operations paused')
+      assert.deepEqual([payload.parent,payload.repository,payload.environment], [head,repository,environment])
+      assert.equal(payload.source, this.#release(head).body.source, 'Configuration proposals must reuse the active source')
+      const prior = this.#get('SELECT state FROM evaluations WHERE digest=?', id)
+      if (prior) return {id,state:prior.state}
+      const {n} = this.#get('SELECT count(*) AS n FROM evaluations WHERE family=? AND holdout=?', payload.family, payload.holdout)
+      assert.ok(n<3, 'Evaluation budget exhausted')
+      this.#run("INSERT INTO evaluations(digest,family,holdout,state) VALUES (?,?,?,'reserved')", id,payload.family,payload.holdout)
+      this.#audit('evaluation.reserved', {id})
+      return {id,state:'reserved'}
+    })
+  }
+
+  evaluate(payload, holdout) {
+    const slot=this.reserve(payload)
+    if (slot.state!=='reserved') {
+      const record=this.#get('SELECT result FROM evaluations WHERE digest=?',slot.id)
+      const evidence=JSON.parse(record.result)
+      return {...this.#candidate(payload,evidence),cases:evidence.cases}
+    }
+    const baseline=this.#release(payload.parent).body.config
+    let evidence
+    try {
+      evidence=compare(payload,holdout,baseline)
+    } catch (error) {
+      // A failed comparison consumes its reservation without retaining private input.
+      const failure={payload:slot.id,holdout:payload.holdout,evaluator:payload.evaluator,status:'held',cases:[]}
+      this.#finish(payload,failure)
+      throw error
+    }
+    return {...this.#finish(payload,evidence),cases:evidence.cases}
+  }
+
+  #finish(payload, evaluation) {
+    return this.#transaction(() => {
+      const id = fingerprint(payload)
+      assert.equal(evaluation.payload, id)
+      assert.equal(evaluation.holdout, payload.holdout)
+      assert.equal(evaluation.evaluator, payload.evaluator)
+      assert.ok(['passed','held'].includes(evaluation.status))
+      const record = this.#get('SELECT state,result FROM evaluations WHERE digest=?', id)
+      assert.ok(record, 'Evaluation slot is missing')
+      if (record.state !== 'reserved') {
+        assert.equal(record.result, canonical(evaluation), 'Evaluation already sealed')
+        return this.#candidate(payload,evaluation)
+      }
+      this.#run('UPDATE evaluations SET state=?,result=? WHERE digest=?', evaluation.status,canonical(evaluation),id)
+      const result = this.#candidate(payload,evaluation)
+      if (result.candidate) this.#run('INSERT INTO releases(digest,body) VALUES (?,?)', result.candidate,canonical(result.body))
+      this.#audit('evaluation.completed', {id,status:evaluation.status,candidate:result.candidate})
+      return result
+    })
+  }
+
+  #candidate(payload,evaluation) {
+    if (evaluation.status!=='passed') return {candidate:null,status:evaluation.status}
+    const body = {...payload, evaluation:fingerprint(evaluation)}
+    return {candidate:fingerprint(body),body,status:evaluation.status}
+  }
+
+  decisionInput({candidate,reviewer,id,outcome}) {
+    const {body,version} = this.#release(candidate)
+    assert.equal(version, null, 'Candidate already activated')
+    const {repository,environment,generation} = this.#controls()
+    const issuedAt = this.#now()
+    return validateDecision({type:'proofshift.local.decision.v1', id,reviewer,repository,environment,
+      candidate,parent:body.parent,evaluation:body.evaluation,outcome,issuedAt,
+      expiresAt:issuedAt+900000,generation},issuedAt)
+  }
+
+  #validate(envelope) {
+    const now = this.#now()
+    const payload = validateDecision(envelope.payload,now)
+    const {head,repository,environment,generation,paused} = this.#controls()
+    assert.equal(paused, 0, 'Local operations paused')
+    assert.deepEqual([payload.repository,payload.environment,payload.generation,payload.parent],
+      [repository,environment,generation,head], 'Stale approval or parent')
+    const reviewer = this.#get('SELECT * FROM reviewers WHERE id=? AND enabled=1',payload.reviewer)
+    assert.ok(reviewer,'Reviewer not authorized')
+    checkedSignature(envelope,createPublicKey(reviewer.key))
+    const {body,version} = this.#release(payload.candidate)
+    assert.equal(version,null,'Candidate already activated')
+    assert.deepEqual([body.evaluation,body.parent],[payload.evaluation,payload.parent])
+    const {evaluation,...sealed} = body
+    const record = this.#get("SELECT result FROM evaluations WHERE digest=? AND state='passed'", fingerprint(sealed))
+    assert.ok(record && fingerprint(JSON.parse(record.result))===evaluation, 'Evaluation evidence is missing or changed')
+    return payload
+  }
+
+  decide(envelope) {
+    return this.#transaction(() => {
+      const prior = this.#get('SELECT envelope FROM decisions WHERE id=?',envelope.payload.id)
+      if (prior) {
+        assert.equal(prior.envelope,canonical(envelope),'Conflicting decision ID')
+        return envelope.payload.id
+      }
+      const p = this.#validate(envelope)
+      assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome='reject'",p.candidate),
+        'Candidate was rejected. Submit a new proposal.')
+      this.#run('INSERT INTO decisions(id,candidate,outcome,envelope) VALUES (?,?,?,?)',
+        p.id,p.candidate,p.outcome,canonical(envelope))
+      this.#audit('decision.recorded', {id:p.id,candidate:p.candidate,outcome:p.outcome})
+      return p.id
+    })
+  }
+
+  admit(shift, decision = null) {
+    assert.match(shift,identifier)
+    return this.#transaction(() => {
+      const prior = this.#get('SELECT receipt,decision FROM shifts WHERE id=?',shift)
+      if (prior) {
+        assert.equal(prior.decision,decision,'Conflicting shift ID')
+        return JSON.parse(prior.receipt)
+      }
+      if (decision) assert.ok(!this.#get('SELECT id FROM shifts WHERE decision=?',decision),'Decision already consumed')
+      const controls = this.#controls()
+      assert.equal(controls.paused,0,'Local operations paused')
+      let release = controls.head
+      let version = this.#release(release).version
+      if (decision) {
+        const row = this.#get("SELECT envelope FROM decisions WHERE id=? AND outcome='approve'",decision)
+        assert.ok(row,'Approval missing')
+        const p = this.#validate(JSON.parse(row.envelope))
+        assert.ok(!this.#get("SELECT id FROM decisions WHERE candidate=? AND outcome='reject'",p.candidate),
+          'Candidate was rejected')
+        release = p.candidate
+        version++
+        assert.equal(this.#run('UPDATE releases SET version=? WHERE digest=? AND version IS NULL',version,release).changes,1)
+        assert.equal(this.#run('UPDATE controls SET head=? WHERE id=1 AND head=?',release,p.parent).changes,1)
+      }
+      const receipt = {shift,decision,release,version,at:this.#now()}
+      this.#run('INSERT INTO shifts(id,release,decision,receipt) VALUES (?,?,?,?)',shift,release,decision,canonical(receipt))
+      this.#audit('shift.admitted',receipt)
+      return receipt
+    })
+  }
+
+  resume(shift) {
+    assert.equal(this.#controls().paused,0,'Local operations paused')
+    const record = this.#get('SELECT receipt,release FROM shifts WHERE id=?',shift)
+    assert.ok(record,'Unknown shift')
+    const {body}=this.#release(record.release)
+    return {...JSON.parse(record.receipt), config:body.config, source:body.source}
+  }
+
+  restrict(action, reviewer) {
+    return this.#transaction(() => {
+      this.#controls()
+      if (action==='revoke') {
+        assert.equal(this.#run('UPDATE reviewers SET enabled=0 WHERE id=? AND enabled=1',reviewer).changes,1)
+        this.#run('UPDATE controls SET generation=generation+1 WHERE id=1')
+      } else {
+        assert.ok(['pause','clear-pause'].includes(action))
+        this.#run('UPDATE controls SET paused=?,generation=generation+1 WHERE id=1',Number(action==='pause'))
+      }
+      this.#audit('restriction.changed',{action,reviewer:reviewer??null})
+      return this.status()
+    })
+  }
+}

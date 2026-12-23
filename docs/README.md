@@ -8,6 +8,7 @@
 | Set up an operator machine or run a future qualification | [Operator guide](TEAM_RUN.md), [Windows setup](WINDOWS_WSL2_REPRODUCTION.md) and [qualification protocol](qualification.md) |
 | Understand the implementation | [Architecture](design/ARCHITECTURE.md), [product brief](design/PRODUCT.md) and [design index](design/design-index.md) |
 | Review the submission package | [Final checklist](FINAL_SUBMISSION_CHECKLIST.md) |
+| Try signed approvals and release activation on one machine | [Local evolution runbook](LOCAL_EVOLUTION.md) |
 | See what the code supports and what is still proposed | [Implementation audit](IMPLEMENTATION_AUDIT.md) |
 | Read the original implementation plans and handoffs | [Development history](history/HANDOFF.md) and [state snapshot](history/STATE.md) |
 
