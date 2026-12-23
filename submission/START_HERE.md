@@ -24,7 +24,7 @@ https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-
 
 https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main
 
-[Passing quality gate on main commit `4e8544b`](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158645631362), with 0 open issues
+[Passing quality gate on main commit `530a107`](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/runs/158654778786), with 0 open issues
 
 ### 5. Run log
 
@@ -34,29 +34,53 @@ https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/blob/main/runs/qualificatio
 
 ### 6. What chore do your agents take care of, and how do they work?
 
-ProofShift investigates duplicate refunds after a lost acknowledgement. Omega’s Cartographer prioritizes a failure mode and its Investigator reproduces the duplicate. Tirion writes a repair and a regression case in an isolated workspace. An independent replay checks whether each approved refund posts exactly once, and Moth produces a morning report with source revisions and evidence links. The workflow checks the SonarQube Cloud verdict for the exact revision. During the demo we stop the foreground process with Ctrl+C and run the printed resume command. Omega restores the same checkpoint, retains both Tirion edits, and completes verification without repeating agent calls or edits.
+Imagine a shop refunds you $3. The payment goes through, but the confirmation gets lost. The system thinks it failed, tries again, and you get paid twice. Checking for that bug is boring work nobody wants to do, so we gave it to a night shift. (All our payments are simulated.)
+
+We have two agents running on Omega. The Cartographer decides what to test first, like a lost confirmation. ProofShift then replays refunds until one gets paid twice, and saves the exact steps. Omega passes that to the Investigator, who works out why it happened and how it should be fixed.
+
+Then Tirion writes the fix and a test for it. We only let it touch those two files. We don't just trust the fix, though. We replay thousands of retry orders against it, and check that the bug comes back when the fix is removed. In the morning there's a report waiting, with links to the evidence.
+
+SonarQube gets a say too. If our main branch is failing its quality gate, the agents don't start at all. If it's passing, the Cartographer gets that result before it plans anything. A new fix stays on our computer until SonarQube and a person have checked it.
+
+To pull the plug, we press Ctrl+C right after Omega saves its progress. Everything stops. Then we run the resume command, and it picks up from the same checkpoint and goes straight on with checking the fix. It doesn't ask the agents again, and Tirion doesn't redo its edits.
+
+We also left the agents alone for 6 hours and 2 minutes. They got through 448 rounds of checking our existing fix, and nobody touched them.
 
 ### 7. How far did you take Tirion, Omega and SonarQube?
 
-Select **Better — Omega agents also read SonarQube results and act on them**.
+Select **Best — Omega agents hand every code change to Tirion, and nothing gets merged until SonarQube passes it**.
 
-Evidence: the Cartographer receives the SonarQube result for main in its prompt, and a failed gate stops the run before any agent starts. Separately, SonarQube found an issue on main, Tirion fixed it, and SonarQube passed [PR #37](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/37) before it was merged. That fix was a direct Tirion session and was not started by an Omega agent.
+When our Omega agents find a bug, they never edit the code themselves. Omega hands the change to Tirion, which writes the fix and its test, and nothing else is allowed to touch those files.
+
+SonarQube comes in twice. If our main branch is failing, the agents don't start. And a new fix isn't merged until SonarQube passes it and a person approves it. The fix in our demo is still waiting for that step, so we haven't merged it. We follow this rule ourselves; GitHub doesn't enforce it.
+
+It has caught real problems too. SonarQube failed our first pull request with three security issues, and Tirion wrote a helper for the fix. It later flagged another issue, and [Tirion fixed that as well](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/pull/37). We started those two fixes ourselves; the agents don't pick up SonarQube issues on their own yet.
 
 ### 8. What did you like about Tirion, and what would you improve?
 
-Tirion was reliable with a hosted model. With Gemini 3.1 Flash-Lite it wrote the refund fix and a regression test on the first try, in about 29 and 4 seconds. Earlier, SonarQube failed our PR #1 with three security issues. Tirion wrote the URL validation helper used in the fix, and the gate then passed with zero new issues. Today it also fixed a SonarQube finding on main (PR #37) on the first try.
+With a good hosted model, Tirion was great. We used Gemini 3.1 Flash-Lite, and it wrote our refund fix and the test for it on the first try. The fix took about 29 seconds and the test about 4. It also helped when SonarQube failed our first pull request with three security issues: Tirion wrote the URL check we used in the fix, and the next scan came back clean. Later SonarQube found one more issue, and Tirion got that right first time too.
 
-It struggled with a small local model (Gemma 4 on a laptop CPU). On 22 December, 9 of 12 attempts at a one-line fix hit our 210-second limit. In several, Tirion had already changed the file, then a tool call was denied and it kept going until time ran out.
+It was a different story with a small local model. We tried Gemma 4 on a laptop CPU, and 9 out of 12 attempts at a one-line fix ran past our 210-second limit. The frustrating part was that Tirion had sometimes already made the change. Then a tool call got denied, and it kept going until time ran out.
 
-Improvements: (1) finish early or return the partial edit when time runs out; (2) report "timeout" instead of "interrupted by termination signal (SIGTERM)"; (3) make the JSON counters agree, because we saw `tools.denials: 1` with `permissions.denied: 0`; (4) use less context, as one small edit used 36,000 to 46,000 input tokens.
+A few things would have helped us:
+
+- If time is running out, stop early or hand back what's already done.
+- Just say "timeout". We got "interrupted by termination signal (SIGTERM)", which was confusing.
+- The JSON counts didn't match. One place said 1 denial, another said 0.
+- Use less context. One tiny edit used around 36,000 to 46,000 input tokens.
 
 ### 9. What did you like about Omega, and what would you improve?
 
-Checkpoints were the best part. We killed the whole program during verification, and Omega resumed at that step without repeating an agent call or a Tirion edit. It also ran 448 campaigns over 6 hours 2 minutes unattended.
+Checkpoints were our favourite part. We killed the whole program in the middle of checking a fix, started it again, and Omega carried on from that same step. It didn't ask the agents again or redo any of Tirion's edits. We also left it alone for 6 hours and 2 minutes, and it finished 448 rounds of work without us touching it.
 
-The hard part was steps that change files. An interrupted step can run again, so we built our own intent and receipt files to avoid repeating an edit, and our own code to validate a checkpoint before resuming. When an edit step failed, the failed checkpoint listed no next step.
+The hard part was any step that changes a file. If a step gets interrupted, it can run again, and we really didn't want the same edit made twice. So we ended up writing our own code to record each edit, and more code to check that a checkpoint was safe to resume from. Also, when an edit step failed, the saved checkpoint didn't list a next step, so we couldn't simply carry on from there.
 
-Improvements: (1) built-in run-once protection for tools with side effects; (2) a retry option from the failed step; (3) a built-in checkpoint validator; (4) a view showing which steps were restored, reused and newly run.
+What we'd love to see:
+
+- A built-in way to say "only ever run this step once".
+- A retry button for the step that failed.
+- A built-in check that a checkpoint is safe to resume.
+- A simple view of what was restored, what was reused and what actually ran again.
 
 ## Optional morning report
 
