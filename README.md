@@ -10,7 +10,7 @@
 
 <br>
 
-[**Watch the demo**](https://youtu.be/L62LmHWf6cY) &nbsp;&nbsp;|&nbsp;&nbsp; [**Run it in 5 commands**](#quickstart) &nbsp;&nbsp;|&nbsp;&nbsp; [**Read the morning report**](REPORT.md) &nbsp;&nbsp;|&nbsp;&nbsp; [**See the six-hour log**](runs/qualification/qualification-GwFlah/README.md)
+[**Watch the demo**](https://youtu.be/q-sj-55xFHQ) &nbsp;&nbsp;|&nbsp;&nbsp; [**Run it in 5 commands**](#quickstart) &nbsp;&nbsp;|&nbsp;&nbsp; [**Read the morning report**](REPORT.md) &nbsp;&nbsp;|&nbsp;&nbsp; [**See the six-hour log**](runs/qualification/qualification-GwFlah/README.md)
 
 [![CI](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/actions/workflows/ci.yml)
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=Ashwath-Raj_Rockerzz-Night-Shift&metric=alert_status)](https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main)
@@ -105,6 +105,14 @@ It fits any team whose refunds, payouts or credits can be **retried after a time
 <a id="refund-replay"></a>
 
 ## See it
+
+<div align="center">
+
+[![Watch the ProofShift demo on YouTube](https://img.youtube.com/vi/q-sj-55xFHQ/maxresdefault.jpg)](https://youtu.be/q-sj-55xFHQ)
+
+**▶ Watch the whole story in 2 minutes 11 seconds**
+
+</div>
 
 <table>
 <tr>
@@ -384,7 +392,7 @@ ProofShift is open source under the [MIT license](LICENSE), © 2026 Ashwath Raj.
 
 <div align="center">
 
-[**Watch the demo**](https://youtu.be/L62LmHWf6cY) &nbsp;|&nbsp; [**Run it**](#quickstart) &nbsp;|&nbsp; [**Read the morning report**](REPORT.md)
+[**Watch the demo**](https://youtu.be/q-sj-55xFHQ) &nbsp;|&nbsp; [**Run it**](#quickstart) &nbsp;|&nbsp; [**Read the morning report**](REPORT.md)
 
 Made on the night shift, by a moth and team Rockerzzz.
 
