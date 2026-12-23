@@ -1,3 +1,4 @@
+import { hosted } from '../sponsors/hosted.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, readlinkSync, realpathSync } from 'node:fs'
@@ -117,16 +118,22 @@ function exact(value, fields) {
 function validateManifest(m) {
   exact(m,'schema source target expectedMain lock installed key test model omega tirion campaign environment')
   exact(m.source,'repository commit tree files')
-  exact(m.model,'name digest')
+  if (m.schema===2) {
+    assert.equal(m.target.kind,'repair')
+    assert.deepEqual(m.model,hosted)
+  } else {
+    assert.equal(m.schema,1)
+    exact(m.model,'name digest')
+    assert.equal(m.model.name,model)
+    assert.match(m.model.digest,/^[a-f0-9]{64}$/)
+  }
   exact(m.omega,'core memory sdk')
   exact(m.tirion,'version sha256')
-  assert.equal(m.schema,1)
   assert.equal(m.source.repository,repository)
-  assert.equal(m.model.name,model)
   for (const version of Object.values(m.omega)) assert.match(version,/^\d+\.\d+\.\d+$/)
   assert.match(m.tirion.version,/^tirion [0-9]+(?:\.[0-9]+){2,3}(?:\+[\w.-]+)?$/)
   for (const id of [m.source.commit,m.source.tree,m.expectedMain]) assert.match(id,sha)
-  for (const hash of [m.source.files,m.lock,m.installed,m.key,m.test,m.model.digest,m.tirion.sha256])
+  for (const hash of [m.source.files,m.lock,m.installed,m.key,m.test,m.tirion.sha256])
     assert.match(hash,/^[a-f0-9]{64}$/)
   const target = checkedTarget(m.target)
   if (target.kind === 'main') assert.equal(m.expectedMain,m.source.commit)
@@ -137,7 +144,8 @@ function validateManifest(m) {
   assert.deepEqual({campaign:m.campaign,environment:m.environment},profile(target.kind === 'smoke'))
 }
 
-export async function buildRelease(input) {
+export async function buildRelease(input, cloud = false) {
+  if (cloud) assert.equal(input.kind,'repair')
   const target = checkedTarget(input)
   const smoke = target.kind === 'smoke'
   const revision = source()
@@ -145,10 +153,10 @@ export async function buildRelease(input) {
     target.kind === 'main' ? revision.commit : target.base
   assert.match(expectedMain, sha)
   const manifest = {
-    schema:1, source:revision, target, expectedMain,
+    schema:cloud ? 2 : 1, source:revision, target, expectedMain,
     lock:digest('package-lock.json'), installed:dependencyDigest('node_modules'),
     key:digest('apps/payments/key.mjs'), test:digest(testFile),
-    model:await modelIdentity(), ...tools(),
+    model:cloud ? hosted : await modelIdentity(), ...tools(),
     ...profile(smoke),
   }
   validateManifest(manifest)

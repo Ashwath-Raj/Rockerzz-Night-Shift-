@@ -1,3 +1,4 @@
+import { Published } from './Published'
 import { useEffect, useState } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Empty, Title } from './ui'
@@ -283,6 +284,7 @@ export function Runs() {
       >
         Run evidence
       </Title>
+      {!selected && <a className="btn" href="#report">Published qualification · 22 Dec · Moth report</a>}
       {list.state === 'loading' && <Empty>Loading runs…</Empty>}
       {(list.state === 'error' || list.state === 'missing') && (
         <Empty>
@@ -293,8 +295,8 @@ export function Runs() {
       )}
       {list.state === 'ready' && !list.data?.runs.length && (
         <Empty>
-          <h2>No runs recorded yet.</h2>
-          <p>Start one with node engine/night.mjs smoke or node engine/repair.mjs start.</p>
+          <h2>No local campaigns or repairs yet.</h2>
+          <p>The published report is available above. Recording rehearsals stay in .proofshift/recordings.</p>
         </Empty>
       )}
       {list.state === 'ready' && !!list.data?.runs.length && (
@@ -338,18 +340,14 @@ export function Handover() {
   const { query } = useRoute()
   const id = query.get('run')
   const { data, state } = useJson<Run>(id ? '/api/evidence/runs/' + encodeURIComponent(id) : null, 0)
+  if (!id) return <Published />
   return (
     <>
       <Title subtitle="Saved local records · bounded refund simulation · read only"
-        action={<a className="btn" href={'#runs' + (id ? '?run=' + encodeURIComponent(id) : '')}>Run evidence</a>}>
+        action={<a className="btn" href={'#runs?run=' + encodeURIComponent(id)}>Run evidence</a>}>
         Moth report
       </Title>
-      {!id ? (
-        <Empty>
-          <p>Select a saved run in Run evidence to open its handover.</p>
-          <a className="btn" href="#report?example=1">View fixture example</a>
-        </Empty>
-      ) : state === 'loading' ? <Empty>Loading handover…</Empty> :
+      {state === 'loading' ? <Empty>Loading handover…</Empty> :
         state !== 'ready' || data?.id !== id || !data.moth ? <Empty>Report unavailable.</Empty> :
         <div className="panel handover">
           <h2>{id}</h2>

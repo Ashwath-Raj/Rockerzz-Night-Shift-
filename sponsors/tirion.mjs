@@ -1,3 +1,4 @@
+import { apiKey, hosted } from './hosted.mjs'
 import { safeErrors, assertPublishable, sanitized, redact } from '../engine/redact.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -84,8 +85,7 @@ export function checkCandidate(file) {
 // The release pin and every invocation must name the same binary.
 export const tirionBin = () => resolve(process.env.TIRION_BIN || '.proofshift/bin/tirion')
 
-// Tirion sees only this fixed environment: no tokens, no inherited variables
-// beyond PATH.
+// Local inference inherits only PATH and receives no credentials.
 export function agentEnv(home, model) {
   return {
     HOME: home,
@@ -99,12 +99,47 @@ export function agentEnv(home, model) {
   }
 }
 
-export function invoke({ work, home, model, prompt, log, attempt, filename = target }) {
+// This temporary home contains only a credential reference. Only the selected
+// provider key crosses the boundary, never GitHub, Sonar or user settings.
+export function cloudEnv(home) {
+  const config = join(home,'config')
+  mkdirSync(config,{mode:0o700})
+  writeFileSync(join(config,'user-settings.toml'),
+    '[provider_profiles.google.authentication.primary]\nsource = "environment"\nname = "GEMINI_API_KEY"\n',
+    {mode:0o600,flag:'wx'})
+  return {
+    HOME:home, PATH:process.env.PATH, LANG:'C.UTF-8', TIRION_HOME:home,
+    TIRION_BUILD_PROVIDER_PROFILE:hosted.provider, TIRION_BUILD_BASE_MODEL:hosted.name,
+    GEMINI_API_KEY:apiKey(),
+  }
+}
+
+// Use the CLI's own offline auth resolver. This checks the binding only.
+export function checkCloudConfig() {
+  const home=mkdtempSync(join(tmpdir(),'proofshift-config-'))
+  try {
+    const auth=spawnSync(tirionBin(),['auth','status',hosted.provider,'--json'],{
+      cwd:home,env:{...cloudEnv(home),TIRION_OFFLINE:'1'},encoding:'utf8',timeout:10000,
+    })
+    assert.equal(auth.status,0)
+    const [profile]=JSON.parse(auth.stdout).data.statuses
+    assert.equal(profile.provider,hosted.provider)
+    assert.equal(profile.env_var,'GEMINI_API_KEY')
+    assert.equal(profile.status,'ok')
+  } finally {
+    rmSync(home,{recursive:true,force:true})
+  }
+}
+
+export function invoke({ work, home, model, prompt, log, attempt, filename = target, cloud = false }) {
   const bin = tirionBin()
-  const env = agentEnv(home, model)
-  const version = spawnSync(bin, ['--version'], { env, encoding: 'utf8' })
+  if (cloud) assert.equal(model,hosted.name)
+  const env = cloud ? cloudEnv(home) : agentEnv(home, model)
+  const provider = env.TIRION_BUILD_PROVIDER_PROFILE
+  const version = spawnSync(bin, ['--version'], { cwd:work, env:agentEnv(home,model), encoding: 'utf8', timeout:10000 })
   if (version.error) throw version.error
-  log('tirion.started', { attempt, version: version.stdout.trim(), model, stdin: 'closed' })
+  assert.equal(version.status,0)
+  log('tirion.started', { provider, attempt, version: version.stdout.trim(), model, stdin: 'closed' })
   const result = spawnSync(
     bin,
     [
@@ -123,8 +158,7 @@ export function invoke({ work, home, model, prompt, log, attempt, filename = tar
       'apply_patch',
       '--prompt-permission-mode',
       'fail-on-ask',
-      '--reasoning-effort',
-      'off',
+      ...(cloud ? [] : ['--reasoning-effort','off']),
       '--timeout',
       '210',
       '--max-output-tokens',
@@ -139,16 +173,22 @@ export function invoke({ work, home, model, prompt, log, attempt, filename = tar
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 230000,
+      killSignal: 'SIGKILL',
       encoding: 'utf8',
       maxBuffer: 2 ** 21,
     },
   )
+  if (cloud && (result.error || result.status!==0)) {
+    const error=new Error('Hosted Tirion edit failed')
+    error.code='HOSTED_EDIT_FAILED'
+    throw error
+  }
   if (result.error) throw result.error
   if (result.status !== 0) throw new Error('Tirion failed: ' + redact(result.stderr.slice(-550)))
   const report = JSON.parse(result.stdout)
   assert.equal(report.outcome.status, 'completed')
   assert.equal(report.exit_code, 0)
-  assert.equal(report.provider, 'ollama')
+  assert.equal(report.provider, provider)
   assert.equal(report.effective_model, model)
   assert.equal(report.approval_bypass, false)
   assert.equal(report.sandbox_degraded, false)
@@ -157,7 +197,7 @@ export function invoke({ work, home, model, prompt, log, attempt, filename = tar
   assert.ok(report.tools.successes > 0)
   assert.deepEqual(readdirSync(work), [filename])
   log('tirion.completed', {
-    attempt,
+    provider, attempt,
     session: report.session_id,
     model: report.effective_model,
     tools: report.tools,

@@ -76,6 +76,13 @@ export function inspectRepair(state,id,sequence,current,liveMain) {
   const input=repairInput(start,main)
   const journal=state.has('journal.json') ? state.text('journal.json').trimEnd().split('\n').map(line=>JSON.parse(line)) : []
   const events=state.events()
+  if (manifest.schema===2) {
+    const {name,provider}=manifest.model
+    for (const row of events.filter(e=>['agent.request','tirion.started','tirion.completed'].includes(e.event))) {
+      assert.equal(row.provider,provider,'Hosted provider changed')
+      assert.equal(row.model,name,'Hosted model changed')
+    }
+  }
   const anchor=one(events,'sonar.main')
   assert.deepEqual([anchor.sha,anchor.analysis,anchor.run,anchor.release],[main.sha,main.analysis.key,id,start.release])
   assert.equal(anchor.gate,main.gate.status)
@@ -95,6 +102,10 @@ export function inspectRepair(state,id,sequence,current,liveMain) {
     assert.equal(row.input.lineage,saved?.state.toolJournalRunId)
   }
   const nodes=saved?.state.nodes
+  if (manifest.schema===2 && nodes?.repair) {
+    const roles=events.filter(e=>e.event==='agent.request').map(e=>e.role)
+    assert.ok(roles.includes('cartographer') && roles.includes('investigator'),'Missing hosted decision')
+  }
   const accepted=events.filter(e=>e.event==='edit.accepted')
   if (!nodes?.search) {
     assert.equal(accepted.length,0)

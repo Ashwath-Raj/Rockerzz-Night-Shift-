@@ -1,5 +1,7 @@
 # ProofShift developer handoff
 
+> **23 December update.** The [six-hour run](runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](REPORT.md) and [recording guide](docs/RECORDING.md). The earlier plan and holds below are historical.
+
 **Start on the latest [GitHub main](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/tree/main).** Ashwath’s completed implementation ends at `f79f96e0cf8b6fa17c34be9c46cab6423e8a6ec5`. Commit `4099acb103a2f807ba5130429f73e30793b13d8e` added the five handoff documents. Both are ancestors of this main-based handoff.
 
 The teammate owns development, one task at a time. Ashwath independently reviews the changes, tests and evidence and decides whether to approve and merge each PR into `main`. **Qualification is on hold.**

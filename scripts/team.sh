@@ -27,10 +27,10 @@ base="$PWD/.proofshift"
 tools="$base/tools"
 export PATH="$tools/node/bin:$tools/ollama/bin:$PATH"
 export OLLAMA_HOST=127.0.0.1:11434
-usage='Usage: bash scripts/team.sh install|browser-deps|check|test|demo|live-tools|serve|model|power|preflight|qualify-check'
+usage='Usage: bash scripts/team.sh install|browser-deps|check|test|demo|tirion|live-tools|serve|model|power|preflight|qualify-check'
 [[ $# == 1 ]] || fail "$usage"
 case $1 in
-  install|browser-deps|check|test|demo|live-tools|serve|model|power|preflight|qualify-check) ;;
+  install|browser-deps|check|test|demo|tirion|live-tools|serve|model|power|preflight|qualify-check) ;;
   *) fail "$usage" ;;
 esac
 [[ $EUID -ne 0 ]] || fail 'Run as an ordinary Linux user.'
@@ -95,6 +95,7 @@ setup_live() {
   fi
   check_hash "$tirion_sha" "$binary"
   "$binary" --version
+  if [[ $1 == tirion ]]; then return 0; fi
   [[ ! -L $tools/ollama ]] || fail 'Refusing a linked Ollama installation.'
   if [[ ! -e $tools/ollama ]]; then
     download "https://github.com/ollama/ollama/releases/download/v0.40.2/ollama-linux-$ollama_arch.tar.zst" "$tmp/ollama.tar.zst" "$ollama_hash"
@@ -171,7 +172,7 @@ case "$1" in
     bash scripts/proofshift-wsl.sh "$1" 2>&1 | tee "$log"
     verify_tree
     ;;
-  live-tools) setup_live ;;
+  tirion|live-tools) setup_live "$1" ;;
   serve) exec "$tools/ollama/bin/ollama" serve ;;
   model)
     check_server

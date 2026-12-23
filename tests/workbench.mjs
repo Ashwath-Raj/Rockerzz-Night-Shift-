@@ -137,8 +137,10 @@ async function workflows() {
   await button('Zoom in').click()
   await visible('text=115%')
   const graph = locator('.graph')
+  const operation = locator('.graph button').first()
+  await operation.focus()
   const old = await graph.getAttribute('style')
-  await locator('.viewport').press('ArrowRight')
+  await operation.press('ArrowRight')
   assert.notEqual(old, await graph.getAttribute('style'))
   await button('Fit graph').click()
   await locator('.graph button').nth(3).click()
@@ -229,6 +231,22 @@ async function layouts() {
 }
 
 async function evidence() {
+  await open('report')
+  await visible('text=493,265,664')
+  const tracks = await locator('.profile-count').evaluateAll(rows => rows.every(row => {
+    const bar = row.lastElementChild.getBoundingClientRect()
+    const frame = row.getBoundingClientRect()
+    return bar.left>=frame.left && bar.right<=frame.right && bar.top>=frame.top && bar.bottom<=frame.bottom
+  }))
+  assert.ok(tracks)
+  const campaign = page.getByRole('slider', { name: 'Campaign 448 of 448' })
+  await campaign.press('Home')
+  await visible('text=Campaign 1 of 448')
+  assert.match(await locator('.scrub a').getAttribute('href'), /events.jsonl#L3$/)
+  assert.match(await locator('.scrub output').textContent(), /643,968 histories/)
+  await locator('.scrub input').press('End')
+  assert.match(await locator('.scrub output').textContent(), /2,009,088 histories/)
+  assert.equal(await locator('.fixture-note').count(),0)
   await open('runs')
   const pick = button('repair-Wbtest')
   await pick.focus()

@@ -252,9 +252,9 @@ function App() {
             <Menu />
           </button>
           <span className="rule" />
-          <a className="repo" href="#overview">
+          <a className="repo" href={example ? '#overview' : '#report'}>
             <GitBranch />
-            {shift.repository}
+            {example ? shift.repository : 'ProofShift'}
           </a>
           <ChevronRight className="crumb" />
           <span className="crumb-name">{page?.name}</span>

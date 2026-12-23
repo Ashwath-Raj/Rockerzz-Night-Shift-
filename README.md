@@ -4,6 +4,22 @@
 
 ProofShift is an overnight developer workflow for finding duplicate refunds, reproducing the event sequence that caused them, and preparing a repair for human review. The project is Team Rockerzzz’s entry for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
+## Record the demo
+
+**[Morning report](REPORT.md) · [Recording commands and 175-second shot list](docs/RECORDING.md) · [Published six-hour log](runs/qualification/qualification-GwFlah/events.jsonl)**
+
+On 22 December, Omega checked **493,265,664 simulated histories in 6 h 2 min** on [63d0407](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/commit/63d040775896c0d03a11699c0ae8b38454aaa537). This result predates the recording and hosted repair changes. Code generation happened in separate repair runs.
+
+On Windows, macOS or Linux with Node 24, use a fresh clone and run
+
+```sh
+npm ci --ignore-scripts
+npm run evidence
+npm run dev
+```
+
+Open the printed address to see the published Moth report. In another terminal use `npm run record`. Press Ctrl+C when prompted and paste the resume command it prints. This runs Omega verification on archived Tirion edits without loading a model. For **fresh Omega decisions and Tirion edits**, follow the [Gemini recording path](docs/RECORDING.md#record-fresh-agent-work-with-gemini). A free-tier Google AI Studio project can supply the key. No recording command starts a six-hour job.
+
 ## Start here on Windows, Mac or Linux
 
 **[Follow the operator guide or give its first paragraph to your agent](docs/TEAM_RUN.md)**. Start from a clean GitHub clone. No private source package, developer configuration or previous run directory is needed.
@@ -16,7 +32,7 @@ ProofShift is an overnight developer workflow for finding duplicate refunds, rep
 
 Inside the prepared Linux environment, `bash scripts/team.sh install` sets up the pinned toolchain. Run `bash scripts/team.sh browser-deps`, `bash scripts/team.sh test` and `bash scripts/team.sh demo`. The [live setup](docs/TEAM_RUN.md#3-prepare-live-tools-and-ac) adds the model, Tirion, AC telemetry and preflight. Each stage is explicit. No setup command starts a long job.
 
-**Evidence status.** The historical [worker drill](runs/milestone/README.md) reused both accepted edits. The six-hour qualification, separate supervisor restart and physical Windows and Mac checks still need real records. Test fixtures and hosted CI cannot establish those outcomes. Use [the release checklist](docs/FINAL_SUBMISSION_CHECKLIST.md) and [the Windows validation sheet](docs/WINDOWS_TEAMMATE_VALIDATION.md). Older planning snapshots refer to earlier commits.
+**Evidence status.** The [qualification](runs/qualification/qualification-GwFlah/README.md) and the [earlier worker recovery](runs/milestone/README.md) have separate records. A whole-program restart needs its own footage. Hosted CI does not establish physical WSL2 or Lima results. See the [release checklist](docs/FINAL_SUBMISSION_CHECKLIST.md).
 
 ## Replay the refund regression
 
@@ -41,9 +57,9 @@ Run the following checks offline from the repository root after installing depen
 | `node --test tests/night/contracts.mjs` | Runs the refund contracts and checks the [repair drill](runs/milestone/README.md). A worker resumed verification without repeating either Tirion edit and then completed a new batch. |
 | `npm run spike:verify` | Checks the [earlier sponsor drill](docs/sponsor-spike.md), which generated a comparison helper and recovered during inspection. |
 
-Use the [rehearsal commands](docs/TEAM_RUN.md#4-rehearse-separately) after setup. They require a clean checkout, a local model and network reads. Older repairs lack the full origin record and are retained as historical evidence.
+The [original local rehearsals](docs/TEAM_RUN.md#4-rehearse-separately) are optional. They require a clean checkout, a local model and network reads. Older repairs lack the full origin record and are retained as historical evidence.
 
-### Repair commands
+### Original local repair commands
 
 Repairs share an exclusive lock on `.proofshift/repairs/repair-XXXXXX`'s parent directory. Campaigns have their own directory lock under `runs/local`. Each base admits one writer. Avoid concurrent live workloads. Resume and stop take the explicit ID printed at start.
 
@@ -112,20 +128,13 @@ The [simulator](engine/simulator.mjs) drives the [payment worker](apps/payments/
 | P1 | Evolution proposals | Suggest a change and leave it inactive |
 | P2 | GraphRAG and live workbench extensions | Deferred beyond the hackathon |
 
-## Two overnight runs
+## Qualification and recovery
 
-Both overnight exercises are pending. The [machine-readiness report](runs/qualification/README.md) records the pinned smoke and process-kill recovery. The [later audit](docs/ASHWATH_CONTRIBUTION_REPORT.md) records the subsequent host measurements. Require a fresh main gate and a stable host before each launch. Review the [qualification checklist](PLAN.md#1-prepare-the-qualification-run) and [commands and recovery rules](docs/qualification.md) before launch.
-
-| Run | Start condition | Evidence |
-| --- | --- | --- |
-| Qualification | Start a fresh ID once all launch checks pass | At least six consecutive hours of unattended work, timestamped events, distinct completed batches and intact original logs |
-| Recovery | Start a separate overnight campaign with its own run ID and state directory | Stop the entire repair process group during verification, restart from its checkpoint, compare accepted receipts and show new work |
-
-Keep the two runs in separate directories. Preserve the original qualification logs and checksums. Use the recovery run’s own checkpoint across its restart. Only reviewed copies of the evidence belong in Git.
+The [published window](runs/qualification/qualification-GwFlah/) ran for six uninterrupted hours with Omega on the original local profile. Keep that evidence immutable. A restart during qualification ends the qualifying interval. Record a separate short repair to demonstrate recovery. Each run has its own checkpoint and ID. See [how to read the results](REPORT.md) and the [original protocol](docs/qualification.md).
 
 ## Design documents
 
-- [Project state](STATE.md) and [delivery plan](PLAN.md) — verified results, launch blockers and next milestones.
+- [Project state](STATE.md) and [delivery plan](PLAN.md) — historical development snapshots.
 - [Technical audit](docs/deadline-audit.md) — original estimates, responsibilities, risks and acceptance criteria.
 - [System architecture](ARCHITECTURE.md) — agent roles, execution flow, evidence and longer-term design.
 - [Developer-controlled evolution](docs/001-developer-controlled-evolution.md) — proposed approval and release protocol.
@@ -135,6 +144,6 @@ Keep the two runs in separate directories. Preserve the original qualification l
 
 **Rockerzzz** · Ashwath Raj and Udbhav Sai Karthik Metla
 
-Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the [comparison helper](sponsors/divergence.mjs) and [gate decision](sponsors/decision.mjs), and generated the [refund repair and regression](runs/milestone/events.jsonl) during the local drill. Codex assisted with planning, architecture, documentation, the workbench, integration harness, simulator, independent oracle and tests. Claude Code assisted Udbhav with roadmap items A01–A05, B01, B03, B04, C01, C03, C05, D01 and D02, and their tests and documentation. The project owner reports that the organizers approved Tirion eligibility.
+Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the [comparison helper](sponsors/divergence.mjs) and [gate decision](sponsors/decision.mjs), and generated the [refund repair and regression](runs/milestone/events.jsonl) during the local drill. Codex assisted with planning, architecture, documentation, the workbench, integration harness, simulator, independent oracle, tests, hosted adapter and recording workflow. Claude Code assisted Udbhav with roadmap items A01–A05, B01, B03, B04, C01, C03, C05, D01 and D02, and their tests and documentation. The project owner reports that the organizers approved Tirion eligibility.
 
 [MIT license](LICENSE)

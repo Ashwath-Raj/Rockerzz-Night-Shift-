@@ -1,4 +1,8 @@
-# Machine readiness and verification
+# Six-hour qualification
+
+**Completed 22 December 2026 on `63d0407`.** [qualification-GwFlah](qualification-GwFlah/README.md) checked 493,265,664 simulated histories over 448 campaigns in 6 h 2 min. [Event log](qualification-GwFlah/events.jsonl) · [Closing record](qualification-GwFlah/result.json) · [Morning report](../../REPORT.md). Run `npm run evidence` to reconcile the public extract. The later hosted repair and recording tools are outside that window.
+
+## Historical readiness checks
 
 **20 December 2026, 23:49 IST · HOLD.** The local checks passed. The refund candidate lacks a matching PR verdict and the machine fell 0.94 GiB short of the qualification launch threshold. No six-hour attempt started.
 

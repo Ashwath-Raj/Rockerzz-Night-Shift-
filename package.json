@@ -14,6 +14,9 @@
     "test:refunds": "node --test tests/refunds/*.test.mjs",
     "test:night": "node --test tests/night/contracts.mjs tests/night/*.test.mjs",
     "demo:refunds": "node tests/refunds/demo.mjs",
+    "cloud": "node --env-file-if-exists=.env.local engine/repair.mjs --cloud",
+    "record": "node scripts/record.mjs",
+    "evidence": "node scripts/evidence.mjs",
     "test": "npm run build && npm run test:refunds && npm run test:night && node tests/sonar.mjs && node tests/run-directory.mjs && node tests/divergence.mjs && node tests/workbench.mjs",
     "build": "npm run check && vite build",
     "preview": "vite preview"
