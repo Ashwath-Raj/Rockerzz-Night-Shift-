@@ -1,8 +1,25 @@
 # ProofShift
 
-**An overnight crew that finds duplicate refunds, proposes a repair, and leaves evidence a developer can verify.** Team Rockerzzz built ProofShift for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
+> Find duplicate refunds overnight and give your payments team a verified repair to review.
+ Team Rockerzzz built ProofShift for [NIGHT SHIFT](https://www.wemakedevs.org/hackathons/nightshift).
 
-[Run the demo](#try-it-without-credentials) · [Record a live repair](docs/RECORDING.md) · [Morning report](REPORT.md) · [Six-hour evidence](runs/qualification/qualification-GwFlah/README.md)
+[![Night Shift](https://img.shields.io/badge/Night%20Shift-2026-315f50)](https://www.wemakedevs.org/hackathons/nightshift)
+[![CI](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/actions/workflows/ci.yml)
+[![Node.js](https://img.shields.io/badge/Node.js-24.21-417e38)](#quickstart)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[Watch the replay](#refund-replay) · [Quickstart](#quickstart) · [Morning report](REPORT.md) · [SonarQube gate](https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main) · [Submission portal](https://www.wemakedevs.org/hackathons/nightshift/submit)
+
+**493,265,664** simulated refund histories checked by Omega across **448 campaigns** in **6 h 2 min 5 s**. [Published run and source revision](runs/qualification/qualification-GwFlah/README.md)
+
+## Refund replay
+
+![Four-step replay showing approved refunds, acknowledgement loss, duplicate delivery, and the corrected ledger](docs/assets/refund-replay.gif)
+
+- The simulator retries refund A after a lost acknowledgement. The delivery ID changes and the defective worker pays A twice.
+- The repaired key matches the same order and entitlement across deliveries. Both legitimate refunds post once, bringing the total to **$5.00**.
+
+This loop illustrates the deterministic output of `npm run demo:refunds`. [Workbench screenshot](docs/assets/moth-report.png) · [Live demo and recording guide](docs/RECORDING.md)
 
 ## The bug
 
@@ -16,9 +33,7 @@ A worker commits a 300-cent refund and loses the acknowledgement. When delivery 
 | Live Gemini repair · 23 December | Tirion generated the repair and regression on the first try. After Ctrl+C, Omega restored the checkpoint and retained both edits. The new process passed **3,354 schedules** and **107,328 additional histories**. | [Rehearsal summary and handoff](REPORT.md#separate-evidence-for-code-generation-and-recovery) |
 | Repository checks | CI runs the full suite on Linux x64 and ARM64, plus compatibility suites on Windows and macOS. SonarQube evaluates main and each reviewed candidate against their own revisions. | [GitHub Actions](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/actions) · [SonarQube Cloud](https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main) |
 
-![Moth report showing the published six-hour result, campaign breakdown, and links to the source evidence](docs/assets/moth-report.png)
-
-## Try it without credentials
+## Quickstart
 
 Use Git and Node.js **24.21.0**. The workbench and deterministic replay run on Windows, macOS and Linux.
 
@@ -27,10 +42,10 @@ git clone --branch main --single-branch https://github.com/Ashwath-Raj/Rockerzz-
 cd ProofShift
 npm ci --ignore-scripts
 npm run evidence
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open the URL printed by Vite. The **Moth report** opens on the published run. Move the campaign slider and follow a link to its exact log line. The **Incidents** view shows the sample trace. Look for the second posting after redelivery and compare the original ledger with the repaired one.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The **Moth report** opens on the published run. Move the campaign slider and follow a link to its exact log line. The **Incidents** view shows the sample trace. Look for the second posting after redelivery and compare the original ledger with the repaired one.
 
 In another terminal in the same checkout, run `npm run demo:refunds` for the terminal replay or `npm run record` to rehearse checkpoint recovery with the archived Tirion edits. At the checkpoint, press **Ctrl+C** and run the resume command it prints.
 
@@ -50,6 +65,20 @@ npm run cloud -- record
 The verifier checks the candidate locally. A private patch awaits its own SonarQube result and human review. Use the [175-second shot list](docs/RECORDING.md#shot-list) to film the full sequence.
 
 ## How it works
+
+```mermaid
+flowchart LR
+    A["Seeded refund histories"] --> B["Omega agents choose and investigate"]
+    B --> C["Simulator and independent ledger oracle"]
+    C --> D["Tirion generates patch and regression"]
+    D --> E["Verifier replays the patch"]
+    B --> F["Local checkpoints and tool journal"]
+    E --> F
+    F --> G["Read-only evidence API and Moth workbench"]
+    E --> H["Human review and commit-specific SonarQube gate"]
+    I["Gemini for the hosted repair"] --> B
+    I --> D
+```
 
 | Stage | Responsibility |
 | --- | --- |
@@ -74,9 +103,14 @@ The verifier checks the candidate locally. A private patch awaits its own SonarQ
 
 Run `npm run test:refunds` for the payment contracts. On Linux, install Chromium with `npx playwright install --with-deps chromium` and run `npm test` for the full suite. Use [the operator guide](docs/TEAM_RUN.md) for platform setup, [the architecture](docs/design/ARCHITECTURE.md) for runtime details and [the submission checklist](docs/FINAL_SUBMISSION_CHECKLIST.md) for the evidence package.
 
-## Team and tooling
+## Engineering limits
 
-**Rockerzzz** · Ashwath Raj and Udbhav Sai Karthik Metla
+The simulator uses bounded histories and synthetic transactions. It does not connect to a payment network. Hosted repair depends on Gemini access and quota, while the deterministic replay and workbench work without a key. Checkpoints preserve completed work. An interrupted qualification requires a new uninterrupted window.
+
+## Team and credits
+
+- **Ashwath Raj** ([@Ashwath-Raj](https://github.com/Ashwath-Raj)) · Project architecture, simulator and verifier, workbench, hosted repair and release tooling.
+- **Udbhav Sai Karthik Metla** ([@udbhav-metla](https://github.com/udbhav-metla)) · Checkpoints and repair controls, evidence and quality gates, WSL telemetry, and the six-hour qualification run.
 
 Tirion authored the [sample worker and seeded key](runs/milestone/tirion-build.json), helped implement the comparison helper and gate decision, and generated the refund repair and regression in the [recorded drill](runs/milestone/README.md). Codex assisted with planning, architecture, documentation, the workbench, the simulator and oracle, integration, tests and recording. Claude Code assisted with the roadmap implementation and its tests and documentation. The project owner reports that organizers approved Tirion eligibility.
 

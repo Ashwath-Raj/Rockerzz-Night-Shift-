@@ -9,6 +9,20 @@
 
 The [published schedule](https://www.wemakedevs.org/hackathons/nightshift/schedule) lists **23 December 2026 at 23:59 IST (18:29 UTC)**. Use the [event instructions](https://www.wemakedevs.org/hackathons/nightshift) for the required footage and feedback. The launch and recovery procedures below are for future runs.
 
+### Public submission criteria
+
+| Requirement | Evidence or remaining action |
+| --- | --- |
+| Public repository created during the event, with README and open-source license | The project repository was created on 20 December. Use the [README](../README.md) and [MIT license](../LICENSE). Review any new files for credentials before publishing. |
+| Tirion and Omega | [Tirion build receipts](../runs/milestone/tirion-build.json), [Omega recovery evidence](../runs/milestone/README.md) and [tool attribution](../README.md#team-and-credits). The project owner reports that organizers approved Tirion eligibility. |
+| SonarQube Cloud quality gate | Use the [main project link](https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main). Verify the exact current main SHA after the last merge. |
+| Unattended run log of at least six hours | [Published log](../runs/qualification/qualification-GwFlah/events.jsonl) and [terminal transcript](../runs/qualification/qualification-GwFlah/terminal.log) cover 6 h 2 min 5 s on `63d0407`. Use that revision when describing the result. |
+| Video at most three minutes | Capture Tirion building, Omega agents working, and the full process stop and restart. The README loop shows the deterministic refund example. [Video shot list](RECORDING.md#shot-list). |
+| Tirion and Omega feedback | Complete both tools' feedback in the submission flow. Include which steps passed, the earlier timeouts and what would improve troubleshooting. |
+| Team and declarations | The owner confirms both registrations, team membership, creation dates and rights to the project materials. The [submission portal](https://www.wemakedevs.org/hackathons/nightshift/submit) requires sign-in to inspect its actual fields. |
+
+The [public rules](https://www.wemakedevs.org/hackathons/nightshift/rules) accept a qualifying run during the event and link the quality gate requirement to current main. The published run already covers the six-hour requirement. If the team chooses to run a fresh qualification, budget six hours plus the runner's one-minute margin, the final campaign, evidence review and upload time.
+
 ## Before a future launch
 
 - [ ] Both team members confirm individual registration, one team each, work ownership, permitted sample data and creation of the code, agents and Sonar project inside the event window starting 17 December 00:01 IST.
