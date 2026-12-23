@@ -4,8 +4,9 @@
 
 - [x] The [six-hour run](../runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. Keep its original SHA on screen.
 - [x] A live hosted repair and restart passed on `8d54a52`. See [the morning report](../REPORT.md) for the verification results.
-- [ ] Film the actual repair and restart using [the shot list](RECORDING.md#shot-list).
-- [ ] Confirm registrations, gather Tirion and Omega feedback, and check the repo, SonarQube, log and video links while signed out. The owner handles the form and confirmation.
+- [x] The demo video shows the hosted repair `repair-Ygab0g` stopping and resuming at the same checkpoint.
+- [x] Both registrations are confirmed, and the Tirion and Omega feedback is written.
+- [ ] Check the repo, SonarQube, log and video links while signed out. The owner submits the form and keeps the confirmation.
 
 The [published schedule](https://www.wemakedevs.org/hackathons/nightshift/schedule) lists **23 December 2026 at 23:59 IST (18:29 UTC)**. Use the [event instructions](https://www.wemakedevs.org/hackathons/nightshift) for the required footage and feedback. The launch and recovery procedures below are for future runs.
 
