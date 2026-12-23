@@ -30,7 +30,7 @@ for (const [name,source,pattern] of [
   ['amount 123 against a 200-cent witness',JSON.stringify({...plain,cents:123}),/witness/],
   ['duplicate field',regression.replace('"cents": 200,','"cents": 123,\n  "cents": 200,'),/Non-canonical/],
   ['extra field',JSON.stringify({...plain,extra:1}),/deepStrictEqual|Expected/],
-  ['escaped text',regression.replace('ORD-12345','ORD-1234\\u0035'),/Non-canonical/],
+  ['escaped text',regression.replace('"orderId": "','"orderId": "\\u0041'),/Non-canonical/],
   ['malformed JSON','{"cents":200',/JSON/],
   ['empty file','',/JSON/],
 ]) test('regression rejects ' + name,()=>assert.throws(()=>checkSource(testFile,source,200),pattern))
