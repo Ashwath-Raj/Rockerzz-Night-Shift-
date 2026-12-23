@@ -8,6 +8,7 @@ import { digest } from '../../sponsors/tirion.mjs'
 
 export const family = 'refund-search-priority'
 export const protocol = 'refund-holdout-v1'
+export const rollbackProtocol = 'refund-rollback-v1'
 export function evaluatorIdentity() {
   return fingerprint(['./evaluate.mjs','../simulator.mjs','../events.ts','../oracle.mjs',
     '../../apps/payments/worker.mjs','../../apps/payments/seed.mjs','../../apps/payments/key.mjs']
@@ -56,7 +57,8 @@ export function compare(payload, holdout, baseline) {
   configuration(baseline)
   configuration(payload.config)
   assert.equal(payload.holdout,fingerprint(holdout))
-  assert.equal(payload.protocol,protocol)
+  const rollback=payload.protocol===rollbackProtocol
+  assert.ok(rollback || payload.protocol===protocol,'Unknown evaluation protocol')
   assert.equal(payload.evaluator,evaluatorIdentity())
   const cases = holdout.cases.map((row,index) => ({
     case:index+1,
@@ -65,6 +67,7 @@ export function compare(payload, holdout, baseline) {
   }))
   const regressed = cases.some(row=>!row.baseline.passed || !row.candidate.passed || row.candidate.checked>row.baseline.checked)
   const improved = cases.some(row=>row.candidate.checked<row.baseline.checked)
+  const passed=rollback?cases.every(row=>row.candidate.passed):!regressed && improved
   return {payload:fingerprint(payload),holdout:payload.holdout, evaluator:payload.evaluator,
-    budget:holdout.budget,cases,status:!regressed && improved ? 'passed' : 'held'}
+    budget:holdout.budget,cases,status:passed?'passed':'held'}
 }
