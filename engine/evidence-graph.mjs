@@ -27,7 +27,7 @@ export function graphFor(run) {
   }
   if (kind==='repair') {
     add({id:'candidate-review', type:'review',
-      text:`Candidate quality gate ${run.result?.sonar ?? 'unavailable'}. Human review pending.`,
+      text:'Candidate quality gate has no linked verdict. Human review pending.',
       reference:run.result ? 'result.json' : 'task.json'})
     if (integrity==='verified' && run.ledger) {
       const duplicate=run.ledger.steps.find(row=>row.duplicate)
