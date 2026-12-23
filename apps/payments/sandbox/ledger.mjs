@@ -71,6 +71,7 @@ export class SandboxLedger {
       CREATE TABLE IF NOT EXISTS sandbox_events (
         id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, record TEXT NOT NULL, received_at TEXT NOT NULL
       ) STRICT;
+      CREATE INDEX IF NOT EXISTS sandbox_events_by_charge ON sandbox_events (json_extract(record,'$.charge'));
       CREATE TABLE IF NOT EXISTS sandbox_reconciliations (
         digest TEXT PRIMARY KEY, charge TEXT NOT NULL, report TEXT NOT NULL, observed_at TEXT NOT NULL
       ) STRICT;
@@ -89,7 +90,16 @@ export class SandboxLedger {
   }
 
   save(plan,observed) {
-    const result=reconcile(plan,observed)
+    const verification=reconcile(plan,observed)
+    const refundIds=new Set(observed.refunds.map(row=>row.refund))
+    const webhookRefunds=this.#db.prepare(`
+      SELECT DISTINCT json_extract(record,'$.refund') AS refund FROM sandbox_events
+      WHERE json_extract(record,'$.charge')=? ORDER BY refund
+    `).all(plan.charge)
+    const missing=webhookRefunds.filter(row=>!refundIds.has(row.refund))
+      .map(row=>({...row,reason:'webhook-refund-missing-from-snapshot'}))
+    const result={...verification,status:missing.length?'held':verification.status,
+      issues:[...verification.issues,...missing]}
     const summary={plan,observed,result}
     const digest=fingerprint(summary)
     this.#db.prepare('INSERT INTO sandbox_reconciliations VALUES (?,?,?,?) ON CONFLICT(digest) DO NOTHING')

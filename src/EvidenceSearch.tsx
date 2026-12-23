@@ -6,7 +6,14 @@ type Run = { run: string; scope: string; observedAt: string }
 type Hit = Source & Run & { revision: string; snapshot: string; related: Source[]; sameRevision: Run[] }
 
 function runLink(run: Run) {
-  return run.scope === 'reconciled public extract' ? '#report' : '#report?run=' + encodeURIComponent(run.run)
+  if (run.scope === 'reconciled public extract') return '#report'
+  if (run.scope === 'verified local run') return '#report?run=' + encodeURIComponent(run.run)
+  return null
+}
+
+function RunReference({ run }: { run: Run }) {
+  const link = runLink(run)
+  return link ? <a href={link}>{run.run}</a> : <code>{run.run}</code>
 }
 
 export function EvidenceSearch() {
@@ -49,7 +56,7 @@ export function EvidenceSearch() {
 
   return (
     <>
-      <Title subtitle="Moth evidence from verified local runs and the reconciled public qualification.">
+      <Title subtitle="Moth evidence from verified local runs, worker rehearsals and the reconciled public qualification.">
         Evidence search
       </Title>
       <form className="panel evidence-search-form" onSubmit={search}>
@@ -69,14 +76,14 @@ export function EvidenceSearch() {
             {matches.map(hit => (
               <li key={hit.snapshot + hit.id} className="panel">
                 <h3>{hit.text}</h3>
-                <p><a href={runLink(hit)}>{hit.run}</a> · {hit.scope} · {hit.observedAt}</p>
+                <p><RunReference run={hit} /> · {hit.scope} · {hit.observedAt}</p>
                 <p>Source <code>{hit.citation}</code> · revision <code>{hit.revision}</code></p>
                 {(hit.related.length > 0 || hit.sameRevision.length > 0) && (
                   <details>
                     <summary>Related evidence</summary>
                     <ul>
                       {hit.related.map(item => <li key={item.id}>{item.text} · <code>{item.citation}</code></li>)}
-                      {hit.sameRevision.map(run => <li key={run.run}>Same revision · <a href={runLink(run)}>{run.run}</a> · {run.scope}</li>)}
+                      {hit.sameRevision.map(run => <li key={run.run}>Same revision · <RunReference run={run} /> · {run.scope}</li>)}
                     </ul>
                   </details>
                 )}

@@ -30,3 +30,11 @@ Local execution on 23 December 2026 used Node.js 24.21.0. `npm test` passed 25 r
 | Private saved Gemini repair `repair-bJwyDf`, `8d54a5245db2924758a041814af9c77c31cc2d7f` | Imported the already closed, verified archive from the operator checkout. Searched evidence from both runs in one index. The repair replay cites `witness.json` and `verified.json`. The archive remains on the operator machine. |
 
 The historical extract establishes results for its recorded revision. The local verification did not start another qualification or repair.
+
+## Integrated branch verification
+
+The combined checkout adds the assigned-review, rollback, separate-process worker, and Stripe sandbox boundary tests. The local run passed 25 refund and 239 night tests with zero failures or skips, plus the standalone checks and the Chromium workflows. It also verified the checked-in sponsor archive and historical qualification totals. Dependency audit reported zero known advisories.
+
+- The [review and rollback tests](../tests/night/evolution.test.mjs) exercise signed rationale, exact source binding, foreign keys, revision requests, expiry, revocation, interrupted client retries and old-shift pins. The local CLI rehearsal admitted version 1 with lost-first, then version 2 with the earlier same-first configuration, each against its recorded approval.
+- The [worker tests](../tests/night/partition-pool.test.mjs) use real processes and the independent partition oracle. Killing a process led to reassignment without duplicate partition commits. The operational rehearsal `smoke-Py66d1` at `606b5f681483d43377757331a4897eecb7426b4b` verified two partitions totalling 214,656 histories. The same SQLite index reopened with the qualification, private repair, and verified worker rehearsal on three original source revisions.
+- The [sandbox integration tests](../tests/night/stripe-sandbox.test.mjs) deliver raw signed HTTP data through the official SDK. They verify replay deduplication and hold results when a signed webhook refund is absent from the provider snapshot. The provider read responses are synthetic. [Live sandbox procedure](STRIPE_SANDBOX.md)

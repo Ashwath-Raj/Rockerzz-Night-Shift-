@@ -16,7 +16,7 @@ npm run platform:evidence -- index RUN_ID
 npm run platform:evidence -- search duplicate refund
 ```
 
-No index command starts a run. Repeat an import to reuse its snapshot if the evidence is identical.
+Use `npm run platform:evidence -- index-worker RUN_ID` to read a closed worker rehearsal from `.proofshift/partition-workers/`. Its committed receipts are checked through the existing frontier verifier. Search `worker verified` with that run ID to inspect cited worker evidence. No index command starts a run. Repeat an import to reuse its snapshot if the evidence is identical.
 
 ## Local API
 

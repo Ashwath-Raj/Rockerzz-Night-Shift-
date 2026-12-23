@@ -47,6 +47,12 @@ test('Stripe SDK verifies raw sandbox webhooks and the ledger deduplicates event
   assert.deepEqual(await (await send(payload)).json(),{accepted:true,duplicate:true,id:event.id})
   assert.equal((await send(JSON.stringify({...event,type:'refund.created'}))).status,503)
   assert.equal(ledger.counts().events,1)
+  const linkedPlan={...plan,approved:[plan.approved[1]]}
+  const reconciled=ledger.save(linkedPlan,{charge,currency:'usd',capture:500,disputed:false,
+    refunds:[{refund:plan.approved[1].refund,cents:100,state:'succeeded',currency:'usd'}]})
+  assert.equal(reconciled.oracle.status,'passed')
+  assert.equal(reconciled.status,'held')
+  assert.equal(reconciled.issues[0].reason,'webhook-refund-missing-from-snapshot')
   assert.throws(()=>stripeSandbox('sk_live_0000000000000000'),/sandbox key/)
 })
 

@@ -41,6 +41,6 @@ npm run payments:sandbox -- reconcile PATH_TO_PRIVATE_PLAN
 npm run payments:sandbox -- status
 ```
 
-Review the result digest, status and oracle reasons. The local ledger stores deduplicated webhook observations and content-addressed snapshot results. Webhook observations record delivery. The read-side reconciliation checks the capture and refund totals against a separate approval plan and ProofShift's existing oracle. A disputed, failed, canceled, missing or unexpected refund holds the reconciliation. The implementation checks a bounded snapshot of up to 100 refunds and holds when the provider indicates additional pages.
+Review the result digest, status and oracle reasons. The local ledger stores deduplicated webhook observations and content-addressed snapshot results. Webhook observations record delivery. A known webhook refund missing from the provider snapshot holds the result. The read-side reconciliation checks the capture and refund totals against a separate approval plan and ProofShift's existing oracle. A disputed, failed, canceled, missing or unexpected refund holds the reconciliation. The implementation checks a bounded snapshot of up to 100 refunds and holds when the provider indicates additional pages.
 
 No authorized Stripe sandbox account or key was available for live verification in this implementation pass. Production routing, payment initiation and provider-side cancellation remain outside this local workflow.

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { reader } from '../files.mjs'
 import { graphFor } from '../evidence-graph.mjs'
 import { readRun } from '../projection.mjs'
+import { audit, initial } from '../frontier.mjs'
 import { git } from '../release.mjs'
 import { published, reconcileLog } from '../../scripts/evidence.mjs'
 
@@ -65,4 +66,34 @@ export function loadPublishedEvidence(root) {
     edges.push({from:id,to:campaign,relation:'records'})
   }
   return {run:id,revision,scope:'reconciled public extract',observedAt:new Date(result.at).toISOString(),nodes,edges}
+}
+
+export function loadWorkerEvidence(root,id) {
+  assert.match(id,/^smoke-[A-Za-z0-9]{6}$/)
+  const archive=reader(join(root,'.proofshift','partition-workers',id))
+  const {source:revision,release,lanes}=archive.read('start.json')
+  assert.match(revision,/^[a-f0-9]{40}$/)
+  assert.match(release,/^[a-f0-9]{64}$/)
+  assert.ok([2,3,4].includes(lanes),'Unexpected worker trial width')
+  assert.match(git('-C',root,'rev-parse',revision+'^{tree}'),/^[a-f0-9]{40}$/)
+  const summary=audit(archive,{id,release,width:lanes},initial('boundary'),'boundary')
+  assert.deepEqual(archive.read('result.json'),{id,source:revision,release,lanes,...summary})
+  const events=archive.events()
+  const lastCommit=events.findLast(event=>event.event==='partition.committed')
+  const observedAt=new Date(lastCommit.at).toISOString()
+  const nodes=[
+    {id,revision,type:'run',text:summary.histories+' simulated refund histories across '+summary.count+' verified worker partitions',
+      reference:'result.json'},
+    {id:revision,revision,type:'revision',text:'Pinned local worker rehearsal revision',reference:'start.json'},
+  ]
+  const edges=[{from:id,to:revision,relation:'pinned-to'}]
+  for (const [i,event] of events.entries()) {
+    if (!['worker.assigned','worker.lost','worker.verified','partition.committed'].includes(event.event)) continue
+    assert.ok(Number.isSafeInteger(event.part) && event.part>=0 && event.part<summary.count)
+    const key='event-'+(i+1)
+    nodes.push({id:key,revision,type:'event',
+      text:event.event.replaceAll('.',' ')+' for partition '+event.part,reference:'events.jsonl#L'+(i+1)})
+    edges.push({from:id,to:key,relation:'records'})
+  }
+  return {run:id,revision,scope:'verified worker rehearsal',observedAt,nodes,edges}
 }

@@ -49,9 +49,9 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The **Moth report** opens o
 
 In another terminal in the same checkout, run `npm run demo:refunds` for the terminal replay or `npm run record` to rehearse checkpoint recovery with the archived Tirion edits. At the checkpoint, press **Ctrl+C** and run the resume command it prints.
 
-## Search saved investigations
+## Platform handoff
 
-Use the local Moth evidence search to find refunds, repairs and campaign outcomes across indexed runs. Results carry the original revision and source citation. Start with the published qualification, then import a verified local run when your team has one. [Set up evidence search](docs/DEPLOYMENT_GUIDE.md) · [Implementation status](docs/FEATURE_IMPLEMENTATION_TRACEABILITY.md)
+The [team handoff](docs/PLATFORM_HANDOFF.md) covers local review, rollback, worker recovery and the Stripe sandbox adapter. Use the local Moth evidence search to find refunds, repairs and campaign outcomes across indexed runs. Results carry the original revision and source citation. Start with the published qualification, then import a verified local run when your team has one. [Set up evidence search](docs/DEPLOYMENT_GUIDE.md) · [Implementation status](docs/FEATURE_IMPLEMENTATION_TRACEABILITY.md)
 
 ## Run a fresh repair
 

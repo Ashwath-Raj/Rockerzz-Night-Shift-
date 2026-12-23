@@ -16,6 +16,8 @@ Run these commands in Ubuntu for live repair or qualification. Open the file loc
 | `GITHUB_TOKEN` | GitHub reads | Optional. Public reads work subject to access and quotas. |
 | `TIRION_BIN` | Repairs and release checks | Defaults to `.proofshift/bin/tirion`. The team qualification helpers verify the pinned binary. |
 | `PROOFSHIFT_PLATFORM_TOKEN` | Optional local evidence search | Dedicated loopback operator token loaded by `npm run platform:preview`. [Setup](DEPLOYMENT_GUIDE.md) |
+| `STRIPE_SANDBOX_KEY` | Optional Stripe reconciliation | Sandbox-only read credential. [Setup](STRIPE_SANDBOX.md) |
+| `STRIPE_SANDBOX_WEBHOOK_SECRET` | Optional local Stripe listener | The sandbox endpoint's signing secret. [Setup](STRIPE_SANDBOX.md) |
 | `PROOFSHIFT_AC_PATH` | Local qualification | Native AC sensor or the live Windows or Lima bridge. `bash scripts/team.sh power` fills the value if missing and checks its readings. |
 | `GIT_BIN` | Release and review | Defaults to `/usr/bin/git`. |
 | `CHROME_BIN` | Browser tests | Optional shell override for Playwright's installed Chromium. |

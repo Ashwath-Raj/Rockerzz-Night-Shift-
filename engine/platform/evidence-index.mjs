@@ -5,10 +5,10 @@ import { DatabaseSync } from 'node:sqlite'
 import { directory } from '../files.mjs'
 import { fingerprint } from '../identity.mjs'
 
-const runId=/^(?:qualification|repair)-[a-zA-Z0-9]{6}$/
+const runId=/^(?:qualification|repair|smoke)-[a-zA-Z0-9]{6}$/
 const sha=/^[a-f0-9]{40}$/
 const nodeId=/^[a-zA-Z0-9-]{1,80}$/
-const scopes=new Set(['verified local run','reconciled public extract'])
+const scopes=new Set(['verified local run','reconciled public extract','verified worker rehearsal'])
 const terms = text => [...new Set(text.toLowerCase().match(/[a-z0-9-]+/g) ?? [])]
 const ddl = `
   CREATE TABLE IF NOT EXISTS evidence_snapshots (
