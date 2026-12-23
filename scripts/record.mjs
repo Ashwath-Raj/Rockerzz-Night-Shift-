@@ -10,7 +10,7 @@ import { verify } from '../engine/verification.mjs'
 import { approvals, replay } from '../engine/simulator.mjs'
 import { expectedBatch, runBatch } from '../engine/campaign.mjs'
 import { directory, reader } from '../engine/files.mjs'
-import { fingerprint } from '../engine/identity.mjs'
+import { checkpointLabel, fingerprint } from '../engine/identity.mjs'
 import { store } from '../engine/store.mjs'
 import { runTeam, validateCheckpoint } from '../engine/team.mjs'
 import { digest } from '../sponsors/tirion.mjs'
@@ -32,7 +32,7 @@ function receipts() {
     const completion = events.find(e=>e.event==='tirion.completed' &&
       e.filename===edit.filename && e.attempt===edit.attempt)
     assert.ok(completion?.exit===0 && completion.tools.successes>0)
-    console.log('  Tirion archive ·',edit.filename,completion.session,edit.hash.slice(0,12))
+    console.log('  Tirion archive ·',edit.filename,'· edit',edit.hash.slice(0,12))
   }
   return hashes
 }
@@ -57,7 +57,7 @@ async function boundary(state,input,resume) {
     const saved = state.read(checkpoint)
     assert.deepEqual(saved.nextNodeIds,['boundary'])
     state.log('record.interruptible',{digest:fingerprint(saved)})
-    console.log('\nOmega saved',saved.id,'\nNext step · boundary checks')
+    console.log('\nOmega saved checkpoint',checkpointLabel(saved),'\nNext step · boundary checks')
     console.log('Press Ctrl+C now to stop the program. Then run')
     console.log('npm run record -- resume '+input.run)
     // Hold at the cut point so even a fast computer can be stopped on camera.
@@ -83,7 +83,7 @@ function interrupted(state,input,sequence) {
   assert.throws(()=>process.kill(cut.pid,0),{code:'ESRCH'},'Stop the original process first')
   // Exactly one restart per recording. Keep a failed take for inspection.
   writeFileSync(state.path('resume.intent'),saved.id,{flag:'wx',flush:true})
-  console.log('Restoring',saved.id,'· same two edits · next step boundary')
+  console.log('Restoring checkpoint',checkpointLabel(saved),'· same two edits · next step boundary')
   return saved
 }
 

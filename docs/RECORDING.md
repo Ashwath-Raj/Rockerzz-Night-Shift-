@@ -22,9 +22,9 @@ In a second terminal, in the same directory, run
 npm run record
 ```
 
-1. Film the before and after totals, 800 and 500 cents. The two Tirion session IDs are archived. Omega runs the current verifier on the checked-in files.
+1. Film the before and after totals, 800 and 500 cents. The two edit hashes refer to archived Tirion work. Omega runs the current verifier on the checked-in files.
 2. When the program prints the checkpoint and resume command, press **Ctrl+C** within 90 seconds. Show the terminal prompt returning. On Windows, confirm termination if the shell asks.
-3. Copy the exact printed command, including its `take-` ID. The second process must show the same checkpoint, a new PID, 107,328 newly checked histories and one completed refund step. Read the result in `.proofshift/recordings/<take-id>/result.json`.
+3. Copy the exact printed command, including its `take-` ID. The second process must show the same checkpoint fingerprint, a new PID, 107,328 newly checked histories and one completed refund step. Read the result in `.proofshift/recordings/<take-id>/result.json`.
 
 A take uses a tool-only Omega workflow. It makes no inference requests and earns no qualification credit. Use a new take for a retake. A changed checkpoint, live original process or second restart will be refused.
 
@@ -55,7 +55,7 @@ npm run cloud -- record
 ```
 
 - Show **cartographer**, **investigator**, the duplicate and the two **Tirion wrote** lines. Omega chooses the fault and proposes an identity. Tirion edits the key and writes the regression case in isolated temporary workspaces.
-- When **Omega saved** appears, film the checkpoint ID and **next step verify**. Press **Ctrl+C** within 90 seconds to stop the entire foreground program. Wait for the shell prompt.
+- When **Omega saved** appears, film the checkpoint fingerprint and **next step verify**. Press **Ctrl+C** within 90 seconds to stop the entire foreground program. Wait for the shell prompt.
 - Run the exact printed `npm run cloud -- resume repair-XXXXXX` command with your ID. Do not change any files, tools or branches between processes. Show the matching checkpoint, verification counts and recovery message. No fresh inference is needed at this checkpoint.
 - Run `unset GEMINI_API_KEY`. Open **Local run evidence**, select your repair and show its two files, verification and pending candidate gate. The main gate covers main. The repair remains private for review. Keep the same clone and `.proofshift/repairs/<repair-id>/` for investigation.
 
@@ -81,4 +81,4 @@ For a normal uninterrupted repair use `npm run cloud -- start`. The optional `np
 | 115–150 s | Moth report, one log line, `npm run evidence` | “In a separate six-hour run, Omega checked 493 million simulated histories on 63d0407. That run checked an existing repair.” |
 | 150–175 s | [Main gate](https://sonarcloud.io/dashboard?id=Ashwath-Raj_Rockerzz-Night-Shift&branch=main) and the private candidate verdict | “Main passed its gate. Any new edit still needs its own analysis and a human review.” |
 
-Use only claims visible in your actual take. Trim waiting time transparently. Leave the interruption, command, ID and restart together in one continuous shot. This is a program stop, not a laptop power cut.
+Use only claims visible in your actual take. Trim waiting time transparently. Leave the interruption, command, ID and restart together in one continuous shot. This is a program stop. The laptop stays powered.

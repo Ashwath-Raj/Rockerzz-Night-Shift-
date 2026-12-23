@@ -52,7 +52,10 @@ test('stop the entire recording, reject changed state and resume once in a new p
   writeFileSync(file,original)
   const second = restart(id)
   assert.equal(second.status,0,second.stdout+second.stderr)
-  assert.ok(second.stdout.includes(checkpoint.id))
+  const label = text.match(/saved checkpoint ([a-f0-9]{16})/)?.[1]
+  assert.ok(label && second.stdout.includes('Restoring checkpoint '+label))
+  assert.ok(!(text+second.stdout).includes(checkpoint.id))
+  assert.equal(JSON.parse(readFileSync(join(root,'result.json'),'utf8')).restored,checkpoint.id)
   assert.match(second.stdout,/107,328 new histories/)
   assert.doesNotMatch(second.stdout,/refund.checked|agent.request|tirion.started/)
   assert.notEqual(restart(id).status,0)

@@ -1,3 +1,4 @@
+import { checkpointLabel } from './identity.mjs'
 import { apiKey, hosted } from '../sponsors/hosted.mjs'
 import { safeErrors } from './redact.mjs'
 import { writeFileSync, readFileSync, renameSync } from 'node:fs'
@@ -129,7 +130,7 @@ export function steps(state, drill, cloud = false) {
         }
         state.log('verification.started',{hashes:JSON.parse(hashes)})
         if (drill==='record') {
-          console.log('Omega saved',state.read('checkpoint.json').id,'· next step verify')
+          console.log('Omega saved checkpoint',checkpointLabel(state.read('checkpoint.json')),'· next step verify')
           console.log('Press Ctrl+C to interrupt the entire repair, then run')
           console.log('npm run cloud -- resume '+basename(state.dir))
           await new Promise(resolve=>setTimeout(resolve,90000))
@@ -244,7 +245,7 @@ if (import.meta.main && process.send) {
       console.log('Private repair workspace',run)
       if (cloud && resumed && state.has('checkpoint.json')) {
         const saved=state.read('checkpoint.json')
-        console.log('Restoring',saved.id,'· next step',saved.nextNodeIds.join(', '))
+        console.log('Restoring checkpoint',checkpointLabel(saved))
       }
       if(command==='drill') {
         await launch(dir,true,fd,cloud)
