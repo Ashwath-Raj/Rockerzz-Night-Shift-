@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { canonical, fingerprint } from '../identity.mjs'
 import { checkedSignature, configuration, digest, exact, identifier, keyId, validateDecision } from './contracts.mjs'
 
-import { compare, family, protocol } from './evaluate.mjs'
+import { compare, evaluatorIdentity, family, protocol, rollbackProtocol } from './evaluate.mjs'
 
 const schema = `
   CREATE TABLE IF NOT EXISTS controls (id INTEGER PRIMARY KEY CHECK(id=1),
@@ -105,14 +105,35 @@ export class EvolutionStore {
       .all().reverse().map(row=>({id:row.id,event:row.event,...JSON.parse(row.body)}))
   }
 
+  evaluateRollback({proposal,target,source},holdout) {
+    const {head,repository,environment}=this.#controls()
+    const prior=this.#release(target)
+    const payload={schema:1,proposal,family,repository,environment,parent:head,source,
+      config:prior.body.config,holdout:fingerprint(holdout),evaluator:evaluatorIdentity(),
+      protocol:rollbackProtocol,rollback:target}
+    return this.evaluate(payload,holdout)
+  }
+
+  #rollbackTarget(payload,head) {
+    const historical=this.#release(payload.rollback)
+    const current=this.#release(head)
+    assert.ok(historical.version!==null && historical.version<current.version,'Rollback requires a prior activated release')
+    assert.deepEqual([historical.body.repository,historical.body.environment,historical.body.source],
+      [payload.repository,payload.environment,payload.source],'Rollback target scope does not match')
+    assert.deepEqual(historical.body.config,payload.config,'Rollback configuration differs from its target')
+    assert.notDeepEqual(current.body.config,payload.config,'Rollback would keep the active configuration')
+  }
+
   // Claim before execution. Three distinct payloads share each family budget.
   reserve(payload) {
-    exact(payload, ['schema','proposal','family','repository','environment','parent','source','config','holdout','protocol','evaluator'])
+    const rollback=payload.protocol===rollbackProtocol
+    const fields=['schema','proposal','family','repository','environment','parent','source','config','holdout','protocol','evaluator']
+    exact(payload,rollback?[...fields,'rollback']:fields)
     for (const field of ['proposal','family','protocol']) assert.match(payload[field], identifier)
     for (const field of ['parent','holdout','evaluator']) assert.match(payload[field], digest)
     assert.equal(payload.schema, 1)
     assert.equal(payload.family, family)
-    assert.equal(payload.protocol, protocol)
+    assert.ok(rollback || payload.protocol===protocol,'Unknown evaluation protocol')
     configuration(payload.config)
     const id = fingerprint(payload)
     return this.#transaction(() => {
@@ -121,6 +142,7 @@ export class EvolutionStore {
       assert.equal(paused, 0, 'Local operations paused')
       assert.deepEqual([payload.parent,payload.repository,payload.environment], [head,repository,environment])
       assert.equal(payload.source, this.#release(head).body.source, 'Configuration proposals must reuse the active source')
+      if (rollback) this.#rollbackTarget(payload,head)
       const prior = this.#get('SELECT state FROM evaluations WHERE digest=?', id)
       if (prior) return {id,state:prior.state}
       const {n} = this.#get('SELECT count(*) AS n FROM evaluations WHERE family=? AND holdout=?', payload.family, payload.holdout)
@@ -232,12 +254,12 @@ export class EvolutionStore {
       WHERE q.id>? ORDER BY q.id LIMIT 100
     `).all(after)
     return rows.map(({enabled,version,envelope,...request})=>{
-      const {body:{parent,source,evaluation}}=this.#release(request.candidate)
+      const {body:{parent,source,evaluation,rollback}}=this.#release(request.candidate)
       const decision=envelope?JSON.parse(envelope).payload:null
       const now=this.#now()
       const eligible=version===null && !paused && enabled===1 && generation===request.generation &&
         head===parent && now<request.expires_at
-      return {...request,source,parent,evaluation,decision,
+      return {...request,source,parent,evaluation,rollback:rollback??null,decision,
         state:version!==null?'activated':(decision?.outcome??'pending'),
         canAdmit:eligible && decision?.outcome==='approve' && now<decision.expiresAt,
         canDecide:eligible && !['revise','reject'].includes(decision?.outcome)}
@@ -253,6 +275,7 @@ export class EvolutionStore {
     const common={id,reviewer,repository,environment,candidate,parent:body.parent,evaluation:body.evaluation,
       outcome,issuedAt,expiresAt:issuedAt+900000,generation}
     if (!request) {
+      assert.ok(!body.rollback,'Rollback requires an assigned review request')
       assert.equal(rationale,undefined,'Open a review request before attaching rationale')
       return validateDecision({type:'proofshift.local.decision.v1',...common},issuedAt)
     }
@@ -289,7 +312,11 @@ export class EvolutionStore {
         [request.id,request.reviewer,request.generation,body.source],'Review assignment or source changed')
       assert.ok(payload.issuedAt>=request.opened_at && payload.expiresAt<=request.expires_at && now<request.expires_at,
         'Review request expired or outside its validity window')
-    } else assert.equal(payload.type,'proofshift.local.decision.v1','Review request is missing')
+    } else {
+      assert.ok(!body.rollback,'Rollback requires an assigned review request')
+      assert.equal(payload.type,'proofshift.local.decision.v1','Review request is missing')
+    }
+    if (body.rollback) this.#rollbackTarget(body,head)
     return payload
   }
 

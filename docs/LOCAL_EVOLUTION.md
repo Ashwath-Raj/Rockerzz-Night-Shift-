@@ -69,3 +69,17 @@ npm run evolution -- admit shift-reviewed decision-one
 ```
 
 The signed receipt binds the assigned reviewer, review request, exact source, candidate, evaluation, authorization generation, outcome and rationale. The assignment expires after one day. An approval can be admitted for 15 minutes or until the request expires, whichever comes first. Rejection or a revision request blocks activation of that candidate. Evaluate a new proposal for reconsideration. The queue retains the latest outcome and `npm run evolution -- audit` shows recorded transitions. Existing unqueued local rehearsals still use the original command flow. The local OS account remains the administrator and there is no shared sign-in service.
+
+## Restore a prior local release
+
+Use the digest of a previously activated release in the same store. `npm run evolution -- status` shows the current digest, and `npm run evolution -- audit` shows recent admissions. A rollback is a new candidate on the current parent with the older configuration. It uses the pinned source revision and holdout, counts against the same evaluation budget, and must pass every protected case within the same per-case limit. Its comparison can show higher search cost than the current release. The stored result preserves both sets of counts.
+
+```bash
+npm run evolution -- evaluate-rollback restore-one HISTORICAL_DIGEST .proofshift/evolution-input/holdout.json
+npm run evolution -- review-request restore-review ROLLBACK_CANDIDATE maintainer
+npm run evolution -- decide ROLLBACK_CANDIDATE approve maintainer restore-decision \
+  .proofshift/evolution-input/reviewer.pem .proofshift/evolution-input/rationale.txt
+npm run evolution -- admit shift-restored restore-decision
+```
+
+Replace `ROLLBACK_CANDIDATE` with the digest printed by the first command. Review the paired results before approving. A successful admission creates a higher release version and preserves the configuration pinned to older shifts. `npm run evolution -- pause` can suspend admissions and resumed work while an incident is being investigated.

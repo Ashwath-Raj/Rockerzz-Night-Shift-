@@ -192,3 +192,36 @@ test('queued revision request and revoked or expired approval prevent admission'
   assert.equal(store.reviewQueue()[2].canAdmit,false)
   assert.throws(()=>store.admit('revoked','three'),/Stale/)
 })
+
+test('rollback needs paired evidence and signed review and activates a new version',t=>{
+  const {store,parent,holdout,evaluate,decision,open,keys}=fixture(t)
+  const initial=store.admit('old')
+  const forward=evaluate('forward')
+  store.decide(decision(forward.candidate,'forward-decision'))
+  store.admit('forward-shift','forward-decision')
+
+  const args={proposal:'restore',target:parent,source:forward.body.source}
+  assert.throws(()=>store.evaluateRollback({...args,target:forward.candidate},holdout),/prior activated/)
+  assert.throws(()=>store.evaluateRollback({...args,source:'b'.repeat(40)},holdout),/reuse the active source/)
+  const invalid={...holdout,cases:[{family:'bad',left:0,right:250}]}
+  assert.throws(()=>store.evaluateRollback(args,invalid),/Holdout is not pinned/)
+  const rollback=store.evaluateRollback(args,holdout)
+  assert.equal(rollback.status,'passed')
+  assert.equal(rollback.body.rollback,parent)
+  assert.equal(rollback.body.parent,forward.candidate)
+  assert.ok(rollback.cases.every(row=>row.candidate.passed))
+  assert.throws(()=>decision(rollback.candidate),/requires an assigned review/)
+  store.requestReview({id:'restore-review',candidate:rollback.candidate,reviewer:'developer'})
+  const payload=store.decisionInput({candidate:rollback.candidate,reviewer:'developer',outcome:'approve',id:'rollback',
+    rationale:'Restore the exact prior configuration after paired verification.'})
+  store.decide(signed(payload,keys.privateKey))
+  assert.equal(store.status().head,forward.candidate)
+  const reopened=open()
+  const restored=reopened.admit('restored','rollback')
+  assert.equal(restored.release,rollback.candidate)
+  assert.equal(restored.version,2)
+  assert.equal(reopened.resume('restored').config.priority,'same')
+  assert.equal(reopened.resume('forward-shift').config.priority,'lost')
+  assert.equal(reopened.resume('old').release,initial.release)
+  assert.deepEqual(store.admit('restored','rollback'),restored)
+})
