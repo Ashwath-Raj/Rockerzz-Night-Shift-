@@ -71,7 +71,7 @@ function ReadRuntime<T>({ route, children }: { route: string; children: (data: T
     <>
       <form className="panel evidence-search-form" onSubmit={submit}>
         <label>Local evidence token<input name="access" type="password" autoComplete="off" maxLength={128} required /></label>
-        <button className="btn" disabled={pending}>{result ? 'Refresh saved records' : 'Open saved records'}</button>
+        <button type="submit" className="btn" disabled={pending}>{result ? 'Refresh saved records' : 'Open saved records'}</button>
       </form>
       {pending && <p role="status">Loading local records…</p>}
       {error && <p role="alert">{error}</p>}
@@ -101,7 +101,7 @@ function WriteRuntime({ route, label, payload, onResult }: {
   }
   return <form className="evidence-search-form" onSubmit={submit}>
     <label>Local control token<input name="control" type="password" autoComplete="off" maxLength={128} required /></label>
-    <button className="btn" disabled={pending}>{label}</button>
+    <button type="submit" className="btn" disabled={pending}>{label}</button>
     {status && <p role="status">{status}</p>}{error && <p role="alert">{error}</p>}
   </form>
 }
@@ -169,7 +169,7 @@ function ReleaseActions({ data, refresh }: { data: ReleaseData; refresh: () => v
           </select></label>
         </>}
         <label>Local control token<input name="control" type="password" autoComplete="off" maxLength={128} required /></label>
-        <button className="btn" disabled={pending}>Apply operation</button>
+        <button type="submit" className="btn" disabled={pending}>Apply operation</button>
       </form>
       {status && <p role="status">{status}</p>}{error && <p role="alert">{error}</p>}
     </section>
@@ -262,7 +262,7 @@ export function Workers() {
   }, [])
   return <>
     <Title subtitle="Local processes, leases and committed refund partitions."
-      action={<button className="btn" onClick={refresh}>Refresh workers</button>}>Worker history</Title>
+      action={<button type="button" className="btn" onClick={refresh}>Refresh workers</button>}>Worker history</Title>
     {state === 'loading' && !data && <p role="status">Loading worker history…</p>}
     {state === 'error' && <p role="alert">Worker evidence endpoint unavailable.</p>}
     {data?.runs.length === 0 && <Empty>No local worker rehearsals. Run npm run workers -- run 2.</Empty>}

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { execFileSync } from 'node:child_process'
+import { git as gitCommand } from '../engine/release.mjs'
 import { generateKeyPairSync } from 'node:crypto'
 import { EvolutionStore } from '../engine/evolution/control.mjs'
 import { evaluatorIdentity, family, protocol } from '../engine/evolution/evaluate.mjs'
@@ -49,7 +49,7 @@ mkdirSync(broken)
 writeFileSync(broken + '/result.json', '{not json')
 const localToken='local-test-token-for-browser-search'
 const controlToken='different-local-control-test-value'
-const git=(...args)=>execFileSync('git',['-C',sandbox,...args],{encoding:'utf8'}).trim()
+const git=(...args)=>gitCommand('-C',sandbox,...args)
 git('init','-q')
 git('-c','user.name=ProofShift Test','-c','user.email=proofshift-test@example.invalid',
   '-c','commit.gpgsign=false','commit','--allow-empty','-qm','Workbench runtime verification')

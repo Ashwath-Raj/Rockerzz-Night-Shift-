@@ -118,8 +118,8 @@ export function EvidenceSearch() {
                   </details>
                 )}
                 <p className="bar">
-                  <button className="btn" disabled={pending} onClick={() => follow(hit.run, 'failed lost rejected duplicate interrupted', 'failure')}>What failed?</button>
-                  <button className="btn" disabled={pending} onClick={() => follow(hit.run, 'refund replay qualification verified campaign', 'verification')}>What was verified?</button>
+                  <button type="button" className="btn" disabled={pending} onClick={() => follow(hit.run, 'failed lost rejected duplicate interrupted', 'failure')}>What failed?</button>
+                  <button type="button" className="btn" disabled={pending} onClick={() => follow(hit.run, 'refund replay qualification verified campaign', 'verification')}>What was verified?</button>
                 </p>
               </li>
             ))}
