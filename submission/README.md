@@ -1,6 +1,6 @@
 # ProofShift submission packet
 
-Start with [copy-ready submission fields](START_HERE.md). [Watch the public YouTube demo](https://youtu.be/L62LmHWf6cY) · [Download the MP4](ProofShift-submission.mp4) · [Captions](ProofShift-captions.srt) · [Verification](VERIFICATION.md) · [Sponsor feedback drafts](TIRION_AND_OMEGA_FEEDBACK.md)
+Start with [copy-ready submission fields](START_HERE.md). [Watch the public YouTube demo](https://youtu.be/L62LmHWf6cY) · [Download the MP4](ProofShift-submission.mp4) · [Captions](ProofShift-captions.srt) · [Verification](VERIFICATION.md) · [Final Tirion and Omega feedback](TIRION_AND_OMEGA_FEEDBACK.md)
 
 The [published six-hour evidence](qualification-GwFlah/README.md) records a genuine unattended run of the agents over **simulated refunds**. It ran for **6 h 2 min 5 s** on source revision [`63d0407`](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/commit/63d040775896c0d03a11699c0ae8b38454aaa537). The event log and scrubbed terminal transcript are byte-for-byte copies of the already-published archive.
 

@@ -17,6 +17,7 @@ The [submission portal](https://www.wemakedevs.org/hackathons/nightshift/submit)
 | Item | Current state |
 | --- | --- |
 | Demo video | Published on [YouTube](https://youtu.be/L62LmHWf6cY). YouTube Studio confirmed Public visibility. |
-| Tirion feedback | Confirmation unavailable. Draft: Tirion generated both constrained artifacts and their accepted digests survived a full stop. The candidate still needs its own SonarQube analysis. |
-| Omega feedback | Confirmation unavailable. Draft: Omega restored the same recorded checkpoint and completed independent replay without repeating model or Tirion work. Cited recovery evidence helped distinguish the private repair from the historical six-hour qualification. |
+| Tirion feedback | Final answer ready to paste into the required Feedback field. [Tirion answer](TIRION_AND_OMEGA_FEEDBACK.md#tirion) |
+| Omega feedback | Final answer ready to paste into the required Feedback field. [Omega answer](TIRION_AND_OMEGA_FEEDBACK.md#omega) |
+| Team registration | The signed-in Night Shift team panel showed Rockerzzz with two members and a designated leader on 23 December 2026. The submission form has no separate registration confirmation field. [Night Shift team panel](https://www.wemakedevs.org/hackathons/nightshift) |
 | Submission receipt and timestamp | No submission was made by this workflow. |

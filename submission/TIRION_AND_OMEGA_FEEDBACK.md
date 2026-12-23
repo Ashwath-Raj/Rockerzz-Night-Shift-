@@ -1,13 +1,13 @@
-# Feedback drafts
+# Tirion and Omega feedback
 
-These drafts are based on the observed hosted repair. Paste them into the appropriate organizer fields and retain any confirmations.
+Final copy for the two required Feedback fields in the [WeMakeDevs submission form](https://www.wemakedevs.org/hackathons/nightshift/submit).
 
 ## Tirion
 
-Tirion wrote the refund identity function and a separate regression case for distinct partial refunds. Both accepted artifact digests were retained after the full foreground interruption. The repaired worker passed 3,354 schedules and 107,328 additional simulated histories on independent replay. For future use, a compact machine-readable record of the changed file, validation warnings, and exact handoff checkpoint would make interrupted repairs easier to review.
+Tirion wrote the refund identity fix and a separate regression case for distinct partial refunds. Both validated edits survived a full stop, and independent replay passed 3,354 schedules and 107,328 additional simulated histories. A machine-readable handoff showing changed files, validation warnings, and the exact checkpoint would make interrupted repairs easier to review.
 
 ## Omega
 
-Omega ran the Cartographer and Investigator roles, then saved the checkpoint with verification as the next step. Stopping the entire foreground process and resuming the printed command restored the same checkpoint and completed verification without another agent call or Tirion edit. The durable checkpoint was useful. A built-in operator view showing the restored checkpoint, reused steps, and new verification work together would make continuity easier to audit.
+Omega restored the same checkpoint after we stopped the full foreground process. It completed verification without repeating an agent call or Tirion edit. An operator view showing the restored checkpoint, reused steps, and newly completed work together would make recovery easier to audit.
 
-Evidence: `repair-Ygab0g` at main `68518958ca416ab1d01b180530ff242ffecb8f06`, checkpoint `4c3eeefa94e26c17`. See the [cited repair handover](hosted-repair/report.md).
+Both answers refer to hosted repair `repair-Ygab0g` at main `68518958ca416ab1d01b180530ff242ffecb8f06` and checkpoint `4c3eeefa94e26c17`. [Hosted repair evidence](hosted-repair/report.md)

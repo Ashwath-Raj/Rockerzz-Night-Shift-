@@ -2,6 +2,8 @@
 
 Team Rockerzzz · [WeMakeDevs submission form](https://www.wemakedevs.org/hackathons/nightshift/submit) · [Official schedule](https://www.wemakedevs.org/hackathons/nightshift/schedule)
 
+The signed-in Night Shift portal showed **Rockerzzz with two registered team members** on 23 December 2026. The submission form has no separate registration confirmation field. [View the team panel while signed in](https://www.wemakedevs.org/hackathons/nightshift)
+
 ## Nine required answers in form order
 
 ### 1. Project title
