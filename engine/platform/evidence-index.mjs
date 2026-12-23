@@ -5,11 +5,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { directory } from '../files.mjs'
 import { fingerprint } from '../identity.mjs'
 
-const runId=/^(?:qualification|repair|smoke)-[a-zA-Z0-9]{6}$/
-const sha=/^[a-f0-9]{40}$/
-const nodeId=/^[a-zA-Z0-9-]{1,80}$/
-const scopes=new Set(['verified local run','reconciled public extract','verified worker rehearsal'])
-const terms = text => [...new Set(text.toLowerCase().match(/[a-z0-9-]+/g) ?? [])]
+import { filters, handover, nodeId, page, queryTerms, rankWeight, revisionId as sha,
+  runId, scopes, searchText, slicePage, snapshotId } from './graph-options.mjs'
+
 const ddl = `
   CREATE TABLE IF NOT EXISTS evidence_snapshots (
     digest TEXT PRIMARY KEY, run TEXT NOT NULL, revision TEXT NOT NULL,
@@ -80,9 +78,13 @@ function graphIdentity(graph) {
     assert.ok(typeof reference==='string' && reference.length>0 && reference.length<=160)
     return {id,type,text,reference}
   })
+  const edgeIds=new Set()
   const edges=graph.edges.map(({from,to,relation})=>{
     assert.ok(ids.has(from) && ids.has(to),'Unresolved evidence relationship')
     assert.match(relation,nodeId)
+    const key=[from,to,relation].join(':')
+    assert.ok(!edgeIds.has(key),'Duplicate evidence relationship (UNIQUE)')
+    edgeIds.add(key)
     return {from,to,relation}
   })
   return {run:graph.run,revision:graph.revision,scope:graph.scope,observedAt:graph.observedAt,nodes,edges}
@@ -143,8 +145,7 @@ export class EvidenceIndex {
     const node=this.#db.prepare('INSERT INTO evidence_nodes VALUES (?,?,?,?,?,?,?)')
     for (const item of data.nodes) {
       const {id,type,text,reference}=item
-      const weight=['run','revision','ledger','review','verification','gate'].includes(type)?1:0
-      node.run(snapshot,id,type,text,reference,' '+terms([id,type,text,data.run,data.revision].join(' ')).join(' ')+' ',weight)
+      node.run(snapshot,id,type,text,reference,searchText(id,type,text,data.run,data.revision),rankWeight(type))
     }
     const edge=this.#db.prepare('INSERT INTO evidence_edges VALUES (?,?,?,?)')
     for (const item of data.edges) edge.run(snapshot,item.from,item.to,item.relation)
@@ -163,15 +164,68 @@ export class EvidenceIndex {
     return {id,graph}
   }
 
-  search(query,{revision,run,kind,worker}={}) {
-    assert.ok(typeof query==='string' && query.length<=240,'Use a query of at most 240 characters')
-    const tokens=terms(query)
-    assert.ok(tokens.length>=1 && tokens.length<=12,'Use between one and twelve distinct search terms')
-    if (revision!==undefined) assert.match(revision,sha)
-    if (run!==undefined) assert.match(run,runId)
-    if (kind!==undefined) assert.match(kind,nodeId)
-    if (worker!==undefined) assert.match(worker,/^[1-9][0-9]{0,9}$/)
-    const workerToken=worker?' worker-'+worker+' ':null
+  metadata(snapshot) {
+    assert.match(snapshot,snapshotId)
+    const row=this.#db.prepare(`SELECT digest AS snapshot,run,revision,scope,observed_at AS observedAt
+      FROM evidence_snapshots WHERE digest=?`).get(snapshot)
+    return row?{...row}:null
+  }
+
+  findNode(snapshot,id) {
+    assert.match(id,nodeId)
+    const metadata=this.metadata(snapshot)
+    if (!metadata) return null
+    const node=this.#db.prepare('SELECT id,kind,display AS text,citation FROM evidence_nodes WHERE snapshot=? AND id=?').get(snapshot,id)
+    return node?{...metadata,...node}:null
+  }
+
+  neighbors(snapshot,id,{relation,...paging}={}) {
+    if (relation!==undefined) assert.match(relation,nodeId)
+    const p=page(paging)
+    const anchor=this.findNode(snapshot,id)
+    if (!anchor) return null
+    const rows=this.#db.prepare(`
+      SELECT n.id,n.kind,n.display AS text,n.citation,e.relation
+      FROM evidence_nodes n JOIN (
+        SELECT target AS id,relation FROM evidence_edges WHERE snapshot=? AND source=?
+        UNION
+        SELECT source AS id,relation FROM evidence_edges WHERE snapshot=? AND target=?
+      ) e ON e.id=n.id
+      WHERE n.snapshot=? AND n.id<>? AND (? IS NULL OR e.relation=?)
+      ORDER BY n.weight DESC,n.id,e.relation LIMIT ? OFFSET ?
+    `).all(snapshot,id,snapshot,id,snapshot,id,relation??null,relation??null,p.limit+1,p.offset)
+    const {kind:_kind,id:_id,text:_text,citation:_citation,...metadata}=anchor
+    return slicePage(rows.map(row=>({...metadata,...row})),p)
+  }
+
+  cross(snapshot,id,{scope,relation='shared-revision',...paging}={}) {
+    const p=page(paging)
+    filters({scope})
+    const anchor=this.findNode(snapshot,id)
+    if (!anchor) return null
+    assert.ok(['shared-revision','shared-failure-family','revision-lineage'].includes(relation),'Invalid provenance relationship')
+    if (relation==='revision-lineage') return {items:[],nextOffset:null}
+    const rows=this.#db.prepare(`
+      SELECT s.digest AS snapshot,s.run,s.revision,s.scope,s.observed_at AS observedAt,
+             n.id,n.kind,n.display AS text,n.citation
+      FROM evidence_heads h JOIN evidence_snapshots s ON s.digest=h.digest
+      JOIN evidence_nodes n ON n.snapshot=s.digest
+      WHERE s.run<>? AND (? IS NULL OR s.scope=?)
+        AND ((?='shared-revision' AND s.revision=? AND n.kind='run')
+          OR (?='shared-failure-family' AND EXISTS(
+            SELECT 1 FROM evidence_nodes f WHERE f.snapshot=? AND (
+              (f.kind='failure-family' AND n.kind='failure-family' AND f.id=n.id)
+              OR (f.kind='failure' AND n.kind='failure'
+                AND f.display LIKE 'worker lost for partition %' AND n.display LIKE 'worker lost for partition %')))))
+      ORDER BY s.observed_at DESC,s.run,s.scope,n.id LIMIT ? OFFSET ?
+    `).all(anchor.run,scope??null,scope??null,relation,anchor.revision,relation,snapshot,p.limit+1,p.offset)
+    return slicePage(rows.map(row=>({...row,relation})),p)
+  }
+
+  search(query,options={}) {
+    const tokens=queryTerms(query)
+    const {revision,run,kind,workerToken,scope}=filters(options)
+    const p=page(options)
     const matches=this.#db.prepare(`
       WITH inputs AS (SELECT value AS token FROM json_each(?)), ranked AS (
         SELECT s.run,s.revision,s.scope,s.digest AS snapshot,s.observed_at AS observedAt,
@@ -181,10 +235,11 @@ export class EvidenceIndex {
         JOIN evidence_nodes n ON n.snapshot=s.digest
         WHERE (? IS NULL OR s.revision=?) AND (? IS NULL OR s.run=?)
           AND (? IS NULL OR n.kind=?) AND (? IS NULL OR instr(n.search_text,?)>0)
+          AND (? IS NULL OR s.scope=?)
       )
       SELECT * FROM ranked WHERE score>0
-      ORDER BY score DESC,weight DESC,observedAt DESC,run,scope,id LIMIT 20
-    `).all(JSON.stringify(tokens.map(token=>' '+token+' ')),revision??null,revision??null,run??null,run??null,kind??null,kind??null,workerToken,workerToken)
+      ORDER BY score DESC,weight DESC,observedAt DESC,run,scope,id LIMIT ? OFFSET ?
+    `).all(JSON.stringify(tokens),revision,revision,run,run,kind,kind,workerToken,workerToken,scope,scope,p.limit+1,p.offset)
     const connections=this.#db.prepare(`
       SELECT n.id,n.kind,n.display AS text,n.citation,min(neighbors.relation) AS relation
       FROM evidence_nodes n JOIN (
@@ -216,12 +271,11 @@ export class EvidenceIndex {
       JOIN evidence_snapshots s ON h.digest=s.digest
       WHERE s.revision=? AND s.run<>? ORDER BY s.run,s.scope LIMIT 5
     `)
-    const resolved=matches.map(row=>({
+    const {items,nextOffset}=slicePage(matches,p)
+    const resolved=items.map(row=>({
       ...row,related:related(row),
       sameRevision:sameRevision.all(row.revision,row.run),
     }))
-    const cited=resolved.slice(0,5).map(({id,text,citation,revision,run,scope,observedAt})=>
-      ({id,text,citation,revision,run,scope,observedAt}))
-    return {matches:resolved,handover:{status:cited.length?'cited-records':'no-evidence',records:cited}}
+    return {matches:resolved,handover:handover(resolved),nextOffset}
   }
 }

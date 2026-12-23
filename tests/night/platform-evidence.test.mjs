@@ -122,13 +122,22 @@ test('evidence type filters, cited handover and Neo4j boundary preserve exact gr
     let transactions=0
     const session={async executeWrite(work) {
       transactions++
-      await work({run:async(cypher,params)=>calls.push({cypher,params})})
+      await work({run:async(cypher,params)=>{
+        calls.push({cypher,params})
+        let values=[]
+        if (cypher.includes('RETURN s.id AS snapshot')) values=[{snapshot:params.id,run:archive.run,revision:archive.revision,
+          scope:archive.scope,observedAt:archive.observedAt}]
+        if (cypher.includes('ORDER BY id LIMIT')) values=archive.nodes.map(({id,type,text,reference})=>
+          ({snapshot:params.id,id,type,text,reference}))
+        if (cypher.includes('ORDER BY from,to,relation')) values=archive.edges.map(edge=>({...edge,snapshot:params.id}))
+        return {records:values.map(value=>({toObject:()=>value}))}
+      }})
     }}
     const mirrored=await mirrorSnapshot(index,saved.snapshot,session)
     assert.deepEqual(mirrored,{id:saved.snapshot,run:archive.run,revision:archive.revision,
       nodes:archive.nodes.length,edges:archive.edges.length})
     assert.equal(transactions,1)
-    assert.equal(calls.length,3)
+    assert.equal(calls.length,5)
     assert.equal(calls[1].params.nodes.find(item=>item.id==='qualification-result').reference,'result.json')
     assert.equal(calls[2].params.edges[0].relation,'pinned-to')
   } finally { index.close() }
