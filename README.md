@@ -6,7 +6,7 @@
 
 ### Find double refunds overnight. Wake up to a tested fix.
 
-**A night shift for your payments code.** Two Omega agents hunt for refunds that get paid twice, Tirion writes the fix and its test,<br>and SonarQube checks the code before a person approves the merge.
+**A night shift for your payments code.** Two Omega agents hunt for refunds that get paid twice, Tirion writes the fix and its test, and SonarQube checks the code before a person approves the merge.
 
 <br>
 
@@ -23,8 +23,8 @@
 
 <br>
 
-> A shop refunds you $3. The payment goes through, but the confirmation gets lost.
-> So the system tries again, and you get paid twice.
+> A shop refunds you $3. The payment goes through, but the confirmation gets lost.\
+> So the system tries again, and you get paid twice.\
 > Once is funny. Thousands of times is real money.
 
 ProofShift hunts for that bug while your team sleeps. It replays refunds with lost confirmations, retries and mixed-up orders, and checks every payment against what was approved. When a refund is paid twice, it saves the exact steps, gets a fix written and tested, and leaves a report for the morning.
@@ -41,11 +41,13 @@ Two refunds are approved for one order: **$3.00** and **$2.00**.
 - The original payment was $10.00, so a simple "never refund more than was paid" check **misses it**.
 
 ```mermaid
+%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#187560, #c25526'}}}}%%
 xychart-beta
     title "Dollars refunded for the same order"
     x-axis ["Approved", "Paid with the bug", "Paid after the fix"]
     y-axis "Dollars" 0 --> 10
-    bar [5, 8, 5]
+    bar [5, 0, 5]
+    bar [0, 8, 0]
 ```
 
 The fix is one idea: **same order + same approval = same refund**, however many times it's retried.
@@ -136,17 +138,25 @@ It fits any team whose refunds, payouts or credits can be **retried after a time
 ## How it works
 
 ```mermaid
-flowchart LR
-    G{{"SonarQube<br/>is main healthy?"}} -->|"yes"| C["🧭 Cartographer<br/>picks what to test first"]
-    G -->|"no"| X["Stop before<br/>any agent starts"]
-    C --> R["Replay refunds<br/>until one is paid twice"]
-    R --> I["🔎 Investigator<br/>works out why"]
-    I --> T["🛠️ Tirion<br/>writes the fix and its test"]
-    T --> K[("Omega checkpoint")]
-    K --> V["Independent check<br/>thousands of retry orders"]
-    V --> M["🦋 Moth<br/>morning report"]
-    M --> S{{"SonarQube<br/>checks the new code"}}
-    S --> P(["🙋 A person approves"])
+flowchart TB
+    subgraph FIND["🌙 Find the bug"]
+        direction LR
+        G{{"SonarQube<br/>is main healthy?"}} -->|"yes"| C["🧭 Cartographer<br/>picks what to test"]
+        G -->|"no"| X["Stop. No agent<br/>starts"]
+        C --> R["Replay refunds until<br/>one is paid twice"]
+        R --> I["🔎 Investigator<br/>works out why"]
+    end
+    subgraph FIX["🛠️ Fix it and prove it"]
+        direction LR
+        T["Tirion writes<br/>the fix and its test"] --> K[("Omega saves<br/>a checkpoint")]
+        K --> V["Independent check<br/>thousands of retry orders"]
+    end
+    subgraph DAY["🌅 Hand it over"]
+        direction LR
+        M["🦋 Moth writes the<br/>morning report"] --> S{{"SonarQube<br/>checks the new code"}}
+        S --> P(["🙋 A person<br/>approves"])
+    end
+    FIND --> FIX --> DAY
 
     classDef omega fill:#c25526,stroke:#a44018,color:#ffffff;
     classDef proof fill:#187560,stroke:#0f4f41,color:#ffffff;
@@ -214,6 +224,7 @@ The first three checks run inside ProofShift. SonarQube and the final approval h
 We left Omega alone for **6 hours, 2 minutes and 5 seconds** on 22 December 2026. It finished **448 campaigns** and checked **493,265,664 simulated refund histories** against our existing fix. Nobody touched it.
 
 ```mermaid
+%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#187560'}}}}%%
 xychart-beta
     title "Refund histories checked, in millions"
     x-axis "Hours since the start" [0, 1, 2, 3, 4, 5, 6]
@@ -222,6 +233,7 @@ xychart-beta
 ```
 
 ```mermaid
+%%{init: {'themeVariables': {'pie1': '#187560', 'pie2': '#c25526', 'pie3': '#d9a441', 'pieSectionTextColor': '#ffffff', 'pieOpacity': '1'}}}%%
 pie showData
     title Millions of histories, by what was being tested
     "Partial refunds" : 301.4
@@ -237,6 +249,7 @@ pie showData
 | **Tests on every change** | Full suite on Linux x64 and ARM64, smaller suites on Windows and macOS | [GitHub Actions](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/actions) |
 
 ```mermaid
+%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#b13c33'}}}}%%
 xychart-beta
     title "Issues SonarQube reported, and what was left after each fix"
     x-axis ["PR 1 opened", "PR 1 fixed", "Found on main", "PR 37 merged"]
