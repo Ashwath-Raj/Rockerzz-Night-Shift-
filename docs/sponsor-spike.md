@@ -1,6 +1,6 @@
 # Sponsor integration spike
 
-This guide covers the original comparison helper. For the later payment worker, see the [refund repair and recovery drill](../runs/milestone/README.md). The two archives use different workflows, checkpoint formats and verification commands. The [project state](../STATE.md) lists the scope of each result.
+This guide covers the original comparison helper. For the later payment worker, see the [refund repair and recovery drill](../runs/milestone/README.md). The two archives use different workflows, checkpoint formats and verification commands. The [project state](history/STATE.md) lists the scope of each result.
 
 ## Result on 20 December 2026
 

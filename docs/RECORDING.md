@@ -55,7 +55,7 @@ export GEMINI_API_KEY
 npm run cloud -- check
 ```
 
-For repeat runs you can put `GEMINI_API_KEY=<your key>` in the checkout's Git-ignored `.env.local` with permissions set to `chmod 600 .env.local`. If your key is currently stored as `GOOGLE_AI_API_KEY`, use the same value under the name `GEMINI_API_KEY`. An exported value takes precedence over the file.
+For repeat runs, save `GEMINI_API_KEY` in the root [private configuration file](CONFIGURATION.md). Then skip the hidden prompt and start at `npm run cloud -- check`.
 
 The check validates the checkout, release files, Tirion credential binding and live main gate. It sends no model request and cannot confirm your quota. Keep this terminal for the repair. Run `npm run dev` in a separate terminal without the key. Never show the key, shell environment, private run directory or credentials in a video.
 
@@ -72,7 +72,7 @@ npm run cloud -- record
 
 ### Send back the result
 
-Send the clip, the Git SHA from `git rev-parse HEAD`, the new repair ID and the counts printed by the verifier. The live rehearsal passed 3,354 schedules and 107,328 boundary histories, with both edits retained. To review a text handover, run `node engine/handover.mjs repair-XXXXXX` with your ID. If the run stops early, send the failed stage and the error with credentials and private paths removed. Keep the original workspace and raw logs on the machine.
+Send the clip, the Git SHA from `git rev-parse HEAD`, the new repair ID and the counts printed by the verifier. The live rehearsal passed 3,354 schedules and 107,328 boundary histories, with both edits retained. To review a text handover, run `npm run handover -- repair-XXXXXX` with your ID. If the run stops early, send the failed stage and the error with credentials and private paths removed. Keep the original workspace and raw logs on the machine.
 
 For a normal uninterrupted repair use `npm run cloud -- start`. The optional `npm run cloud -- drill` kills only the worker and resumes automatically. Neither replaces the full stop above. The separate six-hour workflow retains its original local profile. No recording command starts it.
 

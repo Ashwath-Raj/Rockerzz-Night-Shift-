@@ -1,6 +1,6 @@
 # Qualification protocol
 
-A fresh process can qualify only one clean revision. The six-hour run remains on hold until the [machine and cloud checks](../runs/qualification/README.md) pass. See the [plan](../PLAN.md) for the two separate overnight exercises.
+A fresh process can qualify only one clean revision. The six-hour run remains on hold until the [machine and cloud checks](../runs/qualification/README.md) pass. See the [plan](history/PLAN.md) for the two separate overnight exercises.
 
 ## Commands and scope
 

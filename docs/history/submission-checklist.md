@@ -1,6 +1,6 @@
 # Submission checklist and demo order
 
-> Historical planning snapshot. For current commands, evidence states and deadlines use the [final submission checklist](FINAL_SUBMISSION_CHECKLIST.md).
+> Historical planning snapshot. For current commands, evidence states and deadlines use the [final submission checklist](../FINAL_SUBMISSION_CHECKLIST.md).
 
 Checked against the [official NIGHT SHIFT page](https://www.wemakedevs.org/hackathons/nightshift) on 21 December 2026. Its separate Rules tab was not reviewed for this list. Submissions close **23 December 2026, 23:59 IST**.
 
@@ -8,9 +8,9 @@ Checked against the [official NIGHT SHIFT page](https://www.wemakedevs.org/hacka
 
 | Evidence | What it is | Current? |
 | --- | --- | --- |
-| [runs/milestone/](../runs/milestone/README.md) | Short Omega and Tirion repair drill with a worker kill, 20 December | Past receipt. Tests re-check it offline. Not a fresh live run |
-| [runs/milestone/tirion-build.json](../runs/milestone/tirion-build.json) | Tirion sessions that wrote the sample worker and seeded key | Past receipt |
-| [runs/qualification/](../runs/qualification/README.md) | Host smoke and process-kill recovery | Past receipt. No qualifying six-hour run yet |
+| [runs/milestone/](../../runs/milestone/README.md) | Short Omega and Tirion repair drill with a worker kill, 20 December | Past receipt. Tests re-check it offline. Not a fresh live run |
+| [runs/milestone/tirion-build.json](../../runs/milestone/tirion-build.json) | Tirion sessions that wrote the sample worker and seeded key | Past receipt |
+| [runs/qualification/](../../runs/qualification/README.md) | Host smoke and process-kill recovery | Past receipt. No qualifying six-hour run yet |
 | Workbench demo pages (Overview to Evolution) | Fixture data for the design | Not live evidence. The Run evidence page is the only view of real runs |
 | PRs #2–#13, #15, #16 | SonarCloud and Linux CI (full `npm test`) passed on each PR head on 21 December | Current, but not yet merged into main. Main's own gate still fails until #15 merges |
 
@@ -19,8 +19,8 @@ Checked against the [official NIGHT SHIFT page](https://www.wemakedevs.org/hacka
 | Requirement (official page) | Status | Owner | Evidence or next step |
 | --- | --- | --- | --- |
 | Public repo started during the event | Done | Ashwath | This repository |
-| README explains the agents and how to run them | Done | Udbhav | [README](../README.md) |
-| Other AI tools listed in README | Done | Udbhav | [README · Team](../README.md#team) |
+| README explains the agents and how to run them | Done | Udbhav | [README](../../README.md) |
+| Other AI tools listed in README | Done | Udbhav | [README · Team](../../README.md#team) |
 | Tirion is the main build tool | **Unresolved** | Team | Tirion wrote the worker, key, helpers and live repair edits. Codex and Claude Code wrote most of the runner, workbench and tests. Decide with the organizers before claiming compliance |
 | Agents run on Omega | Done for the drill | Ashwath | Cartographer and Investigator in `engine/team.mjs`; re-run live for the video |
 | SonarQube Cloud gate passing on main | Pending | Ashwath | Merge #15 and #16, then #2–#13 in order ([integration order](TEAMMATE_ROADMAP.md#integration-order)); confirm the gate on the resulting main (E01, E02) |

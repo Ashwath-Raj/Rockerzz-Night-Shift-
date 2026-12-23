@@ -44,4 +44,4 @@ After closure, a fresh release build, a fresh main verdict and reconstructed fro
 | Browser | Chrome 159 passed workflow, interruption, focus, saved state, reduced motion and both themes at 1440, 1024, 390 and 320 pixels. |
 | Additional checks | `npm run spike:verify` passed the archived sponsor drill. Oxlint 1.94.0 found zero warnings or errors across 14 files. Git whitespace checks passed. |
 
-The [earlier evidence](evidence.json) for `c0ebbaa` remains intact. Its original report is available locally with `git show d32e10a:runs/qualification/README.md`. Follow the [delivery plan](../../PLAN.md) for outstanding work. No new Tirion repair, overnight run, push or merge occurred.
+The [earlier evidence](evidence.json) for `c0ebbaa` remains intact. Its original report is available locally with `git show d32e10a:runs/qualification/README.md`. Follow the [delivery plan](../../docs/history/PLAN.md) for outstanding work. No new Tirion repair, overnight run, push or merge occurred.

@@ -1,6 +1,6 @@
 # Workbench interactions
 
-These routes operate on the [browser fixture](src/data.ts). Its `EV-06` is the second posting of A. The [command-line demo](README.md#replay-the-refund-regression) splits delivery and commit into separate events and reports that posting at index 8. Use the order, entitlement and effect to compare examples across these views.
+These routes operate on the [browser fixture](../../src/data.ts). Its `EV-06` is the second posting of A. The [command-line demo](../../README.md#replay-the-refund-regression) splits delivery and commit into separate events and reports that posting at index 8. Use the order, entitlement and effect to compare examples across these views.
 
 Open an investigation at the first divergent event. Graph points, timeline controls and rows share a selection. Stepping pauses playback. A reduced witness preserves the selected event where possible. Evidence links lead to the underlying record. The inspector divider accepts pointer and keyboard input.
 

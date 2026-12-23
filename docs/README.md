@@ -1,0 +1,13 @@
+# ProofShift documentation
+
+| If you want to… | Start here |
+| --- | --- |
+| See what ran and verify the published totals | [Morning report](../REPORT.md) and [qualification evidence](../runs/qualification/qualification-GwFlah/README.md) |
+| Record a fresh Gemini repair and restart | [Recording guide and shot list](RECORDING.md) |
+| Set environment variables or credentials | [Configuration reference](CONFIGURATION.md) |
+| Set up an operator machine or run a future qualification | [Operator guide](TEAM_RUN.md), [Windows setup](WINDOWS_WSL2_REPRODUCTION.md) and [qualification protocol](qualification.md) |
+| Understand the implementation | [Architecture](design/ARCHITECTURE.md), [product brief](design/PRODUCT.md) and [design index](design/design-index.md) |
+| Review the submission package | [Final checklist](FINAL_SUBMISSION_CHECKLIST.md) |
+| Read the original implementation plans and handoffs | [Development history](history/HANDOFF.md) and [state snapshot](history/STATE.md) |
+
+Current runbooks live here. Design notes live in [`design/`](design/) and dated plans and handoffs live in [`history/`](history/). Public run records live in [`runs/`](../runs/). Compare the recorded commit before attributing a result to a later revision.

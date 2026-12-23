@@ -1,12 +1,12 @@
 # ProofShift developer handoff
 
-> **23 December update.** The [six-hour run](runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](REPORT.md) and [recording guide](docs/RECORDING.md). The earlier plan and holds below are historical.
+> **23 December update.** The [six-hour run](../../runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](../../REPORT.md) and [recording guide](../RECORDING.md). The earlier plan and holds below are historical.
 
 **Start on the latest [GitHub main](https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-/tree/main).** Ashwath’s completed implementation ends at `f79f96e0cf8b6fa17c34be9c46cab6423e8a6ec5`. Commit `4099acb103a2f807ba5130429f73e30793b13d8e` added the five handoff documents. Both are ancestors of this main-based handoff.
 
 The teammate owns development, one task at a time. Ashwath independently reviews the changes, tests and evidence and decides whether to approve and merge each PR into `main`. **Qualification is on hold.**
 
-[First-day commands](docs/FIRST_DAY_HANDOFF.md) · [Contribution audit](docs/ASHWATH_CONTRIBUTION_REPORT.md) · [Branch and publication guide](docs/BRANCH_HANDOFF.md) · [Ordered roadmap](docs/TEAMMATE_ROADMAP.md)
+[First-day commands](FIRST_DAY_HANDOFF.md) · [Contribution audit](ASHWATH_CONTRIBUTION_REPORT.md) · [Branch and publication guide](BRANCH_HANDOFF.md) · [Ordered roadmap](TEAMMATE_ROADMAP.md)
 
 ## What you’re taking over
 
@@ -19,31 +19,31 @@ ProofShift checks whether a refund worker can process retries without paying the
 | Deliver A again with a new transport ID | 600 | 300 |
 | Commit B | **800, duplicate** | **500, correct** |
 
-All amounts are synthetic. The worker uses an in-memory ledger. It sends no payment. The [public fixture](tests/refunds/fixtures.mjs) uses seed 2, one fault and a duplicate A at zero-based event 8. The older [recorded agent drill](runs/milestone/README.md) reduced a duplicate B. The workbench’s grouped demo uses EV-06. They have different event numbering and must keep their own provenance.
+All amounts are synthetic. The worker uses an in-memory ledger. It sends no payment. The [public fixture](../../tests/refunds/fixtures.mjs) uses seed 2, one fault and a duplicate A at zero-based event 8. The older [recorded agent drill](../../runs/milestone/README.md) reduced a duplicate B. The workbench’s grouped demo uses EV-06. They have different event numbering and must keep their own provenance.
 
 ## Event requirements and current standing
 
 The [official NIGHT SHIFT challenge and FAQ](https://www.wemakedevs.org/hackathons/nightshift) require an eligible public project built during the event, Tirion as the primary coding tool, a working Omega crew, a passing SonarQube Cloud gate on main, a logged unattended stretch of at least six consecutive hours, a demonstrated interruption and resume, a video up to three minutes and feedback on both tools. Disclose other AI assistance. The submission closes **23 December 2026 at 23:59 IST**. Verify registration for all team members.
 
-The repo is public and has real historical Tirion edits and Omega runs. The fresh baseline audit passed both type checks, the production build, 17 refund tests, 26 night tests, standalone checks, the browser suite and the sponsor archive verifier. Current end-to-end sponsorship and eligibility still need verification. Codex assistance is described in [README](README.md#team) and the [contribution report](docs/ASHWATH_CONTRIBUTION_REPORT.md). Do not infer primary-tool compliance from an invocation count.
+The repo is public and has real historical Tirion edits and Omega runs. The fresh baseline audit passed both type checks, the production build, 17 refund tests, 26 night tests, standalone checks, the browser suite and the sponsor archive verifier. Current end-to-end sponsorship and eligibility still need verification. Codex assistance is described in [README](../../README.md#team) and the [contribution report](ASHWATH_CONTRIBUTION_REPORT.md). Do not infer primary-tool compliance from an invocation count.
 
 ## Install and run
 
 Use a fresh folder, Git, Node **24**, npm and Linux with `/usr/bin/flock`. The audit used Node 24.21.0 and npm 11.19.0. The offline workflow uses no model credentials. For browser tests install Playwright Chromium or export `CHROME_BIN` pointing to an available Chrome executable.
 
-Clone the public repository. Read these six files in order before choosing work. The [first-day guide](docs/FIRST_DAY_HANDOFF.md) also covers existing clones.
+Clone the public repository. Read these six files in order before choosing work. The [first-day guide](FIRST_DAY_HANDOFF.md) also covers existing clones.
 
 ```sh
 git clone https://github.com/Ashwath-Raj/Rockerzz-Night-Shift-.git
 cd Rockerzz-Night-Shift-
 git switch main
 git pull --ff-only origin main
-cat HANDOFF.md
-cat docs/ASHWATH_CONTRIBUTION_REPORT.md
-cat docs/TEAMMATE_ROADMAP.md
-cat docs/FIRST_DAY_HANDOFF.md
-cat STATE.md
-cat PLAN.md
+cat docs/history/HANDOFF.md
+cat docs/history/ASHWATH_CONTRIBUTION_REPORT.md
+cat docs/history/TEAMMATE_ROADMAP.md
+cat docs/history/FIRST_DAY_HANDOFF.md
+cat docs/history/STATE.md
+cat docs/history/PLAN.md
 npm ci
 if command -v google-chrome >/dev/null; then
   export CHROME_BIN="$(command -v google-chrome)"
@@ -85,13 +85,13 @@ Open the loopback address printed by Vite. Select the retry, compare original an
 | `sponsors/sonar.mjs`, `sponsors/decision.mjs`, `sponsors/gate-url.mjs` | Read GitHub and SonarQube Cloud. Require identity, passing conditions and corresponding check. No remote writes |
 | `src/main.tsx`, `src/data.ts`, `src/Incident.tsx`, `src/Execution.tsx`, `src/Views.tsx` | Fixture-backed React workbench. The next integration needs a safe read-only evidence projection |
 
-The [architecture](ARCHITECTURE.md) separates working slices from longer-term designs. [ADR 001](docs/001-developer-controlled-evolution.md) is a proposal. No production release service, inventory system or GraphRAG infrastructure is required for the event.
+The [architecture](../design/ARCHITECTURE.md) separates working slices from longer-term designs. [ADR 001](../design/001-developer-controlled-evolution.md) is a proposal. No production release service, inventory system or GraphRAG infrastructure is required for the event.
 
 ## Live Tirion and Omega setup
 
-Use the [sponsor setup](docs/sponsor-spike.md#reproduce-the-spike) and [Tirion installation guide](https://www.tirioncode.com/reference/getting-started/install/). Historical Linux trials used x86-64, Ollama 0.40.2 on `127.0.0.1:11434`, Gemma 4 `gemma4:e2b-it-q4_K_M`, Tirion 0.5.0.983 and the locked Future AGI Omega 1.8.1 packages. The original sponsor spike also requires Bubblewrap at `/usr/bin/bwrap`. Install verified tools on your own host. Have Ollama running and the model available before dispatch.
+Use the [sponsor setup](../sponsor-spike.md#reproduce-the-spike) and [Tirion installation guide](https://www.tirioncode.com/reference/getting-started/install/). Historical Linux trials used x86-64, Ollama 0.40.2 on `127.0.0.1:11434`, Gemma 4 `gemma4:e2b-it-q4_K_M`, Tirion 0.5.0.983 and the locked Future AGI Omega 1.8.1 packages. The original sponsor spike also requires Bubblewrap at `/usr/bin/bwrap`. Install verified tools on your own host. Have Ollama running and the model available before dispatch.
 
-The committed [.env.example](.env.example) documents the binary and spike model. Node scripts read process variables. Set them in the shell. The campaign release builder at this revision requires a real executable at `.proofshift/bin/tirion` even if the adapter accepts `TIRION_BIN`. For a fresh checkout with Tirion already on PATH, prepare a private copy once.
+The committed [.env.example](../../.env.example) documents the binary and spike model. Node scripts read process variables. Set them in the shell. The campaign release builder at this revision requires a real executable at `.proofshift/bin/tirion` even if the adapter accepts `TIRION_BIN`. For a fresh checkout with Tirion already on PATH, prepare a private copy once.
 
 ```sh
 command -v tirion
@@ -146,13 +146,13 @@ The verifier compares GitHub base, head, repository, check app, PR link and time
 
 ## Inspect the evidence
 
-- [Sponsor spike](runs/sponsor-spike/) contains the earlier helper, rejected draft, checkpoints, journal and historical cloud receipts. [Repair drill](runs/milestone/) contains the seed-era witness, two accepted hashes and the interrupted verifier. Compare `before-kill.json`, `checkpoint.json`, `events.jsonl` and `verified.json`. The final journal entry alone can show a started read.
-- [Qualification records](runs/qualification/README.md) and the [launch hold](runs/launch/50c9442.md) cover earlier smoke, recovery, authentication and machine observations. The contribution report summarizes later host contention from a separate local evidence branch. Read [the audit](docs/ASHWATH_CONTRIBUTION_REPORT.md) for exact bounds. No historical run supplies six-hour credit.
+- [Sponsor spike](../../runs/sponsor-spike) contains the earlier helper, rejected draft, checkpoints, journal and historical cloud receipts. [Repair drill](../../runs/milestone) contains the seed-era witness, two accepted hashes and the interrupted verifier. Compare `before-kill.json`, `checkpoint.json`, `events.jsonl` and `verified.json`. The final journal entry alone can show a started read.
+- [Qualification records](../../runs/qualification/README.md) and the [launch hold](../../runs/launch/50c9442.md) cover earlier smoke, recovery, authentication and machine observations. The contribution report summarizes later host contention from a separate local evidence branch. Read [the audit](ASHWATH_CONTRIBUTION_REPORT.md) for exact bounds. No historical run supplies six-hour credit.
 - For a fresh campaign inspect `runs/local/<id>/release.json`, `start.json`, `preflight.json`, `events.jsonl`, `progress.json` and `campaign-*/` partition receipts, checkpoints, journals and events. Compare unique coordinates to the frontier. `closing.json` is intent. Read `result.json` for closure, `report.md` or `recovery.md` for the summary and `final-gates.json` for a qualifying verdict. Keep unreviewed files private.
 
 ## Qualification and recovery
 
-**Hold until E01 and E02 pass.** Read [the protocol](docs/qualification.md). Require clean source, exact origin and candidate, available APIs, pinned tools and model, AC telemetry at `/sys/class/power_supply/ACAD/online`, verified sleep prevention, a quiet stable host and the plan’s 8 GiB free-space target. The qualification runner enforces 7 GiB at admission, 5 GiB thereafter and a 30-second sampling limit. Verify memory and paging separately. A prior cold run exhausted swap and the quiet repeat remains outstanding.
+**Hold until E01 and E02 pass.** Read [the protocol](../qualification.md). Require clean source, exact origin and candidate, available APIs, pinned tools and model, AC telemetry at `/sys/class/power_supply/ACAD/online`, verified sleep prevention, a quiet stable host and the plan’s 8 GiB free-space target. The qualification runner enforces 7 GiB at admission, 5 GiB thereafter and a 30-second sampling limit. Verify memory and paging separately. A prior cold run exhausted swap and the quiet repeat remains outstanding.
 
 For the future authorized window, use `node engine/night.mjs qualify main` on the clean, analyzed main checkout after final review and merge. The runner also supports a separate open-PR mode described in the protocol. Time and results belong only to the exact revision tested. Do not intervene during the measured window. Wait for a completed round after **21,660,000 ms**. Require the actual timestamps, active work throughout, a consistent release, passing final checks, a reconciled frontier, `window-complete`, `qualified: true` and `resumed: false`. Preserve failures.
 
@@ -170,9 +170,9 @@ Use a different run ID and separate workspace for the recovery demonstration. Th
 
 ## Next owner and finish line
 
-Start with [A01](docs/TEAMMATE_ROADMAP.md#a-feature-completion). The current repair supervisor trusts some cached output, uses a shared latest pointer and has incomplete patch validation. A separate unfinished draft fails a real Omega checkpoint probe. The [audit](docs/ASHWATH_CONTRIBUTION_REPORT.md#preserved-working-files) records the findings. You need only the files in this checkout. Follow with repair isolation, exact patch and gate binding, credential-safe adapters, closure verification, run-backed UI and the tests in [the roadmap](docs/TEAMMATE_ROADMAP.md).
+Start with [A01](TEAMMATE_ROADMAP.md#a-feature-completion). The current repair supervisor trusts some cached output, uses a shared latest pointer and has incomplete patch validation. A separate unfinished draft fails a real Omega checkpoint probe. The [audit](ASHWATH_CONTRIBUTION_REPORT.md#preserved-working-files) records the findings. You need only the files in this checkout. Follow with repair isolation, exact patch and gate binding, credential-safe adapters, closure verification, run-backed UI and the tests in [the roadmap](TEAMMATE_ROADMAP.md).
 
-Use the [branch and review procedure](docs/BRANCH_HANDOFF.md). For each task, update `main` with `git pull --ff-only origin main`, create a focused branch, implement and test, then open a PR into `main`. Wait for Ashwath’s independent review and merge before starting the next task. Work through any requested changes on the same PR. The last candidate’s PR verdict and the resulting main verdict each need their own exact SHA.
+Use the [branch and review procedure](BRANCH_HANDOFF.md). For each task, update `main` with `git pull --ff-only origin main`, create a focused branch, implement and test, then open a PR into `main`. Wait for Ashwath’s independent review and merge before starting the next task. Work through any requested changes on the same PR. The last candidate’s PR verdict and the resulting main verdict each need their own exact SHA.
 
 ### Definition of done for submission
 

@@ -1,10 +1,15 @@
 # NIGHT SHIFT release and submission checklist
 
-> **23 December update.** The [six-hour run](../runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. See the [current report](../REPORT.md) and [recording guide](../docs/RECORDING.md). Use the launch sections only for a future qualification. Owner registration, footage, feedback and form checks remain separate.
+## Final handoff
 
-**Hold submission.** Checked 21 December 2026. The [rules](https://www.wemakedevs.org/hackathons/nightshift/rules) and [schedule](https://www.wemakedevs.org/hackathons/nightshift/schedule) close submissions on **23 December 2026 at 23:59 IST (18:29 UTC)**. The [FAQ and submission instructions](https://www.wemakedevs.org/hackathons/nightshift) explain autonomy, video and feedback. Preserve time for upload and link checks. The dates in PLAN are team targets.
+- [x] The [six-hour run](../runs/qualification/qualification-GwFlah/README.md) completed on `63d0407`. Keep its original SHA on screen.
+- [x] A live hosted repair and restart passed on `8d54a52`. See [the morning report](../REPORT.md) for the verification results.
+- [ ] Film the actual repair and restart using [the shot list](RECORDING.md#shot-list).
+- [ ] Confirm registrations, gather Tirion and Omega feedback, and check the repo, SonarQube, log and video links while signed out. The owner handles the form and confirmation.
 
-## Before launch
+The [published schedule](https://www.wemakedevs.org/hackathons/nightshift/schedule) lists **23 December 2026 at 23:59 IST (18:29 UTC)**. Use the [event instructions](https://www.wemakedevs.org/hackathons/nightshift) for the required footage and feedback. The launch and recovery procedures below are for future runs.
+
+## Before a future launch
 
 - [ ] Both team members confirm individual registration, one team each, work ownership, permitted sample data and creation of the code, agents and Sonar project inside the event window starting 17 December 00:01 IST.
 - [ ] Retain an organizer message if available. The project owner reports approval for Tirion eligibility. Disclose Codex and Claude Code and separate Tirion build receipts from runtime sessions.
@@ -68,7 +73,7 @@ Preserve this frozen checkout and a private backup. Keep the original files immu
 
 ## Independent recovery under load · P1-6
 
-Use a different clean checkout, terminal, run ID and private storage. Keep the qualification archive unchanged. Follow [PLAN section 3](../PLAN.md#3-demonstrate-recovery-under-load), originally targeted for 22 December 20:00 to 23 December 03:00 IST. Record real elapsed time, load and processes. A short exercise cannot substantiate an overnight run.
+Use a different clean checkout, terminal, run ID and private storage. Keep the qualification archive unchanged. Follow [PLAN section 3](history/PLAN.md#3-demonstrate-recovery-under-load), originally targeted for 22 December 20:00 to 23 December 03:00 IST. Record real elapsed time, load and processes. A short exercise cannot substantiate an overnight run.
 
 1. **Worker only.** Run `node --env-file-if-exists=.env.local engine/repair.mjs drill` in a fresh workspace. The supervisor terminates its worker at verification and starts a replacement. Capture the old and new PIDs, two accepted edits, checkpoint, witness, failed hypotheses, hashes, additional independent batch and no repeat publication. This is the narrower drill.
 2. **Full program.** In a second new run start `node --env-file-if-exists=.env.local engine/repair.mjs start` in a dedicated foreground terminal. In a second terminal in this same recovery clone follow the printed ID. Never terminate other applications or any real evidence run. Wait until the verifier starts after both receipts and the saved next step is verify. Interrupt that foreground job with Ctrl+C, which targets its terminal process group. Confirm supervisor and worker are both gone and result.json is absent. If it finished, retain the outcome and use another fresh run. If an owner survives, wait for exit. An operator stop file is permanent and unsuitable for this exercise.

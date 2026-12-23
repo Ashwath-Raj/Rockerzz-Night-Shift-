@@ -39,12 +39,12 @@ Expect `main`, empty porcelain output, matching local and remote tips and both a
 ## 3. Read the operating rules
 
 ```sh
-cat HANDOFF.md
-cat docs/ASHWATH_CONTRIBUTION_REPORT.md
-cat docs/TEAMMATE_ROADMAP.md
-cat docs/FIRST_DAY_HANDOFF.md
-cat STATE.md
-cat PLAN.md
+cat docs/history/HANDOFF.md
+cat docs/history/ASHWATH_CONTRIBUTION_REPORT.md
+cat docs/history/TEAMMATE_ROADMAP.md
+cat docs/history/FIRST_DAY_HANDOFF.md
+cat docs/history/STATE.md
+cat docs/history/PLAN.md
 ```
 
 Start with **WHAT NOT TO BREAK**. Use the [branch history and review procedure](BRANCH_HANDOFF.md) to distinguish the historical spike from the PR for your task.
@@ -95,7 +95,7 @@ Two edits precede the kill. A new worker resumes at `verify`, then completes 3,3
 
 ## 7. Check the audit before choosing work
 
-Use the [contribution report](ASHWATH_CONTRIBUTION_REPORT.md) to identify completed work and the [roadmap](TEAMMATE_ROADMAP.md) to select only unfinished work. Review the original repair drill, [machine hold](../runs/launch/50c9442.md) and [qualification protocol](qualification.md). Keep the historical observations with their measured revisions. The existing suite passed even on a draft that rejected genuine Omega IDs.
+Use the [contribution report](ASHWATH_CONTRIBUTION_REPORT.md) to identify completed work and the [roadmap](TEAMMATE_ROADMAP.md) to select only unfinished work. Review the original repair drill, [machine hold](../../runs/launch/50c9442.md) and [qualification protocol](../qualification.md). Keep the historical observations with their measured revisions. The existing suite passed even on a draft that rejected genuine Omega IDs.
 
 ## 8. Select A01
 

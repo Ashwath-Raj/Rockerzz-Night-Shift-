@@ -1,8 +1,8 @@
 # ADR 001 • Developer-controlled evolution
 
-**Status** Proposed for ProofShift. The [hackathon scope](../README.md#delivery-priorities) ends at a pending proposal. This document defines the controls required before enabling activation in a future release.
+**Status** Proposed for ProofShift. The [hackathon scope](../../README.md#delivery-priorities) ends at a pending proposal. This document defines the controls required before enabling activation in a future release.
 
-**Current implementation.** The [workbench review](../INTERACTION_SPEC.md#routes-and-control-behavior) stores a temporary local preference. The [refund drill](../runs/milestone/README.md) saved a candidate and local verification results. Neither action merges code, signs an approval or activates a release. The revision checks in the [delivery plan](../PLAN.md) concern reproducible execution.
+**Current implementation.** The [workbench review](INTERACTION_SPEC.md#routes-and-control-behavior) stores a temporary local preference. The [refund drill](../../runs/milestone/README.md) saved a candidate and local verification results. Neither action merges code, signs an approval or activates a release. The revision checks in the [delivery plan](../history/PLAN.md) concern reproducible execution.
 
 ## Decision
 

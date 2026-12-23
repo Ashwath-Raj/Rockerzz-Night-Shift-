@@ -4,7 +4,7 @@
 
 **Original planning verdict.** At the time of this review, 81 hours 37 minutes remained until December 23 at 23:59 IST. The full architecture exceeded the available time. A smaller submission depended on proving an unattended edit, a two-agent handoff and a traceable cloud scan.
 
-**December 20 follow-up.** The [sponsor spike](sponsor-spike.md), [refund replay](../README.md#replay-the-refund-regression) and [short recovery drill](../runs/milestone/README.md) now have evidence. See [STATE.md](../STATE.md) for tested revisions and [PLAN.md](../PLAN.md) for remaining work. The estimates, schedules and acceptance criteria below preserve the original planning baseline for the [architecture](../ARCHITECTURE.md), [release decision](001-developer-controlled-evolution.md) and [design index](design-index.md).
+**December 20 follow-up.** The [sponsor spike](../sponsor-spike.md), [refund replay](../../README.md#replay-the-refund-regression) and [short recovery drill](../../runs/milestone/README.md) now have evidence. See [STATE.md](STATE.md) for tested revisions and [PLAN.md](PLAN.md) for remaining work. The estimates, schedules and acceptance criteria below preserve the original planning baseline for the [architecture](../design/ARCHITECTURE.md), [release decision](../design/001-developer-controlled-evolution.md) and [design index](../design/design-index.md).
 
 ## 1. The decision that protects the deadline
 
@@ -19,7 +19,7 @@ Build one overnight investigation around **a committed refund whose acknowledgem
 | Moth and evidence graph | Read-only handover with before/after ledger, event links, process restart marker, PR and reason for any hold | Live animated workbench, unrestricted chat, vector indexes and model gateway |
 | Developer-only evolution | Emit a proposed strategy change with comparison evidence, marked pending. Keep activation unavailable in this release | Signing service, release publisher, automatic promotion, shadow infrastructure |
 
-**Authority stays with developers.** Pin a developer-selected starting revision and configuration. The controller may create a scoped review branch and propose an improvement. It cannot merge, change its startup configuration, install a skill, promote a trace to planning memory or activate the proposal. The hackathon scope ends at proposal generation. The [full release protocol](001-developer-controlled-evolution.md) describes a future capability.
+**Authority stays with developers.** Pin a developer-selected starting revision and configuration. The controller may create a scoped review branch and propose an improvement. It cannot merge, change its startup configuration, install a skill, promote a trace to planning memory or activate the proposal. The hackathon scope ends at proposal generation. The [full release protocol](../design/001-developer-controlled-evolution.md) describes a future capability.
 
 ```mermaid
 flowchart LR
@@ -235,4 +235,4 @@ Check peak memory and storage trends from the first completed run when sizing th
 
 ## 7. What remains unverified
 
-The original estimate was 46 person-hours across two overnight exercises. The short drills demonstrated local inference, scoped edits and checkpoint recovery. Sustained throughput, the candidate’s matching cloud verdict, uninterrupted qualification and a separate overnight recovery still need evidence. Track those checks in the [delivery plan](../PLAN.md).
+The original estimate was 46 person-hours across two overnight exercises. The short drills demonstrated local inference, scoped edits and checkpoint recovery. Sustained throughput, the candidate’s matching cloud verdict, uninterrupted qualification and a separate overnight recovery still need evidence. Track those checks in the [delivery plan](PLAN.md).
